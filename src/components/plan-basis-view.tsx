@@ -1,0 +1,176 @@
+// Zeigt die berechneten Eckdaten: Machbarkeit, Kalorien/Makros, Gewichtskurve.
+
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Section } from '@/components/form';
+import { SAFETY } from '@/config/safety-config';
+import type { PlanBasis } from '@/lib/calc/plan-basis';
+import type { DayTargets } from '@/lib/calc/macros';
+import { formatGermanDate } from '@/lib/profile-validation';
+import { colors, radius } from '@/theme';
+
+const fmt = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+const fmt2 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+
+const STATUS = {
+  ok: { title: 'Dein Ziel ist sicher erreichbar', bg: '#ecfdf5', border: '#10b981', text: '#065f46' },
+  warning: { title: 'Machbar – aber nahe an der Grenze', bg: '#fffbeb', border: '#f59e0b', text: '#92400e' },
+  rejected: { title: 'So ist dein Ziel nicht sicher erreichbar', bg: '#fef2f2', border: '#dc2626', text: '#991b1b' },
+};
+
+function DayCard({ title, t }: { title: string; t: DayTargets }) {
+  return (
+    <View style={styles.dayCard}>
+      <Text style={styles.dayTitle}>{title}</Text>
+      <Text style={styles.kcal}>{t.kcal.toLocaleString('de-DE')} kcal</Text>
+      <Text style={styles.macro}>{t.proteinG} g Eiweiß</Text>
+      <Text style={styles.macro}>{t.carbsG} g Kohlenhydr.</Text>
+      <Text style={styles.macro}>{t.fatG} g Fett</Text>
+    </View>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.row}>
+      <Text style={styles.rowLabel}>{label}</Text>
+      <Text style={styles.rowValue}>{value}</Text>
+    </View>
+  );
+}
+
+export function PlanBasisView({ basis }: { basis: PlanBasis }) {
+  const s = STATUS[basis.status];
+  const w = basis.weight;
+  const minWeight = Math.min(...basis.curve.map((p) => p.weightKg));
+  const maxWeight = Math.max(...basis.curve.map((p) => p.weightKg));
+  const span = Math.max(0.1, maxWeight - minWeight);
+
+  return (
+    <>
+      <View style={[styles.status, { backgroundColor: s.bg, borderColor: s.border }]}>
+        <Text style={[styles.statusTitle, { color: s.text }]}>{s.title}</Text>
+        {basis.messages.map((m, i) => (
+          <Text key={i} style={[styles.statusText, { color: s.text }]}>
+            {m.level === 'info' ? '• ' : '⚠ '}
+            {m.text}
+          </Text>
+        ))}
+        {basis.recommendations.length > 0 ? (
+          <View style={styles.recs}>
+            <Text style={[styles.recsTitle, { color: s.text }]}>Unsere Empfehlung:</Text>
+            {basis.recommendations.map((r, i) => (
+              <Text key={i} style={[styles.statusText, { color: s.text }]}>
+                → {r}
+              </Text>
+            ))}
+          </View>
+        ) : null}
+      </View>
+
+      {basis.targets ? (
+        <Section
+          title="Kalorien & Makros pro Tag"
+          hint={
+            basis.targets.dailyDeficitKcal > 0
+              ? `Bis zum ${formatGermanDate(basis.dates.dietPhaseEnd)}, mit einem Defizit von ${basis.targets.dailyDeficitKcal} kcal pro Tag.`
+              : 'Zum Gewicht halten.'
+          }
+        >
+          <View style={styles.dayRow}>
+            <DayCard title="Trainingstag" t={basis.targets.trainingDay} />
+            <DayCard title="Ruhetag" t={basis.targets.restDay} />
+          </View>
+          <Text style={styles.small}>
+            Verbrauch: Grundumsatz {basis.energy.bmr} kcal · Ruhetag {basis.energy.restDayTdee} kcal · Trainingstag{' '}
+            {basis.energy.trainingDayTdee} kcal. Nie weniger als {basis.targets.kcalFloor} kcal pro Tag.
+          </Text>
+        </Section>
+      ) : null}
+
+      <Section title="Gewicht">
+        <Row label="Jetzt → Ziel" value={`${fmt(w.currentKg)} kg → ${fmt(w.targetKg)} kg`} />
+        {basis.mode === 'loss' ? (
+          <>
+            {basis.status !== 'rejected' ? (
+              <>
+                <Row label="Über Ernährung" value={`${fmt(w.dietLossKg)} kg (${fmt2(w.weeklyRateKg)} kg/Woche)`} />
+                <Row label="Über Wasser-Cut" value={w.waterCutKg > 0 ? `${fmt(w.waterCutKg)} kg` : '–'} />
+              </>
+            ) : null}
+            <Row label="Erlaubt pro Woche" value={`max. ${fmt2(w.maxWeeklyLossKg)} kg`} />
+            <Row
+              label="Erlaubter Wasser-Cut"
+              value={w.maxWaterCutKg > 0 ? `max. ${fmt(w.maxWaterCutKg)} kg (${w.maxWaterCutPercent} %)` : 'keiner'}
+            />
+          </>
+        ) : null}
+        <Row label="Wiegen" value={`${formatGermanDate(basis.dates.weighIn)} (in ${basis.daysToWeighIn} Tagen)`} />
+
+        {basis.curve.length > 1 ? (
+          <View style={styles.curve}>
+            <Text style={styles.curveTitle}>Gewichtskurve</Text>
+            {basis.curve.map((p) => (
+              <View key={p.date + (p.label ?? '')} style={styles.curveRow}>
+                <Text style={styles.curveDate}>{formatGermanDate(p.date).slice(0, 6)}</Text>
+                <View style={styles.barTrack}>
+                  <View
+                    style={[
+                      styles.bar,
+                      { width: `${25 + ((p.weightKg - minWeight) / span) * 75}%` },
+                      p.label === 'Beginn Wasser-Cut' || p.label === 'Wiegen' ? styles.barAccent : null,
+                    ]}
+                  />
+                </View>
+                <Text style={styles.curveKg}>{fmt(p.weightKg)} kg</Text>
+              </View>
+            ))}
+            {basis.curve.some((p) => p.label === 'Beginn Wasser-Cut') ? (
+              <Text style={styles.small}>Rot: Wasser-Cut-Phase bis zum Wiegen (Details folgen in Schritt 6).</Text>
+            ) : null}
+          </View>
+        ) : null}
+      </Section>
+
+      {!SAFETY.reviewedByExpert ? (
+        <Text style={styles.review}>
+          Hinweis für Tester: Die Grenzwerte sind vorsichtig gewählt, aber noch nicht von einer Fachperson geprüft.
+        </Text>
+      ) : null}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  status: { borderWidth: 1, borderRadius: radius, padding: 16, gap: 6 },
+  statusTitle: { fontSize: 17, fontWeight: '700' },
+  statusText: { fontSize: 14, lineHeight: 20 },
+  recs: { marginTop: 6, gap: 4 },
+  recsTitle: { fontSize: 14, fontWeight: '700' },
+  dayRow: { flexDirection: 'row', gap: 10 },
+  dayCard: { flex: 1, backgroundColor: colors.background, borderRadius: 10, padding: 12, gap: 2 },
+  dayTitle: { fontSize: 13, color: colors.textMuted, fontWeight: '600' },
+  kcal: { fontSize: 22, fontWeight: '700', color: colors.text, marginBottom: 4 },
+  macro: { fontSize: 14, color: colors.text },
+  small: { fontSize: 12, color: colors.textFaint, lineHeight: 17 },
+  row: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingVertical: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f3f4f6',
+  },
+  rowLabel: { fontSize: 15, color: colors.textMuted },
+  rowValue: { fontSize: 15, color: colors.text, fontWeight: '600', flexShrink: 1, textAlign: 'right' },
+  curve: { marginTop: 8, gap: 4 },
+  curveTitle: { fontSize: 14, fontWeight: '700', color: colors.text, marginBottom: 4 },
+  curveRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  curveDate: { width: 48, fontSize: 13, color: colors.textMuted },
+  barTrack: { flex: 1, height: 10 },
+  bar: { height: 10, borderRadius: 5, backgroundColor: colors.header },
+  barAccent: { backgroundColor: colors.primary },
+  curveKg: { width: 64, fontSize: 13, color: colors.text, textAlign: 'right' },
+  review: { fontSize: 12, color: colors.textFaint, textAlign: 'center', fontStyle: 'italic' },
+});

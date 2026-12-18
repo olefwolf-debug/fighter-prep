@@ -1,0 +1,142 @@
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Disclaimer } from '@/components/disclaimer';
+import { Button, Section } from '@/components/form';
+import { PlanBasisView } from '@/components/plan-basis-view';
+import { calcPlanBasis } from '@/lib/calc/plan-basis';
+import { formatGermanDate } from '@/lib/profile-validation';
+import { loadProfile } from '@/lib/storage';
+import { colors } from '@/theme';
+import { WEEKDAYS, dietLabel, type FighterProfile } from '@/types/profile';
+
+const fmt = (n: number) => n.toLocaleString('de-DE');
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <View style={styles.row}>
+      <Text style={styles.rowLabel}>{label}</Text>
+      <Text style={styles.rowValue}>{value}</Text>
+    </View>
+  );
+}
+
+export default function SummaryScreen() {
+  const [profile, setProfile] = useState<FighterProfile | null | undefined>(undefined);
+
+  // Bei jedem Öffnen der Seite neu laden (z. B. nach "Daten bearbeiten").
+  useFocusEffect(
+    useCallback(() => {
+      loadProfile().then(setProfile);
+    }, []),
+  );
+
+  if (profile === undefined) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator />
+      </View>
+    );
+  }
+
+  if (profile === null) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.empty}>Noch keine Daten gespeichert.</Text>
+        <Button title="Daten eingeben" onPress={() => router.replace('/eingabe')} />
+      </View>
+    );
+  }
+
+  const dayLabel = (d: string) => WEEKDAYS.find((w) => w.value === d)?.label ?? d;
+
+  const basis = calcPlanBasis(profile);
+
+  return (
+    <ScrollView contentContainerStyle={styles.container}>
+      <Text style={styles.heading}>Deine Eckdaten</Text>
+      <PlanBasisView basis={basis} />
+
+      <Section title="Deine Pläne">
+        <Button title="Trainingsplan" onPress={() => router.push('/trainingsplan')} />
+        <Text style={styles.next}>Ernährungs- und Weightcut-Plan folgen in den nächsten Schritten.</Text>
+      </Section>
+
+      <Text style={styles.heading}>Deine Angaben</Text>
+      <Section title="Kampf">
+        <Row label="Kampfsportart" value={profile.sport} />
+        <Row label="Kampfdatum" value={formatGermanDate(profile.fightDate)} />
+        <Row label="Wiegen" value={`${fmt(profile.weighInHoursBeforeFight)} Std. vor dem Kampf`} />
+      </Section>
+
+      <Section title="Körperdaten">
+        <Row label="Aktuelles Gewicht" value={`${fmt(profile.currentWeightKg)} kg`} />
+        <Row label="Zielgewicht" value={`${fmt(profile.targetWeightKg)} kg`} />
+        <Row label="Größe" value={`${fmt(profile.heightCm)} cm`} />
+        <Row label="Alter" value={`${profile.age} Jahre`} />
+        <Row label="Geschlecht" value={profile.sex === 'male' ? 'Männlich' : 'Weiblich'} />
+      </Section>
+
+      <Section title="Reguläres Training">
+        {profile.trainingSessions.length === 0 ? (
+          <Text style={styles.rowValue}>Keine festen Einheiten eingetragen.</Text>
+        ) : (
+          profile.trainingSessions.map((s) => (
+            <Row
+              key={s.id}
+              label={`${dayLabel(s.day)}, ${s.startTime} Uhr`}
+              value={`${s.durationMin} Min. · Intensität ${s.intensity}/10${s.type ? ` · ${s.type}` : ''}`}
+            />
+          ))
+        )}
+      </Section>
+
+      <Section title="Zusatztraining">
+        <Row label="Ausrüstung" value={profile.equipment.join(', ') || '–'} />
+        <Row label="Verletzungen" value={profile.injuries || '–'} />
+      </Section>
+
+      <Section title="Ernährung & Weightcut">
+        <Row label="Ernährungsplan" value={profile.nutrition.wanted ? 'Ja' : 'Nein'} />
+        {profile.nutrition.wanted ? (
+          <>
+            <Row label="Ernährungsform" value={dietLabel(profile.nutrition)} />
+            <Row label="Unverträglichkeiten" value={profile.nutrition.intolerances.join(', ') || '–'} />
+            <Row label="Abneigungen" value={profile.nutrition.dislikes || '–'} />
+          </>
+        ) : null}
+        <Row label="Weightcut" value={profile.weightCutWanted ? 'Ja' : 'Nein'} />
+      </Section>
+
+      <Button title="Daten bearbeiten" variant="secondary" onPress={() => router.push('/eingabe')} />
+      <Disclaimer />
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 20 },
+  empty: { fontSize: 16, color: colors.textMuted },
+  heading: { fontSize: 20, fontWeight: '700', color: colors.text, marginTop: 4 },
+  container: {
+    padding: 20,
+    gap: 16,
+    maxWidth: 720,
+    width: '100%',
+    alignSelf: 'center',
+    paddingBottom: 48,
+  },
+  row: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingVertical: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: '#f3f4f6',
+  },
+  rowLabel: { fontSize: 15, color: colors.textMuted },
+  rowValue: { fontSize: 15, color: colors.text, fontWeight: '600', flexShrink: 1, textAlign: 'right' },
+  next: { fontSize: 14, color: colors.textFaint, textAlign: 'center', fontStyle: 'italic' },
+});

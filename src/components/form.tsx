@@ -1,0 +1,255 @@
+// Wiederverwendbare Formular-Bausteine: Abschnitt, Textfeld, Auswahl-Chips, Ja/Nein, Knöpfe.
+
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
+
+import { colors, radius } from '@/theme';
+
+export function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return (
+    <View style={styles.section}>
+      <Text style={styles.sectionTitle}>{title}</Text>
+      {hint ? <Text style={styles.hint}>{hint}</Text> : null}
+      <View style={styles.sectionBody}>{children}</View>
+    </View>
+  );
+}
+
+export function FieldLabel({ label, optional }: { label: string; optional?: boolean }) {
+  return (
+    <Text style={styles.label}>
+      {label}
+      {optional ? <Text style={styles.optional}> (optional)</Text> : null}
+    </Text>
+  );
+}
+
+export function ErrorText({ error }: { error?: string }) {
+  if (!error) return null;
+  return <Text style={styles.error}>{error}</Text>;
+}
+
+type TextFieldProps = {
+  label: string;
+  value: string;
+  onChangeText: (text: string) => void;
+  error?: string;
+  optional?: boolean;
+  suffix?: string;
+  placeholder?: string;
+  inputMode?: TextInputProps['inputMode'];
+  multiline?: boolean;
+  width?: number;
+};
+
+export function TextField({
+  label,
+  value,
+  onChangeText,
+  error,
+  optional,
+  suffix,
+  placeholder,
+  inputMode,
+  multiline,
+  width,
+}: TextFieldProps) {
+  return (
+    <View style={[styles.field, width ? { width } : null]}>
+      <FieldLabel label={label} optional={optional} />
+      <View style={styles.inputRow}>
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={placeholder}
+          placeholderTextColor={colors.textFaint}
+          inputMode={inputMode}
+          multiline={multiline}
+          aria-label={label}
+          style={[styles.input, multiline && styles.inputMultiline, error ? styles.inputError : null]}
+        />
+        {suffix ? <Text style={styles.suffix}>{suffix}</Text> : null}
+      </View>
+      <ErrorText error={error} />
+    </View>
+  );
+}
+
+type ChipOption<T> = { value: T; label: string };
+
+export function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      onPress={onPress}
+      role="button"
+      aria-pressed={active}
+      style={({ hovered }) => [styles.chip, active && styles.chipActive, hovered && !active && styles.chipHover]}
+    >
+      <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+/** Einfachauswahl: genau eine Option. */
+export function ChoiceChips<T extends string | number | boolean>({
+  label,
+  options,
+  value,
+  onChange,
+  error,
+}: {
+  label?: string;
+  options: ChipOption<T>[];
+  value: T | null | '';
+  onChange: (value: T) => void;
+  error?: string;
+}) {
+  return (
+    <View style={styles.field}>
+      {label ? <FieldLabel label={label} /> : null}
+      <View style={styles.chipRow}>
+        {options.map((o) => (
+          <Chip key={String(o.value)} label={o.label} active={value === o.value} onPress={() => onChange(o.value)} />
+        ))}
+      </View>
+      <ErrorText error={error} />
+    </View>
+  );
+}
+
+/** Mehrfachauswahl: beliebig viele Optionen. */
+export function MultiChips({
+  label,
+  options,
+  values,
+  onChange,
+  optional,
+}: {
+  label: string;
+  options: string[];
+  values: string[];
+  onChange: (values: string[]) => void;
+  optional?: boolean;
+}) {
+  const toggle = (option: string) =>
+    onChange(values.includes(option) ? values.filter((v) => v !== option) : [...values, option]);
+  return (
+    <View style={styles.field}>
+      <FieldLabel label={label} optional={optional} />
+      <View style={styles.chipRow}>
+        {options.map((o) => (
+          <Chip key={o} label={o} active={values.includes(o)} onPress={() => toggle(o)} />
+        ))}
+      </View>
+    </View>
+  );
+}
+
+export function YesNo({
+  label,
+  value,
+  onChange,
+  error,
+}: {
+  label: string;
+  value: boolean | null;
+  onChange: (value: boolean) => void;
+  error?: string;
+}) {
+  return (
+    <ChoiceChips
+      label={label}
+      options={[
+        { value: true, label: 'Ja' },
+        { value: false, label: 'Nein' },
+      ]}
+      value={value}
+      onChange={onChange}
+      error={error}
+    />
+  );
+}
+
+export function Button({
+  title,
+  onPress,
+  variant = 'primary',
+  disabled,
+}: {
+  title: string;
+  onPress: () => void;
+  variant?: 'primary' | 'secondary';
+  disabled?: boolean;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled}
+      role="button"
+      aria-disabled={disabled}
+      style={({ hovered, pressed }) => [
+        styles.button,
+        variant === 'secondary' && styles.buttonSecondary,
+        (hovered || pressed) && { opacity: 0.85 },
+        disabled && { opacity: 0.5 },
+      ]}
+    >
+      <Text style={[styles.buttonText, variant === 'secondary' && styles.buttonTextSecondary]}>{title}</Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  section: {
+    backgroundColor: colors.card,
+    borderRadius: radius,
+    padding: 20,
+    gap: 6,
+  },
+  sectionTitle: { fontSize: 18, fontWeight: '700', color: colors.text },
+  sectionBody: { gap: 14, marginTop: 8 },
+  hint: { fontSize: 14, color: colors.textMuted, lineHeight: 20 },
+  field: { gap: 6 },
+  label: { fontSize: 14, fontWeight: '600', color: colors.text },
+  optional: { fontWeight: '400', color: colors.textFaint },
+  inputRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  input: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 16,
+    color: colors.text,
+    backgroundColor: '#ffffff',
+    minWidth: 0,
+  },
+  inputMultiline: { minHeight: 72, textAlignVertical: 'top' },
+  inputError: { borderColor: colors.error },
+  suffix: { fontSize: 15, color: colors.textMuted },
+  error: { fontSize: 13, color: colors.error },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chip: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.chipBg,
+    borderRadius: 999,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  chipHover: { borderColor: colors.text },
+  chipActive: { backgroundColor: colors.chipActiveBg, borderColor: colors.chipActiveBg },
+  chipText: { fontSize: 14, color: colors.text },
+  chipTextActive: { color: colors.chipActiveText, fontWeight: '600' },
+  button: {
+    backgroundColor: colors.primary,
+    borderRadius: 10,
+    paddingVertical: 14,
+    paddingHorizontal: 20,
+    alignItems: 'center',
+  },
+  buttonSecondary: { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.border },
+  buttonText: { color: colors.primaryText, fontSize: 16, fontWeight: '700' },
+  buttonTextSecondary: { color: colors.text },
+});

@@ -1,0 +1,19 @@
+import { Stack } from 'expo-router';
+
+export default function RootLayout() {
+  return (
+    <Stack
+      screenOptions={{
+        headerStyle: { backgroundColor: '#111827' },
+        headerTintColor: '#ffffff',
+        headerTitleStyle: { fontWeight: '700' },
+        contentStyle: { backgroundColor: '#f3f4f6' },
+      }}
+    >
+      <Stack.Screen name="index" options={{ title: 'Fighter Prep' }} />
+      <Stack.Screen name="eingabe" options={{ title: 'Deine Daten' }} />
+      <Stack.Screen name="uebersicht" options={{ title: 'Übersicht' }} />
+      <Stack.Screen name="trainingsplan" options={{ title: 'Trainingsplan' }} />
+    </Stack>
+  );
+}

@@ -1,0 +1,36 @@
+import { StyleSheet, Text, View } from 'react-native';
+
+/** Pflichthinweis: wird auf jeder Seite mit Planinhalten angezeigt. */
+export function Disclaimer() {
+  return (
+    <View style={styles.box}>
+      <Text style={styles.heading}>Wichtiger Hinweis</Text>
+      <Text style={styles.text}>
+        Fighter Prep bietet nur Orientierung und ersetzt keine medizinische Beratung. Sprich vor
+        einer Diät oder einem Weightcut mit einer Ärztin, einem Arzt oder einer qualifizierten
+        Ernährungsfachkraft. Brich bei Schwindel, Herzrasen oder anderen Beschwerden sofort ab.
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: {
+    backgroundColor: '#fef3c7',
+    borderColor: '#f59e0b',
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 16,
+    gap: 6,
+  },
+  heading: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: '#92400e',
+  },
+  text: {
+    fontSize: 14,
+    lineHeight: 21,
+    color: '#78350f',
+  },
+});

@@ -1,0 +1,89 @@
+// Eingabe einer regulären Trainingseinheit (Tag, Uhrzeit, Dauer, Intensität, Art).
+
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { ChoiceChips, TextField } from '@/components/form';
+import { TimeField } from '@/components/picker-field';
+import { colors } from '@/theme';
+import { WEEKDAYS, type SessionDraft } from '@/types/profile';
+
+const INTENSITIES = Array.from({ length: 10 }, (_, i) => ({ value: i + 1, label: String(i + 1) }));
+
+export function SessionEditor({
+  index,
+  session,
+  errors,
+  onChange,
+  onRemove,
+}: {
+  index: number;
+  session: SessionDraft;
+  errors: Record<string, string>;
+  onChange: (patch: Partial<SessionDraft>) => void;
+  onRemove: () => void;
+}) {
+  const err = (field: string) => errors[`sessions.${session.id}.${field}`];
+  const set = onChange;
+
+  return (
+    <View style={styles.box}>
+      <View style={styles.header}>
+        <Text style={styles.title}>Einheit {index + 1}</Text>
+        <Pressable onPress={onRemove} role="button" aria-label={`Einheit ${index + 1} entfernen`}>
+          <Text style={styles.remove}>Entfernen</Text>
+        </Pressable>
+      </View>
+
+      <ChoiceChips label="Tag" options={WEEKDAYS} value={session.day} onChange={(day) => set({ day })} error={err('day')} />
+
+      <View style={styles.row}>
+        <TimeField
+          label="Uhrzeit"
+          value={session.startTime}
+          onChange={(startTime) => set({ startTime })}
+          error={err('startTime')}
+        />
+        <TextField
+          label="Dauer"
+          value={session.durationMin}
+          onChangeText={(durationMin) => set({ durationMin })}
+          placeholder="90"
+          suffix="Min."
+          inputMode="numeric"
+          error={err('durationMin')}
+          width={160}
+        />
+      </View>
+
+      <ChoiceChips
+        label="Intensität (1 = sehr locker, 10 = maximal)"
+        options={INTENSITIES}
+        value={session.intensity}
+        onChange={(intensity) => set({ intensity })}
+        error={err('intensity')}
+      />
+
+      <TextField
+        label="Art des Trainings"
+        optional
+        value={session.type}
+        onChangeText={(type) => set({ type })}
+        placeholder="z. B. Sparring, Technik, Pratzen"
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 10,
+    padding: 14,
+    gap: 12,
+  },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  title: { fontSize: 15, fontWeight: '700', color: colors.text },
+  remove: { fontSize: 14, color: colors.error },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+});
