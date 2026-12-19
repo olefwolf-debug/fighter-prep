@@ -1,6 +1,6 @@
 // Wiederverwendbare Formular-Bausteine: Abschnitt, Textfeld, Auswahl-Chips, Ja/Nein, Knöpfe.
 
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 import { colors, radius } from '@/theme';
@@ -77,13 +77,22 @@ export function TextField({
 
 type ChipOption<T> = { value: T; label: string };
 
+/** Merkt sich, ob die Maus über einem Element ist (nur im Browser relevant, am Handy immer false). */
+function useHover() {
+  const [hovered, setHovered] = useState(false);
+  return { hovered, onHoverIn: () => setHovered(true), onHoverOut: () => setHovered(false) };
+}
+
 export function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+  const { hovered, onHoverIn, onHoverOut } = useHover();
   return (
     <Pressable
       onPress={onPress}
+      onHoverIn={onHoverIn}
+      onHoverOut={onHoverOut}
       role="button"
       aria-pressed={active}
-      style={({ hovered }) => [styles.chip, active && styles.chipActive, hovered && !active && styles.chipHover]}
+      style={[styles.chip, active && styles.chipActive, hovered && !active && styles.chipHover]}
     >
       <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
     </Pressable>
@@ -181,13 +190,16 @@ export function Button({
   variant?: 'primary' | 'secondary';
   disabled?: boolean;
 }) {
+  const { hovered, onHoverIn, onHoverOut } = useHover();
   return (
     <Pressable
       onPress={onPress}
+      onHoverIn={onHoverIn}
+      onHoverOut={onHoverOut}
       disabled={disabled}
       role="button"
       aria-disabled={disabled}
-      style={({ hovered, pressed }) => [
+      style={({ pressed }) => [
         styles.button,
         variant === 'secondary' && styles.buttonSecondary,
         (hovered || pressed) && { opacity: 0.85 },
