@@ -12,6 +12,14 @@ import { colors, radius } from '@/theme';
 const fmt = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
 const fmt2 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 });
 
+/** „heute“, „morgen“ oder „in 5 Tagen“ (bzw. „vorbei“). */
+export function daysLabel(days: number): string {
+  if (days < 0) return 'vorbei';
+  if (days === 0) return 'heute';
+  if (days === 1) return 'morgen';
+  return `in ${days} Tagen`;
+}
+
 const STATUS = {
   ok: { title: 'Dein Ziel ist sicher erreichbar', bg: '#ecfdf5', border: '#10b981', text: '#065f46' },
   warning: { title: 'Machbar – aber nahe an der Grenze', bg: '#fffbeb', border: '#f59e0b', text: '#92400e' },
@@ -105,7 +113,7 @@ export function PlanBasisView({ basis }: { basis: PlanBasis }) {
             />
           </>
         ) : null}
-        <Row label="Wiegen" value={`${formatGermanDate(basis.dates.weighIn)} (in ${basis.daysToWeighIn} Tagen)`} />
+        <Row label="Wiegen" value={`${formatGermanDate(basis.dates.weighIn)} (${daysLabel(basis.daysToWeighIn)})`} />
 
         {basis.curve.length > 1 ? (
           <View style={styles.curve}>

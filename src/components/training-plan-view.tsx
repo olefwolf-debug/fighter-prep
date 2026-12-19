@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Chip } from '@/components/form';
 import { formatGermanDate } from '@/lib/profile-validation';
-import type { TrainingPhase } from '@/lib/training/phases';
+import { phaseDurationLabel, type FightDays, type TrainingPhase } from '@/lib/training/phases';
 import type { PlanSession, TrainingPlan } from '@/lib/training/plan-schema';
 import { SESSION_KIND_LABEL } from '@/lib/training/session-kinds';
 import { colors, radius } from '@/theme';
@@ -61,11 +61,14 @@ export function TrainingPlanView({
   phases,
   regular,
   todayIso,
+  fight,
 }: {
   plan: TrainingPlan;
   phases: TrainingPhase[];
   regular: TrainingSession[];
   todayIso: string;
+  /** Kampf- und Wiegetag – werden in der Taper-Phase markiert. */
+  fight?: FightDays;
 }) {
   const [index, setIndex] = useState(() => currentPhaseIndex(phases, todayIso));
   const phase = phases[index];
@@ -83,8 +86,7 @@ export function TrainingPlanView({
       <View style={styles.card}>
         <Text style={styles.phaseTitle}>{phase.name}</Text>
         <Text style={styles.meta}>
-          {formatGermanDate(phase.startIso)} – {formatGermanDate(phase.endIso)} · {phase.weeks}{' '}
-          {phase.weeks === 1 ? 'Woche' : 'Wochen'}
+          {formatGermanDate(phase.startIso)} – {formatGermanDate(phase.endIso)} · {phaseDurationLabel(phase)}
           {index === currentPhaseIndex(phases, todayIso) && todayIso >= phase.startIso ? ' · aktuell' : ''}
         </Text>
         <Text style={styles.focus}>{phasePlan.focus}</Text>
@@ -96,11 +98,23 @@ export function TrainingPlanView({
         {WEEKDAYS.map((d) => {
           const reg = regular.filter((s) => s.day === d.value);
           const extra = phasePlan.sessions.filter((s) => s.day === d.value);
+          const markers =
+            phase.key === 'taper' && fight
+              ? [
+                  fight.weighInDay === d.value && fight.weighInIso !== fight.fightIso ? `Wiegen (${formatGermanDate(fight.weighInIso).slice(0, 6)})` : null,
+                  fight.fightDay === d.value ? `Kampftag (${formatGermanDate(fight.fightIso).slice(0, 6)})` : null,
+                ].filter((m): m is string => m !== null)
+              : [];
           return (
             <View key={d.value} style={styles.day}>
               <Text style={styles.dayLabel}>{d.label}</Text>
               <View style={styles.dayBody}>
-                {reg.length === 0 && extra.length === 0 ? <Text style={styles.rest}>Ruhetag</Text> : null}
+                {markers.map((m) => (
+                  <Text key={m} style={styles.marker}>
+                    {m}
+                  </Text>
+                ))}
+                {reg.length === 0 && extra.length === 0 && markers.length === 0 ? <Text style={styles.rest}>Ruhetag</Text> : null}
                 {reg.map((s) => (
                   <RegularItem key={s.id} s={s} />
                 ))}
@@ -111,7 +125,7 @@ export function TrainingPlanView({
             </View>
           );
         })}
-        <Text style={styles.legend}>Rot umrandet = Zusatzeinheit aus diesem Plan. Antippen für Details.</Text>
+        <Text style={styles.legend}>Roter Streifen links = Zusatzeinheit aus diesem Plan. Antippen für Details.</Text>
       </View>
     </View>
   );
@@ -126,6 +140,7 @@ const styles = StyleSheet.create({
   focus: { fontSize: 15, fontWeight: '600', color: colors.text },
   body: { fontSize: 15, color: colors.textMuted, lineHeight: 21 },
   meta: { fontSize: 13, color: colors.textMuted },
+  marker: { fontSize: 14, fontWeight: '700', color: colors.primary },
   day: { flexDirection: 'row', gap: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: '#f3f4f6' },
   dayLabel: { width: 28, fontSize: 15, fontWeight: '700', color: colors.text, paddingTop: 2 },
   dayBody: { flex: 1, gap: 6 },

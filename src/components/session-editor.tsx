@@ -1,5 +1,6 @@
 // Eingabe einer regulären Trainingseinheit (Tag, Uhrzeit, Dauer, Intensität, Art).
 
+import { INPUT_LIMITS } from '@/config/input-limits';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ChoiceChips, TextField } from '@/components/form';
@@ -69,6 +70,8 @@ export function SessionEditor({
         value={session.type}
         onChangeText={(type) => set({ type })}
         placeholder="z. B. Sparring, Technik, Pratzen"
+        error={err('type')}
+        maxLength={INPUT_LIMITS.short}
       />
     </View>
   );

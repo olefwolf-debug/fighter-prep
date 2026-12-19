@@ -1,3 +1,4 @@
+import { INPUT_LIMITS } from '@/config/input-limits';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -96,6 +97,7 @@ export default function InputScreen() {
             value={draft.sportOther}
             onChangeText={(sportOther) => set({ sportOther })}
             error={errors.sportOther}
+            maxLength={INPUT_LIMITS.sport}
           />
         ) : null}
         <DateField
@@ -215,12 +217,16 @@ export default function InputScreen() {
           optional
           value={draft.equipmentOther}
           onChangeText={(equipmentOther) => set({ equipmentOther })}
+          error={errors.equipmentOther}
+          maxLength={INPUT_LIMITS.short}
         />
         <TextField
           label="Verletzungen oder Beschwerden"
           optional
           value={draft.injuries}
           onChangeText={(injuries) => set({ injuries })}
+          error={errors.injuries}
+          maxLength={INPUT_LIMITS.long}
           placeholder="z. B. linkes Knie, keine tiefen Kniebeugen"
           multiline
         />
@@ -247,6 +253,7 @@ export default function InputScreen() {
                 label="Welche Ernährungsform?"
                 value={draft.dietOther}
                 onChangeText={(dietOther) => set({ dietOther })}
+                maxLength={INPUT_LIMITS.short}
                 placeholder="z. B. koscher, Low Carb, Paleo"
                 error={errors.dietOther}
               />
@@ -263,12 +270,16 @@ export default function InputScreen() {
               optional
               value={draft.intolerancesOther}
               onChangeText={(intolerancesOther) => set({ intolerancesOther })}
+              error={errors.intolerancesOther}
+              maxLength={INPUT_LIMITS.short}
             />
             <TextField
               label="Was isst du nicht gern?"
               optional
               value={draft.dislikes}
               onChangeText={(dislikes) => set({ dislikes })}
+              error={errors.dislikes}
+              maxLength={INPUT_LIMITS.long}
               placeholder="z. B. Pilze, Brokkoli"
               multiline
             />

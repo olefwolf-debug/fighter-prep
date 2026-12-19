@@ -30,9 +30,10 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 | Wer | Was | Dateien | Seit |
 |-----|-----|---------|------|
-| PC-Chat | Funde aus Testbericht beheben, Schritt 4 abschließen | src/lib/calc/*, src/config/safety-config.ts, src/lib/training/*, src/lib/profile-*.ts, src/components/plan-basis-view.tsx, src/components/training-plan-view.tsx, src/app/eingabe.tsx, src/app/trainingsplan.tsx | 19.12.2026 |
+| – | – | – | – |
 
 ## Verlauf
 
+- 19.12.2026 – PC-Chat: Funde aus dem Testbericht behoben (Punkte 1, 2, 4, 7–16, 19; Details oben im Testbericht). Schritt 4 damit fertig bis auf den echten KI-Test. Neu: `src/config/input-limits.ts` (Textlängen für Formular und Server).
 - 19.12.2026 – Cloud-Chat: Hover-Effekt bei Knöpfen/Chips plattformneutral (`src/components/form.tsx`); vom PC-Chat übernommen.
 - 19.12.2026 – PC-Chat: Vorschau-Modus mit Testdaten, Vorschau-Build, Trainingsplan-Seite verkleinert, Testbericht, diese Datei.

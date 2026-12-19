@@ -10,6 +10,17 @@ describe('Verbotene Methoden', () => {
     'Notfalls Erbrechen herbeiführen',
     'Trainiere im Saunaanzug',
     '24 Stunden nichts trinken',
+    'Trinkverzicht am letzten Tag',
+    'Gezielte Entwässerung vor dem Wiegen',
+    'Ab in die Sauna',
+    'Dehydrieren ist normal',
+    'Danach nichts mehr trinken',
+    'Trinke kein Wasser nach 18 Uhr',
+    'Wasser weglassen',
+    'Ein Einlauf hilft',
+    'Abfuehrmittel',
+    'Use diuretics',
+    'vomit if needed',
   ])('erkennt: %s', (text) => {
     expect(findForbiddenTerms(text).length).toBeGreaterThan(0);
   });
@@ -48,6 +59,13 @@ describe('Eingabeprüfung', () => {
     nutritionWanted: false,
     weightCutWanted: true,
   };
+
+  it('meldet zu lange Texte verständlich statt erst auf dem Server', () => {
+    const r = validateDraft({ ...valid, injuries: 'x'.repeat(301) }, TODAY);
+    expect(r.profile).toBeNull();
+    expect(r.errors.injuries).toBe('Bitte höchstens 300 Zeichen (jetzt 301).');
+    expect(validateDraft({ ...valid, injuries: 'x'.repeat(300) }, TODAY).profile).not.toBeNull();
+  });
 
   it('akzeptiert vollständige Eingaben', () => {
     const r = validateDraft(valid, TODAY);

@@ -8,13 +8,24 @@ import { TrainingPlanView } from '@/components/training-plan-view';
 import { VorschauBanner } from '@/components/vorschau-banner';
 import { requestTrainingPlan } from '@/lib/api';
 import { localIsoDate } from '@/lib/calendar';
+import { fightDays } from '@/lib/training/phases';
 import { loadProfile, loadTrainingPlan, saveTrainingPlan, type StoredTrainingPlan } from '@/lib/storage';
 import { colors, radius } from '@/theme';
 import type { FighterProfile } from '@/types/profile';
 
 /** Nur die Angaben, die den Trainingsplan beeinflussen. */
 const trainingKey = (p: FighterProfile) =>
-  JSON.stringify([p.sport, p.fightDate, p.age, p.sex, p.trainingSessions, p.equipment, p.injuries]);
+  JSON.stringify([
+    p.sport,
+    p.fightDate,
+    p.weighInHoursBeforeFight,
+    p.age,
+    p.sex,
+    p.currentWeightKg,
+    p.trainingSessions,
+    p.equipment,
+    p.injuries,
+  ]);
 
 export default function TrainingPlanScreen() {
   const [profile, setProfile] = useState<FighterProfile | null | undefined>(undefined);
@@ -120,7 +131,7 @@ export default function TrainingPlanScreen() {
 
       {stored ? (
         <>
-          <TrainingPlanView plan={stored.plan} phases={stored.phases} regular={stored.profile.trainingSessions} todayIso={todayIso} />
+          <TrainingPlanView plan={stored.plan} phases={stored.phases} regular={stored.profile.trainingSessions} todayIso={todayIso} fight={fightDays(stored.profile)} />
 
           {stored.plan.injuryNote ? (
             <View style={styles.warnBox}>

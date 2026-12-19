@@ -33,7 +33,7 @@ if (existsSync(join(OUT, 'server'))) throw new Error('Vorschau enthält einen Se
 for (const f of files) {
   if (!/\.(js|html|json|map|css)$/.test(f)) continue;
   const text = readFileSync(f, 'utf8');
-  if (/sk-ant-|ANTHROPIC_API_KEY|@anthropic-ai\/sdk/.test(text)) throw new Error(`Verdächtiger Inhalt in ${f} – Abbruch.`);
+  if (/sk-ant-|ANTHROPIC_API_KEY|@anthropic-ai\/sdk|api\.anthropic\.com|claude-opus|server-side-fallback|Du bist ein erfahrener Athletiktrainer/.test(text)) throw new Error(`Verdächtiger Inhalt in ${f} – Abbruch.`);
 }
 console.log(`\nVorschau gebaut: ${files.length} Dateien in ${OUT}, Sicherheitsprüfung bestanden.`);
 
