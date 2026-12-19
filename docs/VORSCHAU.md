@@ -3,33 +3,27 @@
 Eine Version der App nur zum **Ansehen der Oberfläche** – mit Testdaten, ohne KI und ohne Server.
 Gedacht, um Änderungen an der Oberfläche von unterwegs auf dem Handy anzuschauen.
 
-## Stand
+## Stand (seit 19.12.2026)
 
-- Alles ist eingerichtet und lokal getestet.
-- **Noch nicht veröffentlicht.** Das öffentliche Repository `fighter-prep-vorschau` existiert noch nicht.
+Die Vorschau wird **direkt aus dem öffentlichen Repository `fighter-prep`** veröffentlicht (OK von Ole):
 
-## Veröffentlichen (ein Befehl)
+**https://olefwolf-debug.github.io/fighter-prep/**
 
-Im Projektordner:
+Das passiert **automatisch**: Bei jedem Hochladen auf `main` prüft GitHub den Code (jest, tsc, lint), baut die Vorschau und stellt sie online. Dauert ca. 3–5 Minuten. Der PC muss dafür nicht an sein. Ist eine Prüfung rot, bleibt die alte Vorschau online.
 
-```
-npm run vorschau
-```
+- Einstellungen: `.github/workflows/vorschau.yml`
+- Fortschritt ansehen: auf github.com im Repository → Reiter „Actions“ → „Vorschau veröffentlichen“
+- Von Hand neu starten: dort → „Run workflow“
 
-Oder Claude sagen: **„Vorschau öffentlich machen“** (später: „Vorschau aktualisieren“).
+## Alter Weg (nicht mehr nötig)
 
-Der Befehl:
-1. baut die Vorschau-Version (Ordner `dist-vorschau`),
-2. prüft automatisch, dass kein API-Schlüssel und keine Server-Funktion enthalten sind (sonst Abbruch),
-3. legt beim ersten Mal das **öffentliche** Repository `olefwolf-debug/fighter-prep-vorschau` an,
-4. lädt die Vorschau hoch und schaltet GitHub Pages ein.
-
-Danach erreichbar unter: https://olefwolf-debug.github.io/fighter-prep-vorschau/ (nach 1–2 Minuten)
+`npm run vorschau` würde ein **zweites** öffentliches Repository `fighter-prep-vorschau` anlegen. Das braucht es nicht mehr. Nur mit OK von Ole verwenden.
 
 ## Was ist öffentlich?
 
 - Öffentlich: die gebaute Web-App (der daraus erzeugte Code ist für Kundige lesbar) und erfundene Testdaten.
-- Nicht enthalten: API-Schlüssel (`.env`), Server-Funktion, Quelldateien – diese bleiben im privaten Repository `fighter-prep`.
+- Nicht enthalten: API-Schlüssel (`.env`) und Server-Funktion.
+- Achtung: Weil `fighter-prep` selbst öffentlich ist, ist auch der **gesamte Quellcode** für alle lesbar. Darum nie Schlüssel oder private Daten hochladen.
 
 ## Nur bauen, ohne hochzuladen
 
@@ -39,4 +33,4 @@ npm run vorschau:bauen
 
 ## Wieder offline nehmen
 
-Auf github.com im Repository `fighter-prep-vorschau` → Settings → Pages ausschalten, oder das Repository löschen.
+Auf github.com im Repository `fighter-prep` → Settings → Pages → „Unpublish site“ (oder Quelle auf „None“ stellen).

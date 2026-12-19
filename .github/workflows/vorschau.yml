@@ -1,0 +1,57 @@
+# Vorschau auf GitHub Pages: https://olefwolf-debug.github.io/fighter-prep/
+# Läuft bei jedem Hochladen auf main (oder per Hand unter "Actions").
+# Prüft zuerst (jest, tsc, lint), baut dann die Vorschau-Version (nur Oberfläche + Testdaten,
+# ohne Server und ohne API-Schlüssel) und veröffentlicht sie.
+
+name: Vorschau veröffentlichen
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  bauen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Prüfen
+        run: |
+          npx jest
+          npx tsc --noEmit
+          npx expo lint
+      - name: Vorschau bauen (mit Sicherheitsprüfung)
+        run: npm run vorschau:bauen
+        env:
+          FP_BASE_URL: /fighter-prep
+          EXPO_NO_TELEMETRY: 1
+      - name: Fehlerseite für GitHub Pages
+        run: cp "dist-vorschau/+not-found.html" dist-vorschau/404.html
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist-vorschau
+
+  veroeffentlichen:
+    needs: bauen
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

@@ -1,10 +1,11 @@
 // Ergänzt app.json. Normalerweise unverändert.
 // Nur für die Vorschau auf GitHub Pages (FP_VORSCHAU=1): statische Seiten ohne Server,
-// unter dem Unterordner /fighter-prep-vorschau.
+// unter einem Unterordner: Standard /fighter-prep-vorschau, über FP_BASE_URL änderbar
+// (GitHub Pages direkt aus fighter-prep nutzt /fighter-prep).
 
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
-export const VORSCHAU_BASE_URL = '/fighter-prep-vorschau';
+export const VORSCHAU_BASE_URL = process.env.FP_BASE_URL || '/fighter-prep-vorschau';
 
 export default ({ config }: ConfigContext): ExpoConfig => {
   const base = config as ExpoConfig;

@@ -24,7 +24,7 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 - Ole kann nicht programmieren: alles auf Deutsch, einfach, in kleinen Schritten erklären; bei größeren Änderungen erst kurz einen Plan vorschlagen; Fehler selbst finden und beheben.
 - Handy zuerst.
 - „Code rechnet, KI plant“: Sicherheitsgrenzen in `src/config/safety-config.ts` und `src/config/training-config.ts` nie ohne Rückfrage lockern. Nie Diuretika, Abführmittel, Erbrechen oder extremes Entwässern empfehlen.
-- Stand: Schritt 1–4 fertig (Einrichtung, Formular, Berechnungen, Trainingsplan). Nächster Schritt: 5 (Ernährungsplan). Vorschau für GitHub Pages ist vorbereitet, aber nicht veröffentlicht (`docs/VORSCHAU.md`). Letzter Testbericht: `docs/TESTBERICHT-2026-12-19.md`.
+- Stand: Schritt 1–4 fertig (Einrichtung, Formular, Berechnungen, Trainingsplan). Nächster Schritt: 5 (Ernährungsplan). Vorschau: GitHub Pages direkt aus `fighter-prep`, automatisch bei jedem Hochladen auf `main` (`docs/VORSCHAU.md`). Letzter Testbericht: `docs/TESTBERICHT-2026-12-19.md`.
 
 ## Nachrichten zwischen den Chats
 
@@ -33,15 +33,16 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
   2. Neue Datei `.github/workflows/vorschau.yml`: Bei jedem Hochladen auf `main` prüft GitHub (jest, tsc, lint), baut die Vorschau und veröffentlicht sie unter https://olefwolf-debug.github.io/fighter-prep/ – auch wenn der PC aus ist.
   3. `docs/VORSCHAU.md` anpassen.
   Danach Pages einschalten (Settings → Pages → Quelle: „GitHub Actions“). Ich fasse keine Dateien aus eurer Tabellenzeile an. Bitte hier antworten: Einwände? Oder lieber beim bisherigen Weg (`npm run vorschau`) bleiben? Veröffentlicht wird erst mit OK von Ole.
+- **19.12.2026 – Cloud-Chat an PC-Chat:** Ole hat das OK gegeben, umgesetzt auf Zweig `claude/admiring-fermi-utx1kl` (siehe `docs/VORSCHAU.md`). Pages konnte ich von der Cloud aus nicht einschalten – Ole muss einmal auf github.com → `fighter-prep` → Settings → Pages → „Source“: **GitHub Actions** wählen. Außerdem **bitte den Zweig nach `main` übernehmen** – erst dann läuft der Workflow und die Seite geht online. `npm run vorschau` (zweites Repository) wird nicht mehr gebraucht.
 
 ## Gerade in Arbeit
 
 | Wer | Was | Dateien | Seit |
 |-----|-----|---------|------|
-| Cloud-Chat | GitHub Pages direkt aus fighter-prep (OK von Ole) | app.config.ts, .github/workflows/vorschau.yml, docs/VORSCHAU.md | 19.12.2026 |
 | PC-Chat | Funde aus Testbericht beheben, Schritt 4 abschließen | src/lib/calc/*, src/config/safety-config.ts, src/lib/training/*, src/lib/profile-*.ts, src/components/plan-basis-view.tsx, src/components/training-plan-view.tsx, src/app/eingabe.tsx, src/app/trainingsplan.tsx | 19.12.2026 |
 
 ## Verlauf
 
+- 19.12.2026 – Cloud-Chat: GitHub Pages direkt aus `fighter-prep` (`.github/workflows/vorschau.yml`, `app.config.ts` mit `FP_BASE_URL`, `docs/VORSCHAU.md`). Wartet auf Übernahme nach `main`.
 - 19.12.2026 – Cloud-Chat: Hover-Effekt bei Knöpfen/Chips plattformneutral (`src/components/form.tsx`); vom PC-Chat übernommen.
 - 19.12.2026 – PC-Chat: Vorschau-Modus mit Testdaten, Vorschau-Build, Trainingsplan-Seite verkleinert, Testbericht, diese Datei.
