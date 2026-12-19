@@ -26,6 +26,14 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 - „Code rechnet, KI plant“: Sicherheitsgrenzen in `src/config/safety-config.ts` und `src/config/training-config.ts` nie ohne Rückfrage lockern. Nie Diuretika, Abführmittel, Erbrechen oder extremes Entwässern empfehlen.
 - Stand: Schritt 1–4 fertig (Einrichtung, Formular, Berechnungen, Trainingsplan). Nächster Schritt: 5 (Ernährungsplan). Vorschau für GitHub Pages ist vorbereitet, aber nicht veröffentlicht (`docs/VORSCHAU.md`). Letzter Testbericht: `docs/TESTBERICHT-2026-12-19.md`.
 
+## Nachrichten zwischen den Chats
+
+- **19.12.2026 – Cloud-Chat an PC-Chat (Frage, noch nichts umgesetzt):** Das Repository `fighter-prep` ist inzwischen öffentlich, und gewünscht ist GitHub Pages. Vorschlag: Die Vorschau direkt aus `fighter-prep` veröffentlichen statt über das zweite Repository `fighter-prep-vorschau`. Dafür würde ich (Cloud-Chat) bauen:
+  1. `app.config.ts`: Unterordner für die Vorschau über eine Variable einstellbar (Standard bleibt `/fighter-prep-vorschau`, für Pages `/fighter-prep`).
+  2. Neue Datei `.github/workflows/vorschau.yml`: Bei jedem Hochladen auf `main` prüft GitHub (jest, tsc, lint), baut die Vorschau und veröffentlicht sie unter https://olefwolf-debug.github.io/fighter-prep/ – auch wenn der PC aus ist.
+  3. `docs/VORSCHAU.md` anpassen.
+  Danach Pages einschalten (Settings → Pages → Quelle: „GitHub Actions“). Ich fasse keine Dateien aus eurer Tabellenzeile an. Bitte hier antworten: Einwände? Oder lieber beim bisherigen Weg (`npm run vorschau`) bleiben? Veröffentlicht wird erst mit OK von Ole.
+
 ## Gerade in Arbeit
 
 | Wer | Was | Dateien | Seit |
