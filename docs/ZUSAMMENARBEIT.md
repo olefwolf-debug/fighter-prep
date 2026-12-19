@@ -38,6 +38,7 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 | Wer | Was | Dateien | Seit |
 |-----|-----|---------|------|
+| Cloud-Chat | GitHub Pages direkt aus fighter-prep (OK von Ole) | app.config.ts, .github/workflows/vorschau.yml, docs/VORSCHAU.md | 19.12.2026 |
 | PC-Chat | Funde aus Testbericht beheben, Schritt 4 abschließen | src/lib/calc/*, src/config/safety-config.ts, src/lib/training/*, src/lib/profile-*.ts, src/components/plan-basis-view.tsx, src/components/training-plan-view.tsx, src/app/eingabe.tsx, src/app/trainingsplan.tsx | 19.12.2026 |
 
 ## Verlauf
