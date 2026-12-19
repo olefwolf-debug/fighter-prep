@@ -42,3 +42,6 @@ example
 # generated native folders
 /ios
 /android
+
+# Vorschau-Build (GitHub Pages)
+dist-vorschau/

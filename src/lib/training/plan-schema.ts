@@ -2,16 +2,9 @@
 
 import { z } from 'zod';
 
-export const SESSION_KINDS = ['kraft', 'ausdauer', 'intervalle', 'technik', 'mobilitaet', 'regeneration'] as const;
+import { SESSION_KINDS } from './session-kinds';
 
-export const SESSION_KIND_LABEL: Record<(typeof SESSION_KINDS)[number], string> = {
-  kraft: 'Kraft',
-  ausdauer: 'Ausdauer',
-  intervalle: 'Intervalle',
-  technik: 'Technik',
-  mobilitaet: 'Mobilität',
-  regeneration: 'Regeneration',
-};
+export { SESSION_KINDS };
 
 export const TrainingPlanSchema = z.object({
   phases: z.array(

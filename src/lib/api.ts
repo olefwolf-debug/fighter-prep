@@ -1,6 +1,7 @@
 // Aufrufe vom Handy/Browser an unsere eigene Server-Funktion (nie direkt an Anthropic).
 
 import { localIsoDate } from '@/lib/calendar';
+import { IS_VORSCHAU, demoTrainingPlan } from '@/lib/demo';
 import type { TrainingPhase } from '@/lib/training/phases';
 import type { TrainingPlan } from '@/lib/training/plan-schema';
 import type { FighterProfile } from '@/types/profile';
@@ -8,6 +9,12 @@ import type { FighterProfile } from '@/types/profile';
 export async function requestTrainingPlan(
   profile: FighterProfile,
 ): Promise<{ plan: TrainingPlan; phases: TrainingPhase[] }> {
+  // Vorschau (GitHub Pages): kein Server vorhanden → Beispielplan statt KI.
+  if (IS_VORSCHAU) {
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    return demoTrainingPlan(profile, localIsoDate(new Date()));
+  }
+
   let response: Response;
   try {
     // Relativer Pfad: In der Entwicklung landet das beim Expo-Server auf deinem Computer.

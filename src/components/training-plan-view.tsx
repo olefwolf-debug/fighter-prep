@@ -6,7 +6,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Chip } from '@/components/form';
 import { formatGermanDate } from '@/lib/profile-validation';
 import type { TrainingPhase } from '@/lib/training/phases';
-import { SESSION_KIND_LABEL, type PlanSession, type TrainingPlan } from '@/lib/training/plan-schema';
+import type { PlanSession, TrainingPlan } from '@/lib/training/plan-schema';
+import { SESSION_KIND_LABEL } from '@/lib/training/session-kinds';
 import { colors, radius } from '@/theme';
 import { WEEKDAYS, type TrainingSession } from '@/types/profile';
 

@@ -5,6 +5,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { Disclaimer } from '@/components/disclaimer';
 import { Button } from '@/components/form';
 import { TrainingPlanView } from '@/components/training-plan-view';
+import { VorschauBanner } from '@/components/vorschau-banner';
 import { requestTrainingPlan } from '@/lib/api';
 import { localIsoDate } from '@/lib/calendar';
 import { loadProfile, loadTrainingPlan, saveTrainingPlan, type StoredTrainingPlan } from '@/lib/storage';
@@ -71,6 +72,7 @@ export default function TrainingPlanScreen() {
 
   return (
     <ScrollView ref={scrollRef} contentContainerStyle={styles.container}>
+      <VorschauBanner />
       {error ? (
         <View style={styles.errorBox}>
           <Text style={styles.errorText}>{error}</Text>

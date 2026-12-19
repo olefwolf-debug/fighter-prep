@@ -4,7 +4,9 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Disclaimer } from '@/components/disclaimer';
 import { Button } from '@/components/form';
-import { loadProfile } from '@/lib/storage';
+import { VorschauBanner } from '@/components/vorschau-banner';
+import { IS_VORSCHAU, demoProfile } from '@/lib/demo';
+import { loadProfile, saveDraft, saveProfile } from '@/lib/storage';
 import { colors, radius } from '@/theme';
 
 export default function StartScreen() {
@@ -14,8 +16,17 @@ export default function StartScreen() {
     loadProfile().then((p) => setHasProfile(p !== null));
   }, []);
 
+  const loadDemo = async () => {
+    const { draft, profile } = demoProfile();
+    await saveDraft(draft);
+    await saveProfile(profile);
+    setHasProfile(true);
+    router.push('/uebersicht');
+  };
+
   return (
     <ScrollView contentContainerStyle={styles.container}>
+      <VorschauBanner />
       <View style={styles.card}>
         <Text style={styles.title}>Deine Kampfvorbereitung</Text>
         <Text style={styles.text}>
@@ -30,6 +41,7 @@ export default function StartScreen() {
         ) : (
           <Button title="Los geht's – Daten eingeben" onPress={() => router.push('/eingabe')} />
         )}
+        {IS_VORSCHAU ? <Button title="Testdaten laden" variant="secondary" onPress={loadDemo} /> : null}
       </View>
 
       <Disclaimer />

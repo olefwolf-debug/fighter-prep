@@ -1,5 +1,9 @@
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
+## Several Claude chats work on this repo — read docs/ZUSAMMENARBEIT.md first
+
+A chat on the PC and one or more cloud chats share this repository. Before changing anything: `git fetch origin`, check for new commits on `main` and `claude/...` branches, take them over first, and check/update the "Gerade in Arbeit" table in `docs/ZUSAMMENARBEIT.md`. The user (Ole) does not code: talk to him in simple German.
+
 ## Expo has changed — do not trust your training data
 
 Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
