@@ -1,0 +1,28 @@
+// Quellen-Kürzel für alle Trainingswerte – jedes Kürzel steht in docs/sources.md (ein Test prüft das).
+// APP_STANDARD = keine belastbare Quelle, vorsichtige Festlegung der App.
+
+export const APP_STANDARD = 'APP_STANDARD' as const;
+
+/** Quellen-Kürzel – müssen in docs/sources.md stehen (der Test prüft das). */
+export const SOURCE_IDS = [
+  // Regelwerke
+  'iba2026', 'wbc2024', 'abc2026', 'wako2022', 'ifma2026', 'uww2026', 'ijf2023', 'bja2026', 'ibjjf2024',
+  // Leistungsprofile
+  'james2016', 'chaabene2015', 'beattie2022', 'beattie2025', 'slimani2017kb', 'slimani2017lk', 'slimani2017rpe',
+  'andreato2017', 'andreato2015', 'chaabene2017', 'franchini2011', 'torresluque2016', 'chaabene2018',
+  'bridge2014', 'chaabene2012',
+  // MMA-Belastung
+  'delvecchio2011', 'miarka2016', 'coswig2016',
+  // Muay Thai (Einzelstudien)
+  'crisafulli2009', 'strotmeyer2016', 'bell2026', 'vaseenon2015', 'wasacz2022',
+  // Verletzungen
+  'lystad2014', 'alevras2022', 'donnelly2023', 'polmann2020', 'pocecco2013', 'jaeggi2015', 'maunder2025',
+  'carfagno2026', 'hewett2005', 'santos2024', 'eustaquio2021', 'scoggin2014', 'hunker2023',
+  // Trainingsmethoden (Teil C)
+  'helgerud2007', 'wen2019', 'vasconcelos2020', 'yue2025', 'ojedaaravena2023', 'cidcalfucura2023', 'hartmann2015',
+  'acsm2009', 'acsm2026', 'swinton2024', 'oranchuk2019', 'garrett2023', 'eliason2023', 'chavarronieto2021',
+  // Belastung und Regeneration (Teil D)
+  'ralston2017', 'robinson2024', 'schumann2022', 'huiberts2024', 'bosquet2007', 'mujika2003', 'foster2001', 'haddad2017',
+] as const;
+export type SourceId = (typeof SOURCE_IDS)[number];
+export type Ref = readonly (SourceId | typeof APP_STANDARD)[];

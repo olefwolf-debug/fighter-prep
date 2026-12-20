@@ -10,26 +10,10 @@ import { INPUT_LIMITS } from '@/config/input-limits';
 import type { BodyRegion } from '@/config/injury-regions';
 import { promptSafe } from '@/lib/free-text';
 
-export const APP_STANDARD = 'APP_STANDARD' as const;
+import { APP_STANDARD, type Ref } from '@/config/sources';
+import type { MethodId } from '@/config/training-methods';
 
-/** Quellen-Kürzel – müssen in docs/sources.md stehen (der Test prüft das). */
-export const SOURCE_IDS = [
-  // Regelwerke
-  'iba2026', 'wbc2024', 'abc2026', 'wako2022', 'ifma2026', 'uww2026', 'ijf2023', 'bja2026', 'ibjjf2024',
-  // Leistungsprofile
-  'james2016', 'chaabene2015', 'beattie2022', 'beattie2025', 'slimani2017kb', 'slimani2017lk', 'slimani2017rpe',
-  'andreato2017', 'andreato2015', 'chaabene2017', 'franchini2011', 'torresluque2016', 'chaabene2018',
-  'bridge2014', 'chaabene2012',
-  // MMA-Belastung
-  'delvecchio2011', 'miarka2016', 'coswig2016',
-  // Muay Thai (Einzelstudien)
-  'crisafulli2009', 'strotmeyer2016', 'bell2026', 'vaseenon2015', 'wasacz2022',
-  // Verletzungen
-  'lystad2014', 'alevras2022', 'donnelly2023', 'polmann2020', 'pocecco2013', 'jaeggi2015', 'maunder2025',
-  'carfagno2026', 'hewett2005', 'santos2024', 'eustaquio2021', 'scoggin2014', 'hunker2023',
-] as const;
-export type SourceId = (typeof SOURCE_IDS)[number];
-export type Ref = readonly (SourceId | typeof APP_STANDARD)[];
+export { APP_STANDARD, SOURCE_IDS, type Ref, type SourceId } from '@/config/sources';
 
 /** Leistungsbestimmende Qualitäten (Teil B, Punkt 2). */
 export const QUALITIES = [
@@ -51,16 +35,8 @@ export const QUALITY_LABELS: Record<Quality, string> = {
   beweglichkeit: 'Beweglichkeit',
 };
 
-/**
- * Methoden aus Teil C (src/config/training-methods.ts, Paket 2).
- * Hier nur die Kennungen – Parameter, Quellen und Prüfung kommen mit Paket 2.
- */
-export const METHOD_IDS = [
-  'maximalkraft_schwer', 'schnellkraft_kontrast', 'plyometrie', 'ballistik_medizinball', 'rotation_explosiv',
-  'runden_hiit', 'sprint_intervalle', 'grundlagenausdauer', 'tempo_intervalle',
-  'isometrie_halten', 'kraftausdauer_zirkel', 'griff_training', 'nacken_isometrie', 'rumpf_anti_rotation', 'mobilitaet',
-] as const;
-export type MethodId = (typeof METHOD_IDS)[number];
+/** Methoden aus Teil C – Parameter und Quellen in src/config/training-methods.ts. */
+export { METHOD_IDS, type MethodId } from '@/config/training-methods';
 
 export type Weight = 0 | 1 | 2 | 3;
 export interface Weighted { weight: Weight; ref: Ref }

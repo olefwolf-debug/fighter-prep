@@ -98,22 +98,65 @@ In PubMed gibt es **keinen** Review zu Muay Thai (Suche vom 20.12.2026). Deshalb
 | `scoggin2014` | Scoggin JF et al. (2014) Injuries during BJJ competition. Orthop J Sports Med | [10.1177/2325967114522184](https://doi.org/10.1177/2325967114522184) | Im Wettkampf ist der Ellbogen am häufigsten verletzt (Armhebel); Rippen. | ES | BJJ |
 | `hunker2023` | Hunker et al. (2023) BJJ injuries survey. Cureus | [10.7759/cureus.37502](https://doi.org/10.7759/cureus.37502) | Finger/Hand 78,6 %, Knie 61,5 % der Befragten. | ES | BJJ |
 
+## 6. Trainingsmethoden (Teil C, `src/config/training-methods.ts`)
+
+| Kürzel | Quelle | DOI | Kernaussage → Regel in der App | Stufe |
+|---|---|---|---|---|
+| `helgerud2007` | Helgerud J et al. (2007) Aerobic high-intensity intervals improve VO2max more than moderate training. Med Sci Sports Exerc 39(4):665–71 | [10.1249/mss.0b013e3180304570](https://doi.org/10.1249/mss.0b013e3180304570) | 4 × 4 Min. bei 90–95 % HFmax mit 3 Min. aktiver Pause: VO2max +7,2 %; 15/15: +5,5 %; beides mehr als gleich viel Arbeit an der Laktatschwelle oder bei 70 % HFmax. → Methode „Lange Intervalle“; lockere Ausdauer nur als Erholung. | RCT |
+| `wen2019` | Wen D et al. (2019) HIIT protocols for VO2max: meta-analysis of RCTs. J Sci Med Sport 22(8):941–7 | [10.1016/j.jsams.2019.01.013](https://doi.org/10.1016/j.jsams.2019.01.013) | Größter VO2max-Effekt bei Intervallen ≥ 2 Min., ≥ 15 Min. Gesamtzeit, über ≥ 4–12 Wochen; auch kurze Intervalle wirken. → lange Intervalle vor allem im Aufbau. | SR/MA |
+| `vasconcelos2020` | Vasconcelos BB et al. (2020) HIIT in combat sports: systematic review with meta-analysis. JSCR 34(3):888–900 | [10.1519/JSC.0000000000003255](https://doi.org/10.1519/JSC.0000000000003255) | HIIT verbessert VO2max (Schlag- und Grappling-Sport) und anaerobe Leistung (Grappling) bei Kämpfern. → Runden-Intervalle, Sprints. | SR/MA |
+| `yue2025` | Yue F et al. (2025) HIIT in Olympic combat sports: systematic review and meta-analysis (20 Studien). Front Physiol 16:1576676 | [10.3389/fphys.2025.1576676](https://doi.org/10.3389/fphys.2025.1576676) | HIIT als Lauf oder mit sportspezifischen Techniken verbessert aerobe und anaerobe Leistung. → Runden-Intervalle auch am Sack. | SR/MA |
+| `ojedaaravena2023` | Ojeda-Aravena A et al. (2023) Plyometric-jump training in combat sport athletes: meta-analysis. Sports (Basel) 11(2):33 | [10.3390/sports11020033](https://doi.org/10.3390/sports11020033) | 4–12 Wochen, 2–3 Einheiten/Woche: kleine bis mittlere Verbesserungen bei Maximalkraft, Sprunghöhe, Richtungswechsel; Beweissicherheit niedrig bis mittel. | SR/MA |
+| `cidcalfucura2023` | Cid-Calfucura I et al. (2023) Strength training in Olympic combat sports: systematic review. IJERPH 20(4):3516 | [10.3390/ijerph20043516](https://doi.org/10.3390/ijerph20043516) | Krafttraining verbessert Maximal- und isometrische Kraft, Schnellkraft, Beweglichkeit, Gleichgewicht und sportspezifische Aktionen. | SR |
+| `hartmann2015` | Hartmann H et al. (2015) Short-term periodization models: effects on strength and speed-strength. Sports Med 45(10):1373–86 | [10.1007/s40279-015-0355-2](https://doi.org/10.1007/s40279-015-0355-2) | Fortgeschrittene brauchen regelmäßig ≥ 80 % 1RM; zum Peaken 2 Kraft-/Schnellkrafteinheiten pro Woche; eine schwere, explosive Einheit bis 1–2 Tage vor dem Wettkampf möglich; 72 h zwischen Hypertrophie und Kraft für dieselbe Muskulatur; Plyometrie nach Krafttraining mit ≥ 3 h Pause; viel Zirkeltraining kann Schnellkraft bremsen. | NR |
+| `acsm2009` | American College of Sports Medicine (2009) Position stand: progression models in resistance training. Med Sci Sports Exerc 41(3):687–708 | [10.1249/MSS.0b013e3181915670](https://doi.org/10.1249/MSS.0b013e3181915670) | Anfänger 8–12 RM, 2–3 Tage/Woche; schwer 1–6 RM mit 3–5 Min. Pause; Kraftausdauer 40–60 % 1RM, > 15 Wdh., < 90 s Pause. | Position Stand |
+| `acsm2026` | Currier BS et al. (2026) ACSM Position Stand: Resistance training prescription … an overview of reviews. Med Sci Sports Exerc 58(4):851–72 | [10.1249/MSS.0000000000003897](https://doi.org/10.1249/MSS.0000000000003897) | **Aktualisierung von 2009.** Kraft: ≥ 80 % 1RM, voller Bewegungsumfang, 2–3 Sätze, am Anfang der Einheit, ≥ 2 Einheiten/Woche. Hypertrophie: ≥ 10 Sätze/Woche. Schnellkraft: 30–70 % 1RM, geringes Volumen, schnelle Bewegung. Training bis zur Erschöpfung und Periodisierung ändern die Ergebnisse nicht durchgängig. → übernommen in Maximalkraft, Schnellkraft, Kraft-Grundlage. | Position Stand |
+| `swinton2024` | Swinton PA et al. (2024) Dose-response modelling of resistance exercise across outcome domains: meta-analysis. Sports Med 54(6):1579–94 | [10.1007/s40279-024-02006-3](https://doi.org/10.1007/s40279-024-02006-3) | Maximalkraft mit schwersten Lasten, Sprunghöhe mit leichten Lasten (ca. 30 % 1RM), Schnellkraft mit 40–70 % 1RM. | SR/MA |
+| `oranchuk2019` | Oranchuk DJ et al. (2019) Isometric training and long-term adaptations: systematic review. Scand J Med Sci Sports 29(4):484–503 | [10.1111/sms.13375](https://doi.org/10.1111/sms.13375) | Lange Muskelposition: mehr Übertragung auf dynamische Leistung; explosive Absicht: schnellere Kraftentwicklung; ≥ 70 % Spannung für Sehnen. | SR |
+| `chavarronieto2021` | Chavarro-Nieto C et al. (2021) Neck strength in Rugby Union players: systematic review. Phys Sportsmed 49(4):392–409 | [10.1080/00913847.2021.1886574](https://doi.org/10.1080/00913847.2021.1886574) | Isometrische Nackenübungen steigerten die Nackenkraft; keine Studie zu Gehirnerschütterungen. | SR |
+| `garrett2023` | Garrett JM et al. (2023) Neck strength and sports-related concussion in team sports: meta-analysis. JOSPT 53(10):585–93 | [10.2519/jospt.2023.11727](https://doi.org/10.2519/jospt.2023.11727) | Sehr geringe Beweissicherheit für einen kleinen, nicht signifikanten Zusammenhang zwischen Nackenkraft und weniger Gehirnerschütterungen. → App verspricht keinen Schutz. | SR/MA |
+| `eliason2023` | Eliason PH et al. (2023) Prevention strategies for sport-related concussion: systematic review and meta-analysis. Br J Sports Med 57(12):749–61 | [10.1136/bjsports-2022-106656](https://doi.org/10.1136/bjsports-2022-106656) | Nackenkraft als möglicher Risikofaktor braucht mehr Forschung. | SR/MA |
+
+**Nicht in PubMed gefunden / nicht übernommen:** Ruddock et al. 2021 (Appl Sci, Conditioning bei Kampfsportlern) – nicht in PubMed indexiert, deshalb nicht als Quelle. Feng et al. 2026 – Preprint ohne Peer-Review, wird nicht verwendet. Für Griffkraft-Training gibt es keinen Review → `APP_STANDARD`.
+
+## 7. Belastung, Regeneration, Taper (Teil D, `LOAD_RULES` in `src/config/training-config.ts`)
+
+| Kürzel | Quelle | DOI | Kernaussage → Regel in der App | Stufe |
+|---|---|---|---|---|
+| `ralston2017` | Ralston GW et al. (2017) The effect of weekly set volume on strength gain: meta-analysis. Sports Med 47(12):2585–601 | [10.1007/s40279-017-0762-7](https://doi.org/10.1007/s40279-017-0762-7) | Abgestufter Zusammenhang: mehr Sätze pro Woche → etwas mehr Kraft. → moderates Volumen (Vereinstraining zählt mit). | SR/MA |
+| `robinson2024` | Robinson ZP et al. (2024) Proximity to failure, strength gain and hypertrophy: meta-regressions. Sports Med 54(9):2209–31 | [10.1007/s40279-024-02069-2](https://doi.org/10.1007/s40279-024-02069-2) | Kraftzuwachs ähnlich über einen weiten Bereich von Wiederholungen in Reserve; nur Hypertrophie profitiert von mehr Nähe zum Versagen. → Kraft mit 1–3 Wiederholungen in Reserve. | MA |
+| `schumann2022` | Schumann M et al. (2022) Compatibility of concurrent aerobic and strength training: updated meta-analysis. Sports Med 52(3):601–12 | [10.1007/s40279-021-01587-7](https://doi.org/10.1007/s40279-021-01587-7) | Maximalkraft und Muskelmasse leiden nicht unter zusätzlichem Ausdauertraining; Schnellkraft schon, vor allem in derselben Einheit; mit ≥ 3 h Abstand nicht mehr. | SR/MA |
+| `huiberts2024` | Huiberts RO et al. (2024) Concurrent strength and endurance training: impact of sex and training status. Sports Med 54(2):485–503 | [10.1007/s40279-023-01943-9](https://doi.org/10.1007/s40279-023-01943-9) | Beinkraft-Zuwachs bei gleichzeitigem Ausdauertraining bei Männern etwas gebremst, bei Frauen nicht. | SR/MA |
+| `bosquet2007` | Bosquet L et al. (2007) Effects of tapering on performance: a meta-analysis. Med Sci Sports Exerc 39(8):1358–65 | [10.1249/mss.0b013e31806010e0](https://doi.org/10.1249/mss.0b013e31806010e0) | Taper von ca. 2 Wochen, Umfang exponentiell um 41–60 % senken, Intensität und Häufigkeit nicht verändern. | MA |
+| `mujika2003` | Mujika I, Padilla S (2003) Scientific bases for precompetition tapering strategies. Med Sci Sports Exerc 35(7):1182–7 | [10.1249/01.MSS.0000074448.73931.11](https://doi.org/10.1249/01.MSS.0000074448.73931.11) | Intensität halten, Umfang senken (bis 60–90 %), Häufigkeit höchstens ca. 20 % senken; Dauer 4 bis > 28 Tage. | NR |
+| `foster2001` | Foster C et al. (2001) A new approach to monitoring exercise training. JSCR 15(1):109–15 (kein DOI, PMID 11708692) | – | Session-RPE (RPE × Minuten) ist ein gültiges Maß der Trainingsbelastung. → Datenmodell `src/lib/training/monitoring.ts`. | ES |
+| `haddad2017` | Haddad M et al. (2017) Session-RPE method for training load monitoring: validity, ecological usefulness. Front Neurosci 11:612 | [10.3389/fnins.2017.00612](https://doi.org/10.3389/fnins.2017.00612) | 36 Studien bestätigen Gültigkeit und Zuverlässigkeit in vielen Sportarten, Altersgruppen und Niveaus. | NR |
+
+**Taper – Studien vs. App (Entscheidung offen):** Die App hat 1 Woche Taper und senkt dort die Intensität (höchstens 5/10). Die Studien empfehlen ca. 2 Wochen, Umfang senken, Intensität halten (`bosquet2007`, `mujika2003`). Die Werte stehen in `TAPER_EVIDENCE`; sie werden erst nach Ole's Entscheidung angewendet. Hinweis: Die Studien stammen überwiegend aus Ausdauer- und Kraftsportarten, nicht aus dem Kampfsport; beim Kampfsport kommt das Gewichtmachen in der letzten Woche dazu.
+
+
 ---
 
-## 6. Was `APP_STANDARD` bleibt
+## 8. Was `APP_STANDARD` bleibt
 
 - **Gewichtung 0–3** für Griff, Nacken und Beweglichkeit in den Schlagsportarten: Die Reviews untersuchen das kaum.
 - **Nackentraining** (alle Sportarten): Kein Review belegt, dass Nackenkraft Verletzungen im Kampfsport verhindert. Nacken wird vorsichtig gewichtet und nur mit isometrischen, langsamen Übungen dosiert.
 - **Muay-Thai-Clinch**: Griff 2 und Nacken 2 ohne Studie.
 - **Conditioning-Formate**: Die Rundenlänge stammt aus dem Regelwerk. Wie viele Durchgänge in einer Einheit sinnvoll sind, ist `APP_STANDARD`.
-- **Bevorzugte Methoden pro Qualität**: Verweise auf Teil C (`training-methods.ts`). Deren Parameter und Quellen kommen in Paket 2.
+- **Bevorzugte Methoden pro Qualität**: welche Methode zu welcher Qualität passt (die Methoden selbst haben Quellen, siehe Abschnitt 6).
+- **Methoden ohne Review**: Griffkraft, Rumpf/Anti-Rotation, explosive Rotation, Mobilität – Parameter App-Standard.
+- **Wie oft pro Woche** im Zusatztraining: bewusst unter den Studienwerten, weil das Vereinstraining mitzählt.
+- **Kraftsätze pro Woche** (4–10 pro Hauptübung) und genaue Grenzen der Wiederholungen in Reserve.
+- **Entlastungswoche 3:1** ohne Kampfdatum: keine Quelle gefunden.
 - **Phasen-Schwerpunkte** je Sportart: aus den Profilen abgeleitet, keine Studie zur Periodisierung im einzelnen Kampfsport.
 - **Wechselwirkung mit dem Vereinstraining**: aus den Profilen abgeleitet (z. B. viel spezifische Kraftausdauer im Randori), nicht gemessen.
 - **Fallback-Profile für „Andere“**: Mischung der passenden Profile.
 
-## 7. Für die Fachprüfung (zuerst ansehen)
+## 9. Für die Fachprüfung (zuerst ansehen)
 
 1. Die Gewichtung 0–3 in jedem Profil, besonders Maximalkraft im Schlagsport und Beweglichkeit im Ringen.
 2. Die Conditioning-Formate: Passen die Belastung:Pause-Verhältnisse und die Wiederholungen?
 3. Muay Thai: Hier ist am meisten `APP_STANDARD` (Clinch, Nacken).
 4. Prehab-Schwerpunkte und die Übungen, die vorsichtig dosiert werden.
+5. Die Parameter der Methoden in `training-methods.ts`, besonders „Wie oft pro Woche“ und die Methoden ohne Review.
+6. Die Taper-Frage (1 oder 2 Wochen, Intensität halten oder senken).

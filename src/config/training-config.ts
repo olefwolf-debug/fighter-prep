@@ -1,3 +1,5 @@
+import { APP_STANDARD, type Ref } from '@/config/sources';
+
 // Grenzen für das ZUSATZtraining (das reguläre Training des Kämpfers bleibt unverändert).
 // Diese Werte setzt der Code fest – die KI muss sich daran halten, sonst wird ihr Plan abgelehnt.
 // WICHTIG: Vor echten Nutzern von einer Fachperson (Trainer:in / Sportwissenschaft) prüfen lassen.
@@ -143,3 +145,70 @@ export const PHASE_INFO: Record<PhaseKey, { name: string; purpose: string }> = {
 
 /** Ausrüstung, die immer erlaubt ist. (Hier statt in validate-plan, damit die Prüf-Regeln nicht ins App-Paket gelangen.) */
 export const BODYWEIGHT = 'Nur Körpergewicht';
+
+// ---------------------------------------------------------------------------------------------
+// Belastung und Regeneration (Teil D) – jeder Wert mit Quelle (Kürzel aus docs/sources.md) oder APP_STANDARD.
+// Diese Regeln gehen in den KI-Leitfaden und werden, wo prüfbar, ab Paket 4 im Code geprüft.
+// ---------------------------------------------------------------------------------------------
+
+
+export interface SourcedRule<T> {
+  value: T;
+  ref: Ref;
+  note: string;
+}
+
+export const LOAD_RULES = {
+  /** Kraft und Schnellkraft mit Reserve: Kraftzuwachs ist über viele RIR ähnlich, Training bis zum Versagen bringt nur mehr Muskelmasse – und Ermüdung fürs Kampftraining. */
+  repsInReserveStrength: {
+    value: [1, 3] as const,
+    ref: ['robinson2024', APP_STANDARD],
+    note: 'Bereich aus der Meta-Regression abgeleitet; die genauen Grenzen sind App-Standard.',
+  },
+  /** Plyometrie am selben Tag nach schwerem Krafttraining frühestens nach … Stunden. */
+  hoursStrengthToPlyometrics: { value: 3, ref: ['hartmann2015'], note: 'Review: mindestens 3 h Pause reichen.' },
+  /** Harte Ausdauer und Schnellkraft trennen: in derselben Einheit leidet die Schnellkraft, ab 3 h Abstand nicht mehr. */
+  hoursEnduranceToPower: {
+    value: 3,
+    ref: ['schumann2022'],
+    note: 'Maximalkraft und Muskelmasse leiden nicht, Schnellkraft schon (vor allem in derselben Einheit). Bei Männern zeigte sich die Beinkraft-Störung stärker als bei Frauen (huiberts2024).',
+  },
+  /** Zwischen Hypertrophie- und Kraft-/Schnellkrafteinheit für dieselbe Muskulatur. */
+  hoursHypertrophyToStrength: { value: 72, ref: ['hartmann2015'], note: 'Gilt, wenn die Muskulatur dazwischen nicht anders belastet wird.' },
+  /** Eine kurze, schwere, explosive Einheit ist bis … Tage vor dem Wettkampf möglich. */
+  lastHeavyExplosiveDaysBeforeFight: {
+    value: 2,
+    ref: ['hartmann2015', APP_STANDARD],
+    note: 'Review: 1–2 Tage. Die App nimmt 2 Tage, weil in der Kampfwoche Wiegen, Rehydrierung und Erholung Vorrang haben.',
+  },
+  /** Kraftreize ≥ 80 % 1RM regelmäßig für Fortgeschrittene, mindestens 2 Einheiten pro Woche für Kraftzuwachs. */
+  heavyLoadPct1RM: { value: 80, ref: ['acsm2026', 'hartmann2015'], note: 'Gilt für Fortgeschrittene; Anfänger 8–12 Wiederholungen (acsm2009).' },
+  /** Kraftsätze pro Woche: mehr Sätze → etwas mehr Kraft (abgestufter Zusammenhang). Für Kämpfer bewusst moderat. */
+  strengthSetsPerWeek: {
+    value: [4, 10] as const,
+    ref: ['ralston2017', 'acsm2026', APP_STANDARD],
+    note: 'Pro Hauptübung bzw. Muskelgruppe im ZUSATZtraining. Das Vereinstraining zählt mit, deshalb unter den Werten für reine Kraftsportler; Grenzen App-Standard.',
+  },
+  /** Keine harte Zusatzeinheit direkt vor hartem Sparring bzw. Randori. */
+  noHardBeforeHardClubSession: { value: true, ref: [APP_STANDARD], note: 'Bestehende App-Regel.' },
+  /** Mindestens ein kompletter Ruhetag pro Woche. */
+  minRestDaysPerWeek: { value: 1, ref: [APP_STANDARD], note: 'Bestehende App-Regel.' },
+  /** Entlastungswoche nach 3 Belastungswochen (ohne Kampfdatum). */
+  deloadAfterWeeks: { value: TRAINING.cycleLoadWeeks, ref: [APP_STANDARD], note: 'Keine belastbare Quelle für 3:1 gefunden.' },
+} satisfies Record<string, SourcedRule<unknown>>;
+
+/**
+ * Was die Studien zum Taper sagen. NOCH NICHT angewendet: Die App nutzt weiter TRAINING.phaseWeeks.taper (1 Woche)
+ * und senkt in der Taper-Phase die Intensität. Änderung erst nach Entscheidung von Ole (siehe docs/sources.md).
+ */
+export const TAPER_EVIDENCE = {
+  weeks: { value: 2, ref: ['bosquet2007'], note: 'Meta-Analyse: ca. 2 Wochen am wirksamsten.' },
+  volumeReductionPct: { value: [41, 60] as const, ref: ['bosquet2007'], note: 'Umfang exponentiell senken.' },
+  keepIntensity: { value: true, ref: ['bosquet2007', 'mujika2003'], note: 'Intensität halten, nicht senken.' },
+  frequencyReductionMaxPct: { value: 20, ref: ['mujika2003'], note: 'Häufigkeit höchstens um ca. 20 % senken.' },
+} satisfies Record<string, SourcedRule<unknown>>;
+
+/** Monitoring für später: Session-RPE = RPE (0–10) × Minuten. */
+export const MONITORING = {
+  sessionRpe: { value: 'RPE × Minuten', ref: ['foster2001', 'haddad2017', 'slimani2017rpe'], note: 'Gültig auch im Kampfsport.' },
+} satisfies Record<string, SourcedRule<unknown>>;
