@@ -30,7 +30,7 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 | Wer | Was | Dateien | Seit |
 |-----|-----|---------|------|
-| – | – | – | – |
+| PC-Chat | Maximal sicheren Gewichtsverlust neu berechnen (Studienlage) | src/config/*, src/lib/calc/*, src/types/profile.ts, src/lib/profile-*.ts, src/app/eingabe.tsx, src/components/plan-basis-view.tsx, src/lib/demo.ts | 20.12.2026 |
 
 ## Verlauf
 
