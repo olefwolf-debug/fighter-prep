@@ -109,7 +109,21 @@ function useHover() {
   return { hovered, onHoverIn: () => setHovered(true), onHoverOut: () => setHovered(false) };
 }
 
-export function Chip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+export function Chip({
+  label,
+  active,
+  onPress,
+  accent,
+  compact,
+}: {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+  /** Optionale Rahmenfarbe (z. B. Phasenfarbe). */
+  accent?: string;
+  /** Etwas schmaler (für Zeilen mit zusätzlichem Button). */
+  compact?: boolean;
+}) {
   const { hovered, onHoverIn, onHoverOut } = useHover();
   return (
     <Pressable
@@ -118,7 +132,13 @@ export function Chip({ label, active, onPress }: { label: string; active: boolea
       onHoverOut={onHoverOut}
       role="button"
       aria-pressed={active}
-      style={[styles.chip, active && styles.chipActive, hovered && !active && styles.chipHover]}
+      style={[
+        styles.chip,
+        active && styles.chipActive,
+        hovered && !active && styles.chipHover,
+        accent ? { borderColor: accent, borderWidth: 1.5 } : null,
+        compact ? styles.chipCompact : null,
+      ]}
     >
       <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
     </Pressable>
@@ -328,6 +348,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   chipHover: { borderColor: colors.text },
+  chipCompact: { paddingHorizontal: 11 },
   chipActive: { backgroundColor: colors.chipActiveBg, borderColor: colors.chipActiveBg },
   chipText: { fontSize: 14, color: colors.text },
   chipTextActive: { color: colors.chipActiveText, fontWeight: '600' },

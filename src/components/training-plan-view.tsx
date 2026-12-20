@@ -3,7 +3,9 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { CalendarButton } from '@/components/calendar/calendar-icon';
 import { Chip } from '@/components/form';
+import { phaseColor } from '@/config/phase-colors';
 import { formatGermanDate } from '@/lib/profile-validation';
 import { phaseDurationLabel, type FightDays, type TrainingPhase } from '@/lib/training/phases';
 import type { PlanSession, TrainingPlan } from '@/lib/training/plan-schema';
@@ -27,7 +29,7 @@ function RegularItem({ s }: { s: TrainingSession }) {
   );
 }
 
-function ExtraItem({ s }: { s: PlanSession }) {
+export function ExtraItem({ s }: { s: PlanSession }) {
   const [open, setOpen] = useState(false);
   return (
     <Pressable onPress={() => setOpen((o) => !o)} role="button" aria-expanded={open} style={styles.extra}>
@@ -62,6 +64,7 @@ export function TrainingPlanView({
   regular,
   todayIso,
   fight,
+  onOpenCalendar,
 }: {
   plan: TrainingPlan;
   phases: TrainingPhase[];
@@ -69,22 +72,28 @@ export function TrainingPlanView({
   todayIso: string;
   /** Kampf- und Wiegetag – werden in der Taper-Phase markiert. */
   fight?: FightDays;
+  /** Wenn gesetzt: quadratischer Kalender-Button rechts neben den Phasen. */
+  onOpenCalendar?: () => void;
 }) {
   const [index, setIndex] = useState(() => currentPhaseIndex(phases, todayIso));
   const phase = phases[index];
   const phasePlan = plan.phases.find((p) => p.phase === phase?.key);
   if (!phase || !phasePlan) return null;
+  const color = phaseColor(phase.key);
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.chips}>
-        {phases.map((p, i) => (
-          <Chip key={p.key} label={p.name} active={i === index} onPress={() => setIndex(i)} />
-        ))}
+      <View style={styles.chipBar}>
+        <View style={styles.chips}>
+          {phases.map((p, i) => (
+            <Chip key={p.key} label={p.name} active={i === index} onPress={() => setIndex(i)} accent={phaseColor(p.key)} compact={!!onOpenCalendar} />
+          ))}
+        </View>
+        {onOpenCalendar ? <CalendarButton onPress={onOpenCalendar} /> : null}
       </View>
 
-      <View style={styles.card}>
-        <Text style={styles.phaseTitle}>{phase.name}</Text>
+      <View style={[styles.card, styles.phaseCard, { borderColor: color }]}>
+        <Text style={[styles.phaseTitle, { color }]}>{phase.name}</Text>
         <Text style={styles.meta}>
           {formatGermanDate(phase.startIso)} – {formatGermanDate(phase.endIso)} · {phaseDurationLabel(phase)}
           {index === currentPhaseIndex(phases, todayIso) && todayIso >= phase.startIso ? ' · aktuell' : ''}
@@ -93,7 +102,7 @@ export function TrainingPlanView({
         <Text style={styles.body}>{phasePlan.explanation}</Text>
       </View>
 
-      <View style={styles.card}>
+      <View style={[styles.card, styles.phaseCard, { borderColor: color }]}>
         <Text style={styles.cardTitle}>So sieht eine Woche aus</Text>
         {WEEKDAYS.map((d) => {
           const reg = regular.filter((s) => s.day === d.value);
@@ -133,7 +142,9 @@ export function TrainingPlanView({
 
 const styles = StyleSheet.create({
   wrap: { gap: 12 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  chipBar: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
+  chips: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  phaseCard: { borderWidth: 1.5 },
   card: { backgroundColor: colors.card, borderRadius: radius, padding: 16, gap: 8 },
   phaseTitle: { fontSize: 20, fontWeight: '700', color: colors.text },
   cardTitle: { fontSize: 17, fontWeight: '700', color: colors.text },

@@ -14,6 +14,7 @@ export default function RootLayout() {
       <Stack.Screen name="eingabe" options={{ title: 'Deine Daten' }} />
       <Stack.Screen name="uebersicht" options={{ title: 'Übersicht' }} />
       <Stack.Screen name="trainingsplan" options={{ title: 'Trainingsplan' }} />
+      <Stack.Screen name="kalender" options={{ title: 'Kalender', animation: 'none' }} />
       <Stack.Screen name="plan-anpassen" options={{ title: 'Plan anpassen' }} />
       <Stack.Screen name="kampf-geaendert" options={{ title: 'Kampfdatum geändert' }} />
     </Stack>

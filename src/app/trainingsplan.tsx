@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Animated, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Disclaimer } from '@/components/disclaimer';
 import { Button } from '@/components/form';
@@ -53,6 +53,17 @@ export default function TrainingPlanScreen() {
   const [error, setError] = useState<string | null>(null);
   const autoStarted = useRef(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  // Umblätter-Animation zum Kalender: 0 = Seite liegt normal, 1 = um 90° weggedreht.
+  const [flip] = useState(() => new Animated.Value(0));
+  const flipped = useRef(false);
+
+  const openCalendar = useCallback(() => {
+    if (flipped.current) return;
+    flipped.current = true;
+    Animated.timing(flip, { toValue: 1, duration: 260, useNativeDriver: Platform.OS !== 'web' }).start(() => {
+      router.push('/kalender');
+    });
+  }, [flip]);
 
   const create = useCallback(async (profile: FighterProfile, stored: StoredTrainingPlan | null) => {
     setLoading(true);
@@ -80,6 +91,11 @@ export default function TrainingPlanScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      // Zurück aus dem Kalender: Seite wieder hereindrehen.
+      if (flipped.current) {
+        flipped.current = false;
+        Animated.timing(flip, { toValue: 0, duration: 260, useNativeDriver: Platform.OS !== 'web' }).start();
+      }
       Promise.all([loadProfile(), loadTrainingPlan(), loadCandidatePlan()]).then(([p, t, c]) => {
         setProfile(p);
         setStored(t);
@@ -90,7 +106,7 @@ export default function TrainingPlanScreen() {
           create(p, t);
         }
       });
-    }, [neu, create]),
+    }, [neu, create, flip]),
   );
 
   const acceptCandidate = async () => {
@@ -128,7 +144,14 @@ export default function TrainingPlanScreen() {
   const fightPassed = profile.fightDate !== null && profile.fightDate < todayIso;
   const notices = trainingNotices(profile);
 
+  const flipStyle = {
+    flex: 1,
+    transform: [{ perspective: 1200 }, { rotateY: flip.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '90deg'] }) }],
+    opacity: flip.interpolate({ inputRange: [0, 0.85, 1], outputRange: [1, 1, 0] }),
+  };
+
   return (
+    <Animated.View style={flipStyle}>
     <ScrollView ref={scrollRef} contentContainerStyle={styles.container}>
       <VorschauBanner />
       {error ? (
@@ -227,6 +250,7 @@ export default function TrainingPlanScreen() {
             regular={stored.profile.trainingSessions}
             todayIso={todayIso}
             fight={fightDays(stored.profile) ?? undefined}
+            onOpenCalendar={openCalendar}
           />
           {stored.profile.fightDate === null ? (
             <Text style={styles.small}>
@@ -264,6 +288,7 @@ export default function TrainingPlanScreen() {
 
       <Disclaimer />
     </ScrollView>
+    </Animated.View>
   );
 }
 
