@@ -31,6 +31,7 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 | Wer | Was | Dateien | Seit |
 |-----|-----|---------|------|
+| PC-Chat | Kalenderansicht (Monat/Woche/Tag, Umblättern) + Phasenfarben | `src/app/kalender.tsx`, `src/app/trainingsplan.tsx`, `src/app/_layout.tsx`, `src/components/training-plan-view.tsx`, `src/components/calendar/*`, `src/config/phase-colors.ts`, `src/lib/plan-calendar.ts` | 20.12.2026 20:41 |
 
 ## Verlauf
 
