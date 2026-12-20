@@ -30,7 +30,12 @@ export const EQUIPMENT = [
   'Springseil',
   'Sandsack',
   'Klimmzugstange',
+  'Medizinball',
+  'Widerstandsband',
+  'Seil / Handtuch',
   'Laufband / Ergometer',
+  'Rudergerät',
+  'Assault Bike',
   'Komplettes Fitnessstudio',
 ];
 
