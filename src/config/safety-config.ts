@@ -84,8 +84,12 @@ export const NUTRITION = {
  * Annahmen für den Energiebedarf.
  */
 export const ENERGY = {
-  /** Grundumsatz × Faktor = Alltag ohne Training (inkl. Verdauung). */
-  baseActivityFactor: 1.3,
+  /**
+   * Grundumsatz × Faktor = Alltag ohne Training (inkl. Verdauung).
+   * 1,4 = aktiver Alltag (Entscheidung Ole 20.12.2026; vorher 1,3 – bremste die Diät über die
+   * Energieverfügbarkeit auf ca. 0,25 kg/Woche). Fachperson soll den Wert prüfen.
+   */
+  baseActivityFactor: 1.4,
   /** MET-Wert einer Einheit: metBase + Intensität × metPerIntensity. */
   metBase: 3,
   metPerIntensity: 0.9,

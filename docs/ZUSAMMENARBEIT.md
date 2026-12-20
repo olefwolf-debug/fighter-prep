@@ -34,6 +34,7 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 ## Verlauf
 
+- 20.12.2026 – PC-Chat: Alltagsverbrauch-Faktor 1,3 → 1,4 (`ENERGY.baseActivityFactor`, Entscheidung Ole) – Diät über die Ernährung jetzt ca. 0,4 statt 0,25 kg/Woche möglich.
 - 20.12.2026 – PC-Chat: Gewichtsverlust-Limit nach Studienlage neu (chronisch + akut, empfohlen/maximal; `src/lib/calc/weight-limit.ts`, `src/config/weight-loss-config.ts`, Doku `docs/GEWICHTSLIMIT.md`). Neues optionales Feld Körperfett. Unter 18 keine Abnehm-/Weightcut-Pläne (Entscheidung Ole). Alte Grenzen in `safety-config.ts` entfernt.
 - 19.12.2026 – PC-Chat: Funde aus dem Testbericht behoben (Punkte 1, 2, 4, 7–16, 19; Details oben im Testbericht). Schritt 4 damit fertig bis auf den echten KI-Test. Neu: `src/config/input-limits.ts` (Textlängen für Formular und Server).
 - 19.12.2026 – Cloud-Chat: Hover-Effekt bei Knöpfen/Chips plattformneutral (`src/components/form.tsx`); vom PC-Chat übernommen.

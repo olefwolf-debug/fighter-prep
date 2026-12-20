@@ -39,6 +39,7 @@ Weniger als 7 Tage bis zum Wiegen: zusätzlich Grenze nach verbleibender Zeit (2
 
 - **Unter 18: keine Abnehm- und Weightcut-Pläne.** Der Trainingsplan bleibt für Jugendliche möglich. Unter 14 zusätzlich Hinweis an Eltern und Trainer.
 - **Nur die neuen Kalorien-Untergrenzen** (Grundumsatz + Energieverfügbarkeit); die alten festen 1800/1500 kcal entfallen.
+- **Alltagsverbrauch Faktor 1,4** statt 1,3 (mehr Diät pro Woche möglich, ca. 0,4 statt 0,25 kg bei 75 kg).
 - **BMI 18,5 bleibt zusätzlich** als Untergrenze fürs Zielgewicht; die strengere Grenze gilt.
 
 ## Plan innerhalb des Limits
@@ -47,7 +48,7 @@ So wenig akuter Cut wie nötig: erst „empfohlen“, dann „maximal“. Über 
 
 ## Offene Punkte für die Fachperson
 
-- **Energie-Untergrenze bremst stark:** Die App schätzt den Alltagsverbrauch als Grundumsatz × 1,3. Damit liegt die Energieverfügbarkeit schon ohne Diät bei ca. 34 kcal/kg Magermasse, und die Grenze von 30 erlaubt oft nur ca. 0,2–0,4 kg pro Woche. Ist der Faktor 1,3 für Kämpfer zu niedrig?
+- **Alltagsverbrauch:** Die App schätzt den Verbrauch außerhalb des Trainings als Grundumsatz × 1,4 (Ole, 20.12.2026; vorher 1,3). Mit 1,3 erlaubte die Energie-Untergrenze (30 kcal/kg Magermasse) oft nur ca. 0,25 kg Diät pro Woche, mit 1,4 ca. 0,4 kg. Passt der Faktor für Kämpfer?
 - Geschätztes Körperfett erlaubt bei der Energie-Grenze teils **mehr** Abnahme als ein gemessener niedriger Wert (weniger Magermasse → niedrigere Untergrenze).
 - Wiegen 12–23 h vor dem Kampf, Sauna im akuten Cut (in KI-Texten derzeit ganz verboten).
 
