@@ -1,5 +1,8 @@
 # Testbericht Fighter Prep – 19.12.2026 (automatischer Nachtlauf)
 
+> **Nachtrag 19.12.2026 (PC-Chat): behoben** sind Punkt 1 (Mindestzufuhr beim Halten), 2 (Liste verbotener Begriffe erweitert, Umlaute auch als ae/oe/ue; „Sauna“ jetzt ganz verboten – Fachperson soll entscheiden), 4 (Server prüft echtes Datum, Zeitraum, Uhrzeit), 7 (gleiche Textlängen im Formular), 8 (Mini-Phasen zusammengelegt, Dauer in Tagen), 9 (Kampf-/Wiegetag: KI-Vorgabe, Prüfung, Markierung im Plan), 10, 11 (kein KI-Aufruf ohne Platz für Zusatztraining), 12, 13, 14, 15, 16, 19.
+> **Offen für die Fachperson:** Punkt 3 (Wasser-Cut bei 12–23 Std.), 5 (Größe des freiwilligen Cuts), 6 (BMI-Grenze für Jugendliche). Rate-Limit (Punkt 4) folgt vor einer Veröffentlichung des Servers.
+
 ## Kurz-Zusammenfassung
 
 Die App ist technisch in gutem Zustand: alle 107 automatischen Tests bestehen, Typprüfung, Lint und expo-doctor melden keine Fehler, und sowohl die Handy-Version (Android + iOS) als auch die Vorschau-Version lassen sich bauen. Der API-Schlüssel und das Anthropic-Paket stecken in keinem der gebauten Pakete. **Der wichtigste Fund:** Wenn jemand sein Gewicht nur halten will und sehr wenig Energie verbraucht (z. B. ältere oder sehr leichte Personen), zeigt die App ein Kalorienziel **unter** der eigenen Mindestgrenze an – und schreibt gleichzeitig „Nie weniger als … kcal“ darunter. Außerdem ist die Liste der verbotenen Methoden lückenhaft (u. a. „Trinkverzicht“, „Entwässerung“, „Sauna“ werden nicht erkannt). Die Oberfläche im Browser konnte ich in diesem Lauf **nicht** testen, weil der Start des Test-Servers abgelehnt wurde.

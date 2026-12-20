@@ -3,7 +3,7 @@
 
 import { localIsoDate } from '@/lib/calendar';
 import { formatGermanDate, validateDraft } from '@/lib/profile-validation';
-import { calcPhases, weekLoad, type TrainingPhase } from '@/lib/training/phases';
+import { calcPhases, fightDays, weekLoad, type TrainingPhase } from '@/lib/training/phases';
 import type { PlanSession, TrainingPlan } from '@/lib/training/plan-schema';
 import { BODYWEIGHT } from '@/lib/training/validate-plan';
 import { TRAINING } from '@/config/training-config';
@@ -98,17 +98,20 @@ function candidateDays(profile: FighterProfile): Weekday[] {
 export function demoTrainingPlan(profile: FighterProfile, todayIso: string): { plan: TrainingPlan; phases: TrainingPhase[] } {
   const phases = calcPhases(profile, todayIso);
   const days = candidateDays(profile);
+  const fd = fightDays(profile);
   const plan: TrainingPlan = {
     phases: phases.map((p) => {
       const t = TEMPLATES[p.key];
-      const count = Math.min(p.limits.maxExtraSessionsPerWeek, t.sessions.length, days.length);
+      // In der Taper-Phase keine Einheit am Wochentag von Kampf und Wiegen.
+      const phaseDays = p.key === 'taper' ? days.filter((d) => d !== fd.fightDay && d !== fd.weighInDay) : days;
+      const count = Math.min(p.limits.maxExtraSessionsPerWeek, t.sessions.length, phaseDays.length);
       return {
         phase: p.key,
         focus: t.focus,
         explanation: t.explanation,
         sessions: t.sessions.slice(0, count).map((s, i) => ({
           ...s,
-          day: days[i],
+          day: phaseDays[i],
           durationMin: Math.max(TRAINING.minDurationMin, Math.min(s.durationMin, p.limits.maxDurationMin)),
           intensity: Math.min(s.intensity, p.limits.maxIntensity),
         })),

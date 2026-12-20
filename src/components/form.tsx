@@ -40,6 +40,8 @@ type TextFieldProps = {
   inputMode?: TextInputProps['inputMode'];
   multiline?: boolean;
   width?: number;
+  /** Höchstzahl Zeichen – mehr lässt sich nicht eintippen. */
+  maxLength?: number;
 };
 
 export function TextField({
@@ -53,6 +55,7 @@ export function TextField({
   inputMode,
   multiline,
   width,
+  maxLength,
 }: TextFieldProps) {
   return (
     <View style={[styles.field, width ? { width } : null]}>
@@ -65,6 +68,7 @@ export function TextField({
           placeholderTextColor={colors.textFaint}
           inputMode={inputMode}
           multiline={multiline}
+          maxLength={maxLength}
           aria-label={label}
           style={[styles.input, multiline && styles.inputMultiline, error ? styles.inputError : null]}
         />

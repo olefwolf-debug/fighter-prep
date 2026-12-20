@@ -1,6 +1,7 @@
 // Prüft die Formulareingaben auf Vollständigkeit und Plausibilität.
 // Ob ein Ziel *sicher* erreichbar ist, prüft später das Berechnungsmodul (Schritt 3).
 
+import { INPUT_LIMITS as L } from '@/config/input-limits';
 import { MAX_YEARS_AHEAD, fightDateBounds } from '@/lib/calendar';
 import type { FighterProfile, ProfileDraft, TrainingSession } from '@/types/profile';
 
@@ -63,6 +64,11 @@ function checkRange(
   return value;
 }
 
+/** Fehlermeldung, wenn ein Text zu lang ist. */
+function checkLength(errors: ValidationErrors, key: string, text: string, max: number): void {
+  if (text.trim().length > max) errors[key] = `Bitte höchstens ${max} Zeichen (jetzt ${text.trim().length}).`;
+}
+
 export function validateDraft(draft: ProfileDraft, today: Date = new Date()): ValidationResult {
   const errors: ValidationErrors = {};
 
@@ -72,6 +78,7 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
   if (sport === 'Andere') {
     sport = draft.sportOther.trim();
     if (!sport) errors.sportOther = 'Bitte die Kampfsportart eintragen.';
+    checkLength(errors, 'sportOther', sport, L.sport);
   }
 
   // Kampfdatum
@@ -106,6 +113,7 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
     if (!isValidTime(s.startTime)) errors[`${prefix}.startTime`] = 'Uhrzeit bitte als HH:MM, z. B. 18:30.';
     const duration = checkRange(errors, `${prefix}.durationMin`, s.durationMin, 15, 300, 'die Dauer', 'Minuten');
     if (s.intensity === null) errors[`${prefix}.intensity`] = 'Bitte die Intensität wählen.';
+    checkLength(errors, `${prefix}.type`, s.type, L.short);
     if (s.day && isValidTime(s.startTime) && duration !== null && s.intensity !== null) {
       const [h, m] = s.startTime.trim().split(':');
       trainingSessions.push({
@@ -119,7 +127,13 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
     }
   }
 
+  if (draft.sessions.length > L.sessions) {
+    errors.sessions = `Bitte höchstens ${L.sessions} Trainingseinheiten eintragen.`;
+  }
+
   // Ausrüstung
+  checkLength(errors, 'equipmentOther', draft.equipmentOther, L.short);
+  checkLength(errors, 'injuries', draft.injuries, L.long);
   const equipment = [...draft.equipment];
   if (draft.equipmentOther.trim()) equipment.push(draft.equipmentOther.trim());
 
@@ -128,6 +142,11 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
   if (draft.nutritionWanted && !draft.diet) errors.diet = 'Bitte eine Ernährungsform wählen.';
   if (draft.nutritionWanted && draft.diet === 'andere' && !(draft.dietOther ?? '').trim()) {
     errors.dietOther = 'Bitte deine Ernährungsform eintragen.';
+  }
+  if (draft.nutritionWanted) {
+    checkLength(errors, 'dietOther', draft.dietOther ?? '', L.short);
+    checkLength(errors, 'intolerancesOther', draft.intolerancesOther, L.short);
+    checkLength(errors, 'dislikes', draft.dislikes, L.long);
   }
   const intolerances = [...draft.intolerances];
   if (draft.intolerancesOther.trim()) intolerances.push(draft.intolerancesOther.trim());

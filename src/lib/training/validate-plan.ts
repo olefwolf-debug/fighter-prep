@@ -7,7 +7,7 @@ import { findForbiddenTerms } from '@/lib/safety';
 import type { FighterProfile, Weekday } from '@/types/profile';
 
 import type { TrainingPlan } from './plan-schema';
-import { weekLoad, type TrainingPhase } from './phases';
+import { fightDays, weekLoad, type TrainingPhase } from './phases';
 
 export const BODYWEIGHT = 'Nur Körpergewicht';
 export const FULL_GYM = 'Komplettes Fitnessstudio';
@@ -25,6 +25,7 @@ export function validatePlan(plan: TrainingPlan, phases: TrainingPhase[], profil
   const equipment = allowedEquipment(profile);
   const anyEquipment = equipment.includes(FULL_GYM);
   const equipmentLower = equipment.map((e) => e.trim().toLowerCase());
+  const fd = fightDays(profile);
 
   // 1) Genau die vorgegebenen Phasen, in der richtigen Reihenfolge.
   const expected = phases.map((p) => p.key).join(', ');
@@ -60,6 +61,11 @@ export function validatePlan(plan: TrainingPlan, phases: TrainingPhase[], profil
         errors.push(
           `${where}: An diesem Tag gibt es schon eine harte reguläre Einheit – Zusatzeinheit höchstens Intensität ${TRAINING.maxIntensityOnHardDay} (ist ${s.intensity}).`,
         );
+      }
+      if (phase.key === 'taper' && s.day === fd.fightDay) {
+        errors.push(`${where}: Am Wochentag des Kampfes (${fd.fightDay}) keine Zusatzeinheit in der Taper-Phase.`);
+      } else if (phase.key === 'taper' && s.day === fd.weighInDay) {
+        errors.push(`${where}: Am Wochentag des Wiegens (${fd.weighInDay}) keine Zusatzeinheit in der Taper-Phase.`);
       }
       if (s.exercises.length === 0) {
         errors.push(`${where}: Es fehlen die Übungen.`);

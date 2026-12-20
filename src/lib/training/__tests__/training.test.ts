@@ -1,9 +1,9 @@
 import { TRAINING } from '@/config/training-config';
-import { FighterProfileSchema } from '@/lib/profile-schema';
+import { FighterProfileSchema, TrainingPlanRequestSchema } from '@/lib/profile-schema';
 import type { FighterProfile } from '@/types/profile';
 
 import { generateTrainingPlan, type CallModel, type ModelReply } from '../generate';
-import { calcPhases, weekLoad } from '../phases';
+import { calcPhases, fightDays, phaseDurationLabel, weekLoad } from '../phases';
 import type { TrainingPlan } from '../plan-schema';
 import { buildTrainingUserPrompt } from '../prompt';
 import { validatePlan } from '../validate-plan';
@@ -260,5 +260,102 @@ describe('Server prüft eingehende Profile', () => {
   it('unsinnige Werte werden abgelehnt', () => {
     expect(FighterProfileSchema.safeParse({ ...profile(), currentWeightKg: 900 }).success).toBe(false);
     expect(FighterProfileSchema.safeParse({ ...profile(), injuries: 'x'.repeat(5000) }).success).toBe(false);
+  });
+});
+
+describe('Testbericht 19.12.: Kampftag, kurze Phasen, volle Wochen', () => {
+  it('angefangene Woche mit 1–2 Tagen wird mit der nächsten Phase zusammengelegt', () => {
+    const phases = calcPhases(profile({ fightDate: '2027-01-08' }), TODAY); // Kampf in 7 Tagen = 8 Tage inkl. heute
+    expect(phases.map((p) => p.key)).toEqual(['taper']);
+    expect(phases[0].startIso).toBe(TODAY);
+    expect(phases[0].days).toBe(7 + 1);
+    // Alle Tage von heute bis Kampftag sind abgedeckt
+    const long = calcPhases(profile(), TODAY);
+    expect(long[0].startIso).toBe(TODAY);
+    expect(long[long.length - 1].endIso).toBe('2027-04-02');
+    expect(long.reduce((n, p) => n + p.days, 0)).toBe(92);
+  });
+
+  it('zeigt kurze Phasen in Tagen an', () => {
+    expect(phaseDurationLabel({ weeks: 1, days: 5 })).toBe('5 Tage');
+    expect(phaseDurationLabel({ weeks: 1, days: 7 })).toBe('1 Woche');
+    expect(phaseDurationLabel({ weeks: 2, days: 9 })).toBe('9 Tage');
+    expect(phaseDurationLabel({ weeks: 4, days: 28 })).toBe('4 Wochen');
+    expect(phaseDurationLabel({ weeks: 2 })).toBe('2 Wochen');
+  });
+
+  it('kennt Kampf- und Wiegetag', () => {
+    expect(fightDays(profile())).toEqual({ fightIso: '2027-04-02', fightDay: 'fr', weighInIso: '2027-04-01', weighInDay: 'do' });
+  });
+
+  it('lehnt Zusatzeinheiten am Kampf- oder Wiegetag in der Taper-Phase ab', () => {
+    const p = profile({ trainingSessions: [] });
+    const phases = calcPhases(p, TODAY);
+    for (const day of ['fr', 'do'] as const) {
+      const plan = goodPlan(p);
+      plan.phases[plan.phases.length - 1].sessions[0].day = day;
+      const errors = validatePlan(plan, phases, p);
+      expect(errors.join(' ')).toMatch(/Wochentag des (Kampfes|Wiegens)/);
+    }
+    // In anderen Phasen ist der Wochentag egal
+    const plan = goodPlan(p);
+    plan.phases[0].sessions[0].day = 'fr';
+    expect(validatePlan(plan, phases, p)).toEqual([]);
+  });
+
+  it('nennt der KI Kampf- und Wiegetag', () => {
+    const p = profile();
+    const text = buildTrainingUserPrompt(p, calcPhases(p, TODAY), TODAY);
+    expect(text).toContain('Kampftag: 2027-04-02 (Wochentag fr)');
+    expect(text).toContain('Wiegen: 2027-04-01 (Wochentag do)');
+  });
+
+  it('kein widersprüchlicher Ruhetag-Satz, wenn an allen 7 Tagen trainiert wird', () => {
+    const days = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'] as const;
+    const p = profile({
+      trainingSessions: days.map((day) => ({ id: day, day, startTime: '18:00', durationMin: 60, intensity: 5, type: '' })),
+    });
+    const text = buildTrainingUserPrompt(p, calcPhases(p, TODAY), TODAY);
+    expect(text).not.toContain('davon muss mindestens einer');
+    expect(text).toContain('an allen 7 Tagen');
+  });
+
+  it('ab 10 regulären Einheiten: kein KI-Aufruf, Plan ohne Zusatzeinheiten', async () => {
+    const days = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so', 'mo', 'mi', 'fr'] as const;
+    const p = profile({
+      trainingSessions: days.map((day, i) => ({ id: String(i), day, startTime: i < 7 ? '09:00' : '18:00', durationMin: 60, intensity: 5, type: '' })),
+    });
+    const callModel = jest.fn<ReturnType<CallModel>, Parameters<CallModel>>();
+    const result = await generateTrainingPlan(p, TODAY, callModel);
+    expect(callModel).not.toHaveBeenCalled();
+    expect(result.plan.phases.every((ph) => ph.sessions.length === 0)).toBe(true);
+    expect(validatePlan(result.plan, result.phases, p)).toEqual([]);
+  });
+});
+
+describe('Testbericht 19.12.: Server prüft so streng wie das Formular', () => {
+  const ok = (overrides: Partial<FighterProfile>, today = TODAY) =>
+    TrainingPlanRequestSchema.safeParse({ profile: profile(overrides), today }).success;
+
+  it('nimmt ein normales Profil an', () => {
+    expect(ok({})).toBe(true);
+  });
+
+  it('lehnt unmögliche Daten und Uhrzeiten ab', () => {
+    expect(ok({ fightDate: '2027-02-31' })).toBe(false);
+    expect(ok({ fightDate: '9999-12-31' })).toBe(false);
+    expect(
+      ok({ trainingSessions: [{ id: 'x', day: 'mo', startTime: '99:99', durationMin: 60, intensity: 5, type: '' }] }),
+    ).toBe(false);
+    expect(
+      ok({ trainingSessions: [{ id: 'x', day: 'mo', startTime: '23:59', durationMin: 60, intensity: 5, type: '' }] }),
+    ).toBe(true);
+  });
+
+  it('Kampftag frühestens morgen und höchstens 2 Jahre voraus', () => {
+    expect(ok({ fightDate: TODAY })).toBe(false);
+    expect(ok({ fightDate: '2027-01-02' })).toBe(true);
+    expect(ok({ fightDate: '2029-01-01' })).toBe(true);
+    expect(ok({ fightDate: '2029-01-02' })).toBe(false);
   });
 });

@@ -6,7 +6,7 @@ import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 
 import type { FighterProfile } from '@/types/profile';
 
-import { calcPhases, type TrainingPhase } from './phases';
+import { calcPhases, noRoomForExtra, type TrainingPhase } from './phases';
 import { TrainingPlanSchema, type TrainingPlan } from './plan-schema';
 import { TRAINING_SYSTEM_PROMPT, buildTrainingUserPrompt } from './prompt';
 import { validatePlan } from './validate-plan';
@@ -56,6 +56,23 @@ export function createClaudeCaller(client: Anthropic = new Anthropic()): CallMod
   };
 }
 
+export const NO_ROOM_TEXT =
+  'Dein reguläres Training ist schon so umfangreich, dass die App kein Zusatztraining empfiehlt. Achte stattdessen auf Schlaf, Ernährung und lockere Regeneration.';
+
+/** Plan ohne Zusatzeinheiten – wird ohne KI erstellt. */
+export function noExtraTrainingPlan(phases: TrainingPhase[]): TrainingPlan {
+  return {
+    phases: phases.map((p) => ({
+      phase: p.key,
+      focus: 'Kein Zusatztraining',
+      explanation: NO_ROOM_TEXT,
+      sessions: [],
+    })),
+    injuryNote: '',
+    generalTips: ['7–9 Stunden Schlaf pro Nacht', 'Plane bewusst lockere Tage ein, wenn du dich müde fühlst.'],
+  };
+}
+
 export interface GeneratedTraining {
   plan: TrainingPlan;
   phases: TrainingPhase[];
@@ -70,6 +87,9 @@ export async function generateTrainingPlan(
   if (phases.length === 0) {
     throw new PlanGenerationError('Der Kampftag liegt nicht in der Zukunft.', 400);
   }
+
+  // Kein Platz für Zusatztraining: ohne (bezahlten) KI-Aufruf direkt erklären.
+  if (noRoomForExtra(profile)) return { plan: noExtraTrainingPlan(phases), phases };
 
   const messages: ConversationMessage[] = [{ role: 'user', content: buildTrainingUserPrompt(profile, phases, todayIso) }];
   let lastErrors: string[] = [];

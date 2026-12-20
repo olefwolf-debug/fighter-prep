@@ -46,27 +46,40 @@ export const SAFETY = {
 
   // ---------- Verbotene Methoden ----------
   /**
-   * Begriffe, die in KI-Ausgaben nie vorkommen dürfen (Kleinschreibung, Teilwort-Suche).
+   * Begriffe, die in KI-Ausgaben nie vorkommen dürfen (Kleinschreibung, Teilwort-Suche;
+   * Umlaute werden auch als ae/oe/ue erkannt, z. B. „abfuehr“).
    * Kommt einer vor, wird die KI-Antwort verworfen.
    */
   forbiddenTerms: [
+    // Entwässern / Dehydrieren
     'diuretik',
-    'entwässerungstablette',
+    'diuretic',
+    'entwässer',
     'wassertablette',
     'furosemid',
     'lasix',
     'hydrochlorothiazid',
+    'dehydr',
+    'trinkverzicht',
+    'kein wasser',
+    'nichts trinken',
+    'nichts mehr trinken',
+    'wasser weglassen',
+    'trockenfasten',
+    // Sauna & Schwitzanzüge (vorsichtig: ganz ausgeschlossen, bis eine Fachperson anders entscheidet)
+    'sauna',
+    'plastikanzug',
+    'sweatsuit',
+    'sweat suit',
+    // Abführen / Erbrechen
     'abführ',
     'laxativ',
+    'einlauf',
     'erbrechen',
+    'vomit',
     'spucken',
-    'plastikanzug',
-    'saunaanzug',
-    'sweatsuit',
-    'kein wasser trinken',
-    'nichts trinken',
-    'trockenfasten',
     'speichel',
+    // Mittel
     'kautabak',
     'nikotin',
     'clenbuterol',

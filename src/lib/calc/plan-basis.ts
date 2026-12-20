@@ -190,8 +190,15 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
         text: 'Ein Weightcut ist nicht nötig. Da du schon am Ziel bist, müsstest du für einen Weightcut vorher gezielt zunehmen – das plant die App derzeit nicht.',
       });
     }
-    const trainingDay = calcMacros(energy.trainingDayTdee, current, false);
-    const restDay = calcMacros(energy.restDayTdee, current, false);
+    if (energy.restDayTdee < kcalFloor) {
+      messages.push({
+        level: 'warning',
+        text: `Dein berechneter Verbrauch an Ruhetagen (${energy.restDayTdee} kcal) liegt unter der Mindestzufuhr von ${kcalFloor} kcal. Wir planen deshalb mit der Mindestzufuhr – besprich das am besten mit einer Fachperson.`,
+      });
+    }
+    // Auch beim Halten nie unter der Mindestzufuhr.
+    const trainingDay = calcMacros(Math.max(kcalFloor, energy.trainingDayTdee), current, false);
+    const restDay = calcMacros(Math.max(kcalFloor, energy.restDayTdee), current, false);
     return {
       ...base,
       status: 'ok',
@@ -271,6 +278,9 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
       profile.age >= SAFETY.minAgeForWaterCut
         ? (SAFETY.maxWaterCutPercentByRecovery.find((r) => profile.weighInHoursBeforeFight >= r.minHours)?.percent ?? 0)
         : 0;
+    if (profile.weightCutWanted && minor) {
+      messages.push({ level: 'info', text: 'Unter 18 planen wir grundsätzlich keinen Wasser-Cut.' });
+    }
     if (!profile.weightCutWanted && adultWaterPercent > 0) {
       const possibleWater = floor1((target * adultWaterPercent) / 100);
       if (totalLossKg <= maxDietLossFor(daysToWeighIn - waterDays) + possibleWater + 1e-9) {

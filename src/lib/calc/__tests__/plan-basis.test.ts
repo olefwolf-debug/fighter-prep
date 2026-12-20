@@ -232,3 +232,23 @@ describe('Sicherheitsgrenzen werden nie überschritten', () => {
     expect(b.weight.dietLossKg + b.weight.waterCutKg).toBeCloseTo(b.weight.totalLossKg, 1);
   });
 });
+
+describe('Testbericht 19.12.: Mindestzufuhr und Hinweise', () => {
+  it('Gewicht halten: Kalorienziel nie unter der Mindestzufuhr', () => {
+    const b = calcPlanBasis(
+      profile({ sex: 'female', age: 70, heightCm: 160, currentWeightKg: 50, targetWeightKg: 50, trainingSessions: [], weightCutWanted: false }),
+      TODAY,
+    );
+    expect(b.mode).toBe('maintain');
+    expect(b.energy.restDayTdee).toBeLessThan(SAFETY.minDailyKcal.female);
+    expect(b.targets!.restDay.kcal).toBeGreaterThanOrEqual(b.targets!.kcalFloor);
+    expect(b.targets!.trainingDay.kcal).toBeGreaterThanOrEqual(b.targets!.kcalFloor);
+    expect(allText(b)).toContain('Mindestzufuhr');
+  });
+
+  it('unter 18 mit Weightcut-Wunsch: erklärt auch bei Ablehnung, dass kein Cut geplant wird', () => {
+    const b = calcPlanBasis(profile({ age: 17, fightDate: '2027-01-30', currentWeightKg: 80, targetWeightKg: 74 }), TODAY);
+    expect(b.status).toBe('rejected');
+    expect(allText(b)).toContain('Unter 18 planen wir grundsätzlich keinen Wasser-Cut');
+  });
+});
