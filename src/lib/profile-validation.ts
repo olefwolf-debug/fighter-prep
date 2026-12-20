@@ -5,7 +5,7 @@ import { INPUT_LIMITS as L } from '@/config/input-limits';
 import { WEIGHT_LOSS } from '@/config/weight-loss-config';
 import { MAX_YEARS_AHEAD, fightDateBounds } from '@/lib/calendar';
 import { charCount, sanitizeFreeText } from '@/lib/free-text';
-import { EQUIPMENT, INTOLERANCES, SPORTS, type Comeback, type FighterProfile, type ProfileDraft, type TrainingSession } from '@/types/profile';
+import { EQUIPMENT, INTOLERANCES, isKnownSport, type Comeback, type FighterProfile, type ProfileDraft, type TrainingSession } from '@/types/profile';
 
 export type ValidationErrors = Record<string, string>;
 
@@ -78,13 +78,9 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
   const errors: ValidationErrors = {};
 
   // Kampfsportart
-  let sport = draft.sport;
+  const sport = draft.sport;
   if (!sport) errors.sport = 'Bitte eine Kampfsportart wählen.';
-  if (sport === 'Andere') {
-    sport = draft.sportOther.trim();
-    if (!sport) errors.sportOther = 'Bitte die Kampfsportart eintragen.';
-    checkLength(errors, 'sportOther', sport, L.sport);
-  }
+  else if (!isKnownSport(sport)) errors.sport = 'Bitte eine Kampfsportart aus der Liste wählen.';
 
   // Kampfdatum (entfällt bei „Ich habe noch kein Kampfdatum“)
   const noFight = draft.noFightDate === true;
@@ -287,14 +283,13 @@ const fmtNum = (n: number) => String(n).replace('.', ',');
 
 /** Gespeichertes Profil → ausgefülltes Formular („Meine Daten bearbeiten“). */
 export function profileToDraft(p: FighterProfile): ProfileDraft {
-  const knownSport = SPORTS.includes(p.sport) && p.sport !== 'Andere';
+  // Alte selbst eingetragene Sportart → leer lassen, damit neu aus der Liste gewählt wird.
   const knownEquipment = p.equipment.filter((e) => EQUIPMENT_SET.has(e));
   const otherEquipment = p.equipment.filter((e) => !EQUIPMENT_SET.has(e));
   const knownIntol = p.nutrition.intolerances.filter((e) => INTOLERANCE_SET.has(e));
   const otherIntol = p.nutrition.intolerances.filter((e) => !INTOLERANCE_SET.has(e));
   return {
-    sport: knownSport ? p.sport : 'Andere',
-    sportOther: knownSport ? '' : p.sport,
+    sport: isKnownSport(p.sport) ? p.sport : '',
     noFightDate: p.fightDate === null,
     fightDate: p.fightDate ? formatGermanDate(p.fightDate) : '',
     currentWeight: fmtNum(p.currentWeightKg),

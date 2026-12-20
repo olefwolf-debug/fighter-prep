@@ -129,15 +129,6 @@ export default function InputScreen() {
           onChange={(sport) => set({ sport })}
           error={errors.sport}
         />
-        {draft.sport === 'Andere' ? (
-          <TextField
-            label="Welche Kampfsportart?"
-            value={draft.sportOther}
-            onChangeText={(sportOther) => set({ sportOther })}
-            error={errors.sportOther}
-            maxLength={INPUT_LIMITS.sport}
-          />
-        ) : null}
         <FightFormatFields draft={draft} errors={errors} set={set} />
         {fightLocked && savedProfile ? (
           <View style={styles.lockedBox}>

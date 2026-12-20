@@ -31,7 +31,7 @@ function expectRef(ref: Ref, where: string) {
 
 describe('Sportprofile – Vollständigkeit', () => {
   it('hat ein Profil für jede Sportart außer „Andere“', () => {
-    expect(KNOWN_SPORTS.sort()).toEqual(SPORTS.filter((s) => s !== 'Andere').sort());
+    expect([...KNOWN_SPORTS].sort()).toEqual([...SPORTS].sort());
   });
 
   it('jedes Quellen-Kürzel steht in docs/sources.md', () => {

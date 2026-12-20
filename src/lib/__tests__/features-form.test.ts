@@ -258,7 +258,7 @@ describe('Erfahrungsstand und Wiedereinstieg – Formular', () => {
 
 describe('Meine Daten bearbeiten', () => {
   const full = profile({
-    sport: 'Sambo',
+    sport: 'Judo',
     equipment: ['Kurzhanteln', 'Gymnastikball'],
     bodyFatPercent: 14.5,
     nutrition: { wanted: true, diet: 'andere', dietCustom: 'koscher', intolerances: ['Laktose', 'Sellerie'], dislikes: 'Pilze', shoppingList: true },
@@ -272,10 +272,21 @@ describe('Meine Daten bearbeiten', () => {
   it('Formular ist mit allen gespeicherten Werten vorausgefüllt (hin und zurück identisch)', () => {
     const draft = profileToDraft(full);
     expect(draft.currentWeight).toBe('74,5');
-    expect(draft.sport).toBe('Andere');
-    expect(draft.sportOther).toBe('Sambo');
+    expect(draft.sport).toBe('Judo');
     expect(draft.fightDate).toBe('14.03.2027');
     expect(validateDraft(draft, TODAY).profile).toEqual(full);
+  });
+
+  it('altes Profil mit selbst eingetragener Sportart: Sportart muss neu gewählt werden', () => {
+    const draft = profileToDraft({ ...full, sport: 'Sambo' });
+    expect(draft.sport).toBe('');
+    expect(validateDraft(draft, TODAY).errors.sport).toBe('Bitte eine Kampfsportart wählen.');
+  });
+
+  it('„Andere“ oder unbekannte Sportart wird nicht angenommen', () => {
+    const draft = profileToDraft(full);
+    expect(validateDraft({ ...draft, sport: 'Andere' }, TODAY).errors.sport).toBe('Bitte eine Kampfsportart aus der Liste wählen.');
+    expect(validateDraft({ ...draft, sport: 'Karate' }, TODAY).errors.sport).toBeDefined();
   });
 
   it('auch ohne Kampfdatum identisch', () => {

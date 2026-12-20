@@ -584,7 +584,8 @@ export type KnownSport = keyof typeof SPORT_PROFILES;
 export const KNOWN_SPORTS = Object.keys(SPORT_PROFILES) as KnownSport[];
 
 // ---------------------------------------------------------------------------------------------
-// „Andere“: allgemeine Profile
+// „Andere“: allgemeine Profile – DERZEIT NICHT GENUTZT (Auswahl „Andere“ entfernt, 21.12.2026).
+// Bleibt als Sicherheitsnetz: Alte Daten mit unbekannter Sportart bekommen nie ein falsches Sportprofil.
 // ---------------------------------------------------------------------------------------------
 
 /** Typ, den der Nutzer bei „Andere“ wählt. */

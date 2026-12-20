@@ -20,7 +20,7 @@ import {
   type StoredTrainingPlan,
 } from '@/lib/storage';
 import { colors, radius } from '@/theme';
-import type { FighterProfile } from '@/types/profile';
+import { isKnownSport, type FighterProfile } from '@/types/profile';
 
 /** Umgesetzte / nicht umgesetzte Wünsche – nur als reiner Text angezeigt. */
 function WishList({ stored }: { stored: StoredTrainingPlan }) {
@@ -101,7 +101,7 @@ export default function TrainingPlanScreen() {
         setStored(t);
         setCandidate(c);
         // „Deine Daten haben sich geändert – Neu erstellen“: direkt einmal starten.
-        if (neu === '1' && p && !autoStarted.current) {
+        if (neu === '1' && p && isKnownSport(p.sport) && !autoStarted.current) {
           autoStarted.current = true;
           create(p, t);
         }
@@ -135,6 +135,18 @@ export default function TrainingPlanScreen() {
       <View style={styles.center}>
         <Text style={styles.muted}>Noch keine Daten gespeichert.</Text>
         <Button title="Daten eingeben" onPress={() => router.replace('/eingabe')} />
+      </View>
+    );
+  }
+
+  if (!isKnownSport(profile.sport)) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.muted}>
+          Die Kampfsportart „{profile.sport}“ gibt es in der App nicht mehr. Bitte wähle eine Sportart aus der Liste – dann wird dein Plan
+          passend erstellt.
+        </Text>
+        <Button title="Sportart wählen" onPress={() => router.push({ pathname: '/eingabe', params: { bearbeiten: '1' } })} />
       </View>
     );
   }

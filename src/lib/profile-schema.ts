@@ -8,6 +8,7 @@ import { WEIGHT_LOSS } from '@/config/weight-loss-config';
 import { MAX_YEARS_AHEAD } from '@/lib/calendar';
 import { sanitizeFreeText } from '@/lib/free-text';
 import { PlanFeedbackSchema } from '@/lib/training/feedback';
+import { SPORTS } from '@/types/profile';
 
 /** Echtes Kalenderdatum JJJJ-MM-TT (kein 31.02., Jahr 2000–2100). */
 const isoDate = z
@@ -26,7 +27,7 @@ const shortText = z.string().max(L.short);
 const cleanText = (max: number) => z.preprocess((v) => sanitizeFreeText(v, max), z.string().max(max));
 
 export const FighterProfileSchema = z.object({
-  sport: z.string().min(1).max(L.sport),
+  sport: z.enum(SPORTS),
   fightDate: isoDate.nullable(),
   currentWeightKg: z.number().min(35).max(200),
   targetWeightKg: z.number().min(35).max(200).nullable(),

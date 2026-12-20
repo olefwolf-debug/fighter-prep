@@ -66,6 +66,9 @@ describe('Eingabe Kampfformat', () => {
     const p = check({ fightRounds: '5', roundMinutes: '3' }).profile!;
     expect(FighterProfileSchema.safeParse(p).success).toBe(true);
     expect(FighterProfileSchema.safeParse({ ...p, fightFormat: { rounds: 99, roundMin: 3 } }).success).toBe(false);
+    // Server: nur Sportarten aus der Liste ("Andere" entfernt)
+    expect(FighterProfileSchema.safeParse({ ...p, sport: 'Andere' }).success).toBe(false);
+    expect(FighterProfileSchema.safeParse({ ...p, sport: 'Sambo' }).success).toBe(false);
     expect(FighterProfileSchema.safeParse({ ...p, fightFormat: { rounds: 3, roundMin: 2.3 } }).success).toBe(false);
     const { fightFormat: _, ...old } = p;
     expect(FighterProfileSchema.safeParse(old).success).toBe(true);

@@ -9,7 +9,7 @@ import { calcPlanBasis } from '@/lib/calc/plan-basis';
 import { formatGermanDate } from '@/lib/profile-validation';
 import { loadProfile } from '@/lib/storage';
 import { colors } from '@/theme';
-import { COMEBACK_REASONS, EXPERIENCES, PAUSE_LENGTHS, WEEKDAYS, dietLabel, type FighterProfile } from '@/types/profile';
+import { COMEBACK_REASONS, EXPERIENCES, PAUSE_LENGTHS, WEEKDAYS, dietLabel, isKnownSport, type FighterProfile } from '@/types/profile';
 
 const fmt = (n: number) => n.toLocaleString('de-DE');
 
@@ -45,6 +45,18 @@ export default function SummaryScreen() {
       <View style={styles.center}>
         <Text style={styles.empty}>Noch keine Daten gespeichert.</Text>
         <Button title="Daten eingeben" onPress={() => router.replace('/eingabe')} />
+      </View>
+    );
+  }
+
+  if (!isKnownSport(profile.sport)) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.empty}>
+          Die Kampfsportart „{profile.sport}“ gibt es in der App nicht mehr. Bitte wähle eine Sportart aus der Liste – dann wird dein Plan
+          passend erstellt.
+        </Text>
+        <Button title="Sportart wählen" onPress={() => router.push({ pathname: '/eingabe', params: { bearbeiten: '1' } })} />
       </View>
     );
   }

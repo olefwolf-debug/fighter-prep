@@ -14,7 +14,13 @@ export const WEEKDAYS: { value: Weekday; label: string }[] = [
   { value: 'so', label: 'So' },
 ];
 
-export const SPORTS = ['Boxen', 'MMA', 'Kickboxen', 'Muay Thai', 'Ringen', 'Judo', 'BJJ', 'Andere'];
+// „Andere“ ist bewusst entfernt (Entscheidung Ole, 21.12.2026): Nur Sportarten mit geprüftem Sportprofil,
+// damit keine Fehler im Training entstehen.
+export const SPORTS = ['Boxen', 'MMA', 'Kickboxen', 'Muay Thai', 'Ringen', 'Judo', 'BJJ'] as const;
+export type Sport = (typeof SPORTS)[number];
+
+/** Gehört die Sportart zur Liste? Alte Profile können noch eine selbst eingetragene Sportart haben. */
+export const isKnownSport = (s: string): s is Sport => (SPORTS as readonly string[]).includes(s);
 
 export const EQUIPMENT = [
   'Nur Körpergewicht',
@@ -150,7 +156,6 @@ export interface SessionDraft {
 /** Formularzustand (alles noch als Text, so wie eingegeben). */
 export interface ProfileDraft {
   sport: string;
-  sportOther: string;
   /** Checkbox „Ich habe noch kein Kampfdatum“. Fehlt in älteren Entwürfen. */
   noFightDate?: boolean;
   fightDate: string; // "TT.MM.JJJJ"
@@ -199,7 +204,6 @@ export function emptySession(): SessionDraft {
 export function emptyDraft(): ProfileDraft {
   return {
     sport: '',
-    sportOther: '',
     fightDate: '',
     currentWeight: '',
     targetWeight: '',
