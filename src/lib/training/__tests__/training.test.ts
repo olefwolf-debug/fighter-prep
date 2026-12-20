@@ -339,6 +339,13 @@ describe('Testbericht 19.12.: Server prüft so streng wie das Formular', () => {
 
   it('nimmt ein normales Profil an', () => {
     expect(ok({})).toBe(true);
+    expect(ok({ bodyFatPercent: 14.5 })).toBe(true);
+    expect(ok({ bodyFatPercent: null })).toBe(true);
+  });
+
+  it('lehnt unsinniges Körperfett ab', () => {
+    expect(ok({ bodyFatPercent: 0 })).toBe(false);
+    expect(ok({ bodyFatPercent: 99 })).toBe(false);
   });
 
   it('lehnt unmögliche Daten und Uhrzeiten ab', () => {

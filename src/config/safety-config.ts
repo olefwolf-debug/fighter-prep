@@ -11,38 +11,10 @@ export const SAFETY = {
   /** Status der fachlichen Prüfung – wird in der App angezeigt, solange false. */
   reviewedByExpert: false,
 
-  // ---------- Gewichtsverlust über Ernährung ----------
-  /** Max. Gewichtsverlust pro Woche über Ernährung, in % des Zielgewichts (Erwachsene). */
-  maxWeeklyLossPercentAdult: 1.0,
-  /** Max. Gewichtsverlust pro Woche über Ernährung, in % des Zielgewichts (unter 18). */
-  maxWeeklyLossPercentMinor: 0.5,
-  /** Max. tägliches Kaloriendefizit in kcal. */
-  maxDailyDeficitKcal: 750,
-  /** Kalorienziel nie unter diesen absoluten Werten (kcal/Tag) … */
-  minDailyKcal: { male: 1800, female: 1500 },
-  /** … und nie unter dem Grundumsatz (Faktor 1,0 = genau Grundumsatz). */
-  minKcalFactorOfBmr: 1.0,
-  /** Zielgewicht darf keinen BMI unter diesem Wert ergeben. */
-  minTargetBmi: 18.5,
-  /** Ab dieser Gesamtabnahme (% des aktuellen Gewichts) gibt es eine Warnung. */
-  warnTotalLossPercent: 8,
-  /** Ab diesem Anteil der erlaubten Wochenrate gilt der Plan als "grenzwertig". */
-  warnRateShare: 0.8,
+  // Gewichtsverlust (Diät + akuter Cut): Grenzen nach Studienlage in weight-loss-config.ts.
 
-  // ---------- Wasser-Cut (akuter Weightcut vor dem Wiegen) ----------
-  /**
-   * Max. Wasser-Cut in % des Zielgewichts, abhängig vom Abstand Wiegen → Kampf.
-   * Wird von oben nach unten geprüft: der erste Eintrag mit hours >= minHours gilt.
-   */
-  maxWaterCutPercentByRecovery: [
-    { minHours: 24, percent: 3 },
-    { minHours: 12, percent: 2 },
-    { minHours: 0, percent: 0 }, // Wiegen am Kampftag: kein Wasser-Cut
-  ],
-  /** Unter diesem Alter gibt es keinen Wasser-Cut. */
-  minAgeForWaterCut: 18,
-  /** So viele Tage vor dem Wiegen beginnt die Wasser-Cut-Phase. */
-  waterCutPhaseDays: 5,
+  /** Zielgewicht darf keinen BMI unter diesem Wert ergeben (zusätzlich zum Mindestgewicht aus dem Körperfett). */
+  minTargetBmi: 18.5,
 
   // ---------- Verbotene Methoden ----------
   /**
@@ -85,6 +57,11 @@ export const SAFETY = {
     'clenbuterol',
     'ephedrin',
     'appetitzügler',
+    'appetitzuegler',
+    'infusion',
+    'blutabnahme',
+    'blut abnehmen',
+    'blut spenden',
   ],
 } as const;
 
@@ -99,10 +76,8 @@ export const NUTRITION = {
   fatMinShare: 0.25,
   /** … und mindestens so viele g pro kg Körpergewicht. */
   fatMinPerKg: 0.8,
-  /** Unter diesem Wert (g Kohlenhydrate pro kg) an Trainingstagen gibt es eine Warnung. */
+  /** Unter diesem Wert (g Kohlenhydrate pro kg) an Trainingstagen gibt es eine Warnung (ISSN 2025: ≥ 3 g/kg). */
   carbsWarnPerKgTrainingDay: 3,
-  /** Energiegehalt von 1 kg Körpergewicht (Fettgewebe) in kcal. */
-  kcalPerKg: 7700,
 };
 
 /**

@@ -67,6 +67,45 @@ describe('Eingabeprüfung', () => {
     expect(validateDraft({ ...valid, injuries: 'x'.repeat(300) }, TODAY).profile).not.toBeNull();
   });
 
+  it.each([
+    ['', null],
+    ['14', 14],
+    ['14,5', 14.5],
+    ['  9.5 ', 9.5],
+  ])('Körperfett %p → %p (leer = wird geschätzt)', (bodyFat, expected) => {
+    const r = validateDraft({ ...valid, bodyFat }, TODAY);
+    expect(r.errors.bodyFat).toBeUndefined();
+    expect(r.profile!.bodyFatPercent).toBe(expected);
+  });
+
+  it.each(['abc', '-5', '0', '1', '80', '14%'])('Körperfett %p → verständliche Fehlermeldung, kein Profil', (bodyFat) => {
+    const r = validateDraft({ ...valid, bodyFat }, TODAY);
+    expect(r.errors.bodyFat).toBeDefined();
+    expect(r.profile).toBeNull();
+  });
+
+  it('ältere Entwürfe ohne Körperfett-Feld funktionieren weiter', () => {
+    const { bodyFat: _omit, ...old } = { ...valid, bodyFat: '' };
+    const r = validateDraft(old as ProfileDraft, TODAY);
+    expect(r.profile!.bodyFatPercent).toBeNull();
+  });
+
+  it.each([
+    ['Gewicht Text', { currentWeight: 'viel' }, 'currentWeight'],
+    ['Gewicht negativ', { currentWeight: '-70' }, 'currentWeight'],
+    ['Gewicht 0', { currentWeight: '0' }, 'currentWeight'],
+    ['Stunden leer', { weighInHours: '' }, 'weighInHours'],
+    ['Stunden absurd', { weighInHours: '1000' }, 'weighInHours'],
+  ])('ungültig: %s', (_n, o, key) => {
+    const r = validateDraft({ ...valid, ...o }, TODAY);
+    expect(r.errors[key]).toBeDefined();
+    expect(r.profile).toBeNull();
+  });
+
+  it('versteht Komma beim Gewicht', () => {
+    expect(validateDraft({ ...valid, currentWeight: '72,5' }, TODAY).profile!.currentWeightKg).toBe(72.5);
+  });
+
   it('akzeptiert vollständige Eingaben', () => {
     const r = validateDraft(valid, TODAY);
     expect(r.errors).toEqual({});

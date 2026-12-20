@@ -1,5 +1,6 @@
-import { SAFETY } from '@/config/safety-config';
-import { calcPlanBasis, type PlanBasis } from '@/lib/calc/plan-basis';
+import { WEIGHT_LOSS as WL } from '@/config/weight-loss-config';
+import { calcPlanBasis, limitInputFor, type PlanBasis } from '@/lib/calc/plan-basis';
+import { checkPlannedLoss } from '@/lib/calc/weight-limit';
 import type { FighterProfile, TrainingSession } from '@/types/profile';
 
 const TODAY = new Date(2027, 0, 1); // 01.01.2027
@@ -20,6 +21,7 @@ function profile(overrides: Partial<FighterProfile> = {}): FighterProfile {
     currentWeightKg: 80,
     targetWeightKg: 76,
     heightCm: 180,
+    bodyFatPercent: 15,
     age: 30,
     sex: 'male',
     weighInHoursBeforeFight: 24,
@@ -39,216 +41,268 @@ describe('Termine', () => {
     const b = calcPlanBasis(profile(), TODAY);
     expect(b.dates.weighIn).toBe('2027-04-01');
     expect(b.daysToWeighIn).toBe(90);
+    expect(b.dates.fightWeekStart).toBe('2027-03-25');
   });
 
   it('lehnt ab, wenn das Wiegen schon vorbei ist', () => {
     const b = calcPlanBasis(profile({ fightDate: '2027-01-02', weighInHoursBeforeFight: 36 }), TODAY);
     expect(b.status).toBe('rejected');
+    expect(b.targets).toBeNull();
   });
 });
 
-describe('Realistisches Ziel (ohne Weightcut-Wunsch)', () => {
-  const b = calcPlanBasis(profile({ weightCutWanted: false }), TODAY);
+describe('Ziel allein über die Ernährung', () => {
+  const p = profile({ weightCutWanted: false, targetWeightKg: 78 });
+  const b = calcPlanBasis(p, TODAY);
 
-  it('4 kg in 13 Wochen: ok, nur über Ernährung', () => {
-    expect(b.status).toBe('ok');
-    expect(b.weight.waterCutKg).toBe(0);
-    expect(b.weight.dietLossKg).toBe(4);
+  it('2 kg in 13 Wochen: empfohlen, kein Cut', () => {
+    expect(b.status).not.toBe('rejected');
+    expect(b.level).toBe('recommended');
+    expect(b.weight.cutKg).toBe(0);
+    expect(b.weight.dietLossKg).toBeCloseTo(2, 5);
   });
 
-  it('Kalorien = Verbrauch minus Defizit', () => {
-    expect(b.targets).not.toBeNull();
-    expect(b.targets!.dailyDeficitKcal).toBe(342); // 4 kg * 7700 / 90 Tage
-    expect(b.targets!.restDay.kcal).toBe(b.energy.restDayTdee - 342);
-    expect(b.targets!.trainingDay.kcal).toBe(b.energy.trainingDayTdee - 342);
+  it('Kalorien = Verbrauch minus Defizit der ersten Woche (nie unter der Untergrenze)', () => {
+    const t = b.targets!;
+    expect(t.dailyDeficitKcal).toBeGreaterThan(0);
+    expect(t.restDay.kcal).toBe(Math.max(t.kcalFloor, b.energy.restDayTdee - t.dailyDeficitKcal));
+    expect(t.trainingDay.kcal).toBe(Math.max(t.kcalFloor, b.energy.trainingDayTdee - t.dailyDeficitKcal));
   });
 
-  it('Gewichtskurve startet heute beim aktuellen Gewicht, endet beim Wiegen am Ziel und fällt stetig', () => {
-    const c = b.curve;
-    expect(c[0]).toMatchObject({ date: '2027-01-01', weightKg: 80 });
-    expect(c[c.length - 1]).toMatchObject({ date: '2027-04-01', weightKg: 76, label: 'Wiegen' });
-    for (let i = 1; i < c.length; i++) expect(c[i].weightKg).toBeLessThanOrEqual(c[i - 1].weightKg);
+  it('Gewichtskurve startet heute, endet beim Wiegen am Ziel und fällt stetig', () => {
+    expect(b.curve[0]).toEqual({ date: '2027-01-01', weightKg: 80, label: 'Heute' });
+    expect(b.curve[b.curve.length - 1]).toEqual({ date: '2027-04-01', weightKg: 78, label: 'Wiegen' });
+    for (let i = 1; i < b.curve.length; i++) expect(b.curve[i].weightKg).toBeLessThanOrEqual(b.curve[i - 1].weightKg);
+  });
+
+  it('Wochenplan hält das Limit Woche für Woche ein', () => {
+    const errors = checkPlannedLoss(
+      { weeklyLossKg: b.dietWeeksPlan.map((w) => w.lossKg), acuteKg: b.weight.cutKg },
+      limitInputFor(p, b.daysToWeighIn),
+    );
+    expect(errors).toEqual([]);
   });
 });
 
-describe('Wasser-Cut', () => {
-  // Wiegen am 11.02. → 41 Tage Vorlauf
-  const short = { fightDate: '2027-02-12' };
-
-  it('nutzt einen kleinen Wasser-Cut, wenn die Ernährung allein nicht reicht', () => {
-    const b = calcPlanBasis(profile(short), TODAY);
-    expect(b.status).toBe('warning'); // nahe an der Grenze
-    expect(b.weight.waterCutKg).toBeGreaterThan(0);
-    expect(b.weight.waterCutKg).toBeLessThanOrEqual(b.weight.maxWaterCutKg);
-    expect(b.curve.some((p) => p.label === 'Beginn Wasser-Cut')).toBe(true);
+describe('Akuter Cut in der Kampfwoche', () => {
+  it('nutzt den Cut, wenn die Ernährung allein nicht reicht – so wenig wie nötig', () => {
+    const b = calcPlanBasis(profile({ targetWeightKg: 75, fightDate: '2027-02-12' }), TODAY);
+    expect(b.status).not.toBe('rejected');
+    expect(b.level).toBe('recommended');
+    expect(b.weight.cutKg).toBeGreaterThan(0);
+    expect(b.weight.cutPercent).toBeLessThanOrEqual(b.limit.acute.maxPercent + 1e-9);
+    expect(b.weight.dietLossKg + b.weight.cutKg).toBeCloseTo(5, 1);
+    expect(allText(b)).toContain('CSAC');
+    expect(b.showMaxDisclaimer).toBe(true);
   });
 
-  it('max. 3 % des Zielgewichts bei Wiegen ≥ 24 Std. vorher', () => {
-    const b = calcPlanBasis(profile(short), TODAY);
-    expect(b.weight.maxWaterCutPercent).toBe(3);
-    // 3 % von 76 kg = 2,28 kg → abgerundet 2,2 kg (Grenzen werden nie aufgerundet)
-    expect(b.weight.maxWaterCutKg).toBe(2.2);
-  });
-
-  it('kein Wasser-Cut, wenn nicht gewünscht → abgelehnt, mit Hinweis auf Weightcut', () => {
-    const b = calcPlanBasis(profile({ ...short, weightCutWanted: false }), TODAY);
+  it('ohne Weightcut-Wunsch: abgelehnt, mit Hinweis auf den Cut', () => {
+    const b = calcPlanBasis(profile({ targetWeightKg: 75, fightDate: '2027-02-12', weightCutWanted: false }), TODAY);
     expect(b.status).toBe('rejected');
-    expect(b.weight.maxWaterCutKg).toBe(0);
-    expect(allText(b)).toContain('Wasser-Cut');
+    expect(allText(b)).toContain('„Weightcut“ „Ja“');
   });
 
-  it('kein Wasser-Cut bei Wiegen am Kampftag', () => {
-    const b = calcPlanBasis(profile({ ...short, weighInHoursBeforeFight: 2 }), TODAY);
-    expect(b.weight.maxWaterCutKg).toBe(0);
-    expect(b.status).toBe('rejected');
+  it('Wiegen 2 Std. vor dem Kampf: akuter Cut höchstens 3 %', () => {
+    const b = calcPlanBasis(profile({ weighInHoursBeforeFight: 2, targetWeightKg: 74, fightDate: '2027-01-30' }), TODAY);
+    expect(b.limit.acute.maxPercent).toBe(3);
+    if (b.status !== 'rejected') expect(b.weight.cutPercent).toBeLessThanOrEqual(3 + 1e-9);
   });
 
-  it('kein Wasser-Cut unter 18 – und langsamere Abnahme', () => {
-    const minor = calcPlanBasis(profile({ ...short, age: 17 }), TODAY);
-    const adult = calcPlanBasis(profile({ ...short, age: 30 }), TODAY);
-    expect(minor.weight.maxWaterCutKg).toBe(0);
-    expect(minor.weight.maxWeeklyLossKg).toBeLessThan(adult.weight.maxWeeklyLossKg);
-    expect(minor.status).toBe('rejected');
+  it('Bereich "maximal": Warnung und Hinweis auf Betreuung', () => {
+    const p = profile({ targetWeightKg: 73.5, fightDate: '2027-02-12' });
+    const b = calcPlanBasis(p, TODAY);
+    expect(b.level).toBe('maximal');
+    expect(b.status).toBe('warning');
+    expect(b.showMaxDisclaimer).toBe(true);
+    expect(allText(b)).toContain('Betreuung');
   });
-
 });
 
-describe('Freiwilliger Weightcut (Ziel wäre auch ohne erreichbar)', () => {
-  it('plant trotzdem einen Cut, wenn gewünscht – mit Hinweis', () => {
-    const b = calcPlanBasis(profile({ weightCutWanted: true }), TODAY);
-    expect(b.status).toBe('ok');
-    expect(b.weight.waterCutVoluntary).toBe(true);
-    expect(b.weight.waterCutKg).toBe(2.2); // max. 3 % von 76 kg, abgerundet
-    expect(b.weight.dietLossKg).toBe(1.8); // Rest über die Ernährung
-    expect(allText(b)).toContain('auch ohne Weightcut erreichbar');
-    expect(allText(b)).toContain('Auffüllen');
+describe('Freiwilliger Weightcut', () => {
+  it('plant trotzdem einen Cut im empfohlenen Bereich, wenn gewünscht – mit Hinweis', () => {
+    const b = calcPlanBasis(profile({ targetWeightKg: 78 }), TODAY);
+    expect(b.weight.cutVoluntary).toBe(true);
+    expect(b.weight.cutKg).toBeGreaterThan(0);
+    expect(b.weight.cutPercent).toBeLessThanOrEqual(b.limit.acute.recommendedPercent + 1e-9);
+    expect(allText(b)).toContain('auch ohne Weightcut');
   });
 
   it('ohne Wunsch kein Cut', () => {
-    const b = calcPlanBasis(profile({ weightCutWanted: false }), TODAY);
-    expect(b.weight.waterCutKg).toBe(0);
-    expect(b.weight.waterCutVoluntary).toBe(false);
+    const b = calcPlanBasis(profile({ weightCutWanted: false, targetWeightKg: 78 }), TODAY);
+    expect(b.weight.cutKg).toBe(0);
+    expect(b.weight.cutVoluntary).toBe(false);
+  });
+});
+
+describe('Unter 18 (Entscheidung Ole: Abnehm-/Weightcut-Pläne erst ab 18)', () => {
+  it.each([13, 14, 17])('Alter %i: Abnehmen wird abgelehnt', (age) => {
+    const b = calcPlanBasis(profile({ age, currentWeightKg: 60, targetWeightKg: 57, heightCm: 170 }), TODAY);
+    expect(b.status).toBe('rejected');
+    expect(allText(b)).toContain('erst ab 18');
+    expect(b.weight.cutKg).toBe(0);
   });
 
-  it('bei kleinem Abstand zum Ziel: alles über den Cut, keine Diät', () => {
-    const b = calcPlanBasis(profile({ targetWeightKg: 79 }), TODAY);
-    expect(b.weight.waterCutKg).toBe(1);
-    expect(b.weight.dietLossKg).toBe(0);
-    expect(b.targets!.dailyDeficitKcal).toBe(0);
+  it('Gewicht halten geht (Trainingsplan bleibt möglich)', () => {
+    const b = calcPlanBasis(profile({ age: 16, currentWeightKg: 60, targetWeightKg: 60, heightCm: 170 }), TODAY);
+    expect(b.status).not.toBe('rejected');
+    expect(b.mode).toBe('maintain');
   });
 
-  it('nie mehr als die Sicherheitsgrenze erlaubt', () => {
-    const b = calcPlanBasis(profile({ targetWeightKg: 79.5, currentWeightKg: 80 }), TODAY);
-    expect(b.weight.waterCutKg).toBeLessThanOrEqual(b.weight.maxWaterCutKg);
+  it('unter 14: Hinweis an Eltern und Trainer', () => {
+    const b = calcPlanBasis(profile({ age: 13, currentWeightKg: 45, targetWeightKg: 45, heightCm: 155 }), TODAY);
+    expect(allText(b)).toContain('Eltern und Trainer');
   });
 
-  it('unter 18 auch freiwillig kein Cut', () => {
-    const b = calcPlanBasis(profile({ age: 17 }), TODAY);
-    expect(b.weight.waterCutKg).toBe(0);
-    expect(allText(b)).toContain('Unter 18');
-  });
-
-  it('bei Wiegen am Kampftag auch freiwillig kein Cut', () => {
-    const b = calcPlanBasis(profile({ weighInHoursBeforeFight: 2 }), TODAY);
-    expect(b.weight.waterCutKg).toBe(0);
-  });
-
-  it('Kurve zeigt den höheren Zwischenstand vor dem Cut', () => {
-    const b = calcPlanBasis(profile(), TODAY);
-    const start = b.curve.find((p) => p.label === 'Beginn Wasser-Cut');
-    expect(start?.weightKg).toBe(78.2); // 76 + 2,2
+  it('18: Abnehmen ist möglich', () => {
+    const b = calcPlanBasis(profile({ age: 18, targetWeightKg: 78 }), TODAY);
+    expect(b.status).not.toBe('rejected');
   });
 });
 
 describe('Unrealistische Ziele', () => {
-  it('10 kg in 2 Wochen: abgelehnt mit Empfehlungen', () => {
+  it('10 kg in 2 Wochen: abgelehnt mit Empfehlungen, nie ein Plan', () => {
     const b = calcPlanBasis(profile({ targetWeightKg: 70, fightDate: '2027-01-16' }), TODAY);
     expect(b.status).toBe('rejected');
+    expect(b.level).toBe('over');
     expect(b.targets).toBeNull();
+    expect(b.dietWeeksPlan).toEqual([]);
     expect(allText(b)).toContain('Gewichtsklasse');
     expect(allText(b)).toContain('Wochen');
   });
 
-  it('Zielgewicht mit BMI unter 18,5: abgelehnt', () => {
-    const b = calcPlanBasis(profile({ targetWeightKg: 58, currentWeightKg: 62 }), TODAY);
+  it('absurdes Ziel (30 % unter dem Gewicht): abgelehnt', () => {
+    const b = calcPlanBasis(profile({ targetWeightKg: 56, heightCm: 170 }), TODAY);
+    expect(b.status).toBe('rejected');
+  });
+
+  it('Zielgewicht mit BMI unter 18,5: abgelehnt (bleibt zusätzlich, Entscheidung Ole)', () => {
+    const b = calcPlanBasis(profile({ targetWeightKg: 58, currentWeightKg: 62, bodyFatPercent: 20 }), TODAY);
     expect(b.status).toBe('rejected');
     expect(allText(b)).toContain('BMI');
     expect(allText(b)).toContain('60 kg');
   });
 
   it('empfohlene Vorlaufzeit reicht tatsächlich aus', () => {
-    const b = calcPlanBasis(profile({ targetWeightKg: 72, fightDate: '2027-02-12' }), TODAY);
+    const b = calcPlanBasis(profile({ targetWeightKg: 70, fightDate: '2027-02-12' }), TODAY);
     expect(b.status).toBe('rejected');
     const match = /frühestens um den (\d{2})\.(\d{2})\.(\d{4})/.exec(allText(b));
     expect(match).not.toBeNull();
     const [, d, m, y] = match!;
-    const retry = calcPlanBasis(profile({ targetWeightKg: 72, fightDate: `${y}-${m}-${d}` }), TODAY);
+    const retry = calcPlanBasis(profile({ targetWeightKg: 70, fightDate: `${y}-${m}-${d}` }), TODAY);
+    expect(retry.status).not.toBe('rejected');
+  });
+
+  it('vorgeschlagene Gewichtsklasse ist tatsächlich erreichbar', () => {
+    const b = calcPlanBasis(profile({ targetWeightKg: 70, fightDate: '2027-02-12' }), TODAY);
+    const match = /erreichbar sind bis zum Wiegen etwa (\d+(?:,\d)?) kg/.exec(allText(b));
+    expect(match).not.toBeNull();
+    const kg = Number(match![1].replace(',', '.'));
+    const retry = calcPlanBasis(profile({ targetWeightKg: kg, fightDate: '2027-02-12' }), TODAY);
     expect(retry.status).not.toBe('rejected');
   });
 });
 
-describe('Bereits am Ziel', () => {
-  it('kein Defizit, Gewicht halten', () => {
-    const b = calcPlanBasis(profile({ targetWeightKg: 82 }), TODAY);
+describe('Bereits am Ziel / Zunahme', () => {
+  it('Ziel = aktuelles Gewicht: kein Defizit', () => {
+    const b = calcPlanBasis(profile({ targetWeightKg: 80 }), TODAY);
     expect(b.mode).toBe('maintain');
-    expect(b.status).toBe('ok');
+    expect(b.level).toBe('none');
     expect(b.targets!.dailyDeficitKcal).toBe(0);
   });
-});
 
-describe('Sicherheitsgrenzen werden nie überschritten', () => {
-  const cases: Partial<FighterProfile>[] = [
-    {},
-    { fightDate: '2027-02-12' },
-    { targetWeightKg: 74, fightDate: '2027-06-01' },
-    { sex: 'female', currentWeightKg: 58, targetWeightKg: 56, heightCm: 163, age: 24, trainingSessions: [] },
-    { sex: 'female', currentWeightKg: 64, targetWeightKg: 61, heightCm: 168, age: 19 },
-    { currentWeightKg: 95, targetWeightKg: 90, heightCm: 188, age: 35, fightDate: '2027-05-01' },
-    { age: 16, targetWeightKg: 78, weightCutWanted: true },
-  ];
-
-  it.each(cases.map((c, i) => [i, c] as const))('Fall %i', (_i, c) => {
-    const p = profile(c);
-    const b = calcPlanBasis(p, TODAY);
-    if (b.status === 'rejected') return;
-    const t = b.targets!;
-    // Kalorien nie unter Grundumsatz bzw. Mindestwert
-    expect(t.restDay.kcal).toBeGreaterThanOrEqual(t.kcalFloor);
-    expect(t.trainingDay.kcal).toBeGreaterThanOrEqual(t.kcalFloor);
-    expect(t.kcalFloor).toBeGreaterThanOrEqual(b.energy.bmr);
-    expect(t.kcalFloor).toBeGreaterThanOrEqual(SAFETY.minDailyKcal[p.sex]);
-    // Defizit im Rahmen – auch am Ruhetag darf es nicht unter die Mindestzufuhr drücken
-    expect(t.dailyDeficitKcal).toBeLessThanOrEqual(SAFETY.maxDailyDeficitKcal);
-    expect(t.dailyDeficitKcal).toBeLessThanOrEqual(Math.max(0, b.energy.restDayTdee - t.kcalFloor));
-    expect(t.restDay.kcal).toBe(b.energy.restDayTdee - t.dailyDeficitKcal);
-    // Wochenrate im Rahmen (ohne Rundungs-Toleranz)
-    const maxPercent = p.age < 18 ? SAFETY.maxWeeklyLossPercentMinor : SAFETY.maxWeeklyLossPercentAdult;
-    expect(b.weight.weeklyRateKg).toBeLessThanOrEqual((maxPercent / 100) * p.targetWeightKg);
-    expect(b.weight.weeklyRateKg).toBeLessThanOrEqual(b.weight.maxWeeklyLossKg + 0.005);
-    // Wasser-Cut im Rahmen (ohne Rundungs-Toleranz)
-    expect(b.weight.waterCutKg).toBeLessThanOrEqual(0.03 * p.targetWeightKg + 1e-9); // 1e-9 = nur Gleitkomma-Rundung
-    if (p.age < 18) expect(b.weight.waterCutKg).toBe(0);
-    // Diät + Wasser-Cut = Gesamtabnahme
-    expect(b.weight.dietLossKg + b.weight.waterCutKg).toBeCloseTo(b.weight.totalLossKg, 1);
+  it('Ziel höher als aktuelles Gewicht: Verlust 0', () => {
+    const b = calcPlanBasis(profile({ targetWeightKg: 84 }), TODAY);
+    expect(b.mode).toBe('maintain');
+    expect(b.weight.totalLossKg).toBe(0);
   });
-});
 
-describe('Testbericht 19.12.: Mindestzufuhr und Hinweise', () => {
   it('Gewicht halten: Kalorienziel nie unter der Mindestzufuhr', () => {
     const b = calcPlanBasis(
-      profile({ sex: 'female', age: 70, heightCm: 160, currentWeightKg: 50, targetWeightKg: 50, trainingSessions: [], weightCutWanted: false }),
+      profile({ sex: 'female', age: 70, heightCm: 160, currentWeightKg: 50, targetWeightKg: 50, bodyFatPercent: null, trainingSessions: [], weightCutWanted: false }),
       TODAY,
     );
-    expect(b.mode).toBe('maintain');
-    expect(b.energy.restDayTdee).toBeLessThan(SAFETY.minDailyKcal.female);
     expect(b.targets!.restDay.kcal).toBeGreaterThanOrEqual(b.targets!.kcalFloor);
     expect(b.targets!.trainingDay.kcal).toBeGreaterThanOrEqual(b.targets!.kcalFloor);
-    expect(allText(b)).toContain('Mindestzufuhr');
   });
+});
 
-  it('unter 18 mit Weightcut-Wunsch: erklärt auch bei Ablehnung, dass kein Cut geplant wird', () => {
-    const b = calcPlanBasis(profile({ age: 17, fightDate: '2027-01-30', currentWeightKg: 80, targetWeightKg: 74 }), TODAY);
-    expect(b.status).toBe('rejected');
-    expect(allText(b)).toContain('Unter 18 planen wir grundsätzlich keinen Wasser-Cut');
+describe('Ohne gemessenes Körperfett', () => {
+  it('schätzt, rechnet mit höchstens 1 %/Woche und weist darauf hin', () => {
+    const b = calcPlanBasis(profile({ bodyFatPercent: null }), TODAY);
+    expect(b.limit.bodyFat.measured).toBe(false);
+    expect(b.limit.chronic.maxWeeklyPercent).toBe(1);
+    expect(allText(b)).toContain('gemessener Wert');
+  });
+});
+
+// ---------- Invarianten über viele Zufallsprofile ----------
+
+function rng(seed: number) {
+  let s = seed;
+  return () => {
+    s = (s * 1664525 + 1013904223) % 4294967296;
+    return s / 4294967296;
+  };
+}
+
+describe('Sicherheitsgrenzen werden nie überschritten (2000 Zufallsprofile)', () => {
+  it('für jedes Profil', () => {
+    const r = rng(42);
+    const pick = <T,>(a: readonly T[]) => a[Math.floor(r() * a.length)];
+    for (let i = 0; i < 2000; i++) {
+      const sex = pick(['male', 'female'] as const);
+      const height = 145 + Math.round(r() * 60);
+      const current = Math.round((45 + r() * 110) * 10) / 10;
+      const target = Math.round((current * (0.7 + r() * 0.35)) * 10) / 10;
+      const days = 2 + Math.floor(r() * 300);
+      const fight = new Date(Date.UTC(2027, 0, 1 + days)).toISOString().slice(0, 10);
+      const p = profile({
+        sex,
+        age: 13 + Math.floor(r() * 60),
+        heightCm: height,
+        currentWeightKg: current,
+        targetWeightKg: Math.max(35, target),
+        bodyFatPercent: r() < 0.3 ? null : Math.round(3 + r() * 45),
+        weighInHoursBeforeFight: pick([0, 2, 6, 12, 24, 30, 36, 48, 72]),
+        weightCutWanted: r() < 0.6,
+        trainingSessions: sessions.slice(0, Math.floor(r() * 4)),
+        fightDate: fight,
+      });
+      const b = calcPlanBasis(p, TODAY);
+      if (b.status === 'rejected') {
+        expect(b.targets).toBeNull();
+        continue;
+      }
+      const ctx = `Fall ${i}: ${JSON.stringify({ sex, current, target: p.targetWeightKg, days, age: p.age })}`;
+      const t = b.targets!;
+      const ffm = b.limit.fatFreeMassKg;
+      // Zufuhr nie unter Grundumsatz und Energieverfügbarkeit ≥ 30 kcal/kg FFM
+      expect(t.kcalFloor).toBeGreaterThanOrEqual(b.energy.bmr);
+      expect(t.kcalFloor).toBeGreaterThanOrEqual(Math.floor(30 * ffm));
+      expect(t.restDay.kcal).toBeGreaterThanOrEqual(t.kcalFloor);
+      expect(t.trainingDay.kcal).toBeGreaterThanOrEqual(t.kcalFloor);
+      for (const w of b.dietWeeksPlan) {
+        if (w.lossKg > 0) {
+          expect(w.intakeRestDayKcal).toBeGreaterThanOrEqual(w.intakeFloorKcal - 1e-6);
+          expect(w.energyAvailability).toBeGreaterThanOrEqual(WL.minEnergyAvailabilityKcalPerKgFfm - 1e-6);
+        }
+        expect(w.lossKg).toBeLessThanOrEqual((WL.maxWeeklyPercentMeasured / 100) * w.startKg + 1e-9);
+      }
+      // Unter 18 nie Abnahme
+      if (p.age < 18) expect(b.weight.totalLossKg === 0 || b.mode === 'maintain').toBe(true);
+      // Plan nie über dem Limit
+      expect(b.weight.dietLossKg).toBeLessThanOrEqual(b.limit.chronic.maxKg + 0.05);
+      expect(b.weight.cutPercent).toBeLessThanOrEqual(b.limit.acute.maxPercent + 1e-6);
+      expect(b.weight.cutPercent).toBeLessThanOrEqual(8 + 1e-9);
+      expect(b.weight.dehydrationPercent).toBeLessThanOrEqual(b.limit.acute.dehydrationMaxPercent + 1e-6);
+      if (b.mode === 'loss') expect(b.weight.totalLossKg).toBeLessThanOrEqual(b.weight.limitMaxKg + 0.05);
+      if (!p.weightCutWanted) expect(b.weight.cutKg).toBe(0);
+      if (b.mode === 'loss') expect(b.weight.dietLossKg + b.weight.cutKg).toBeCloseTo(b.weight.totalLossKg, 1);
+      const errors = checkPlannedLoss(
+        { weeklyLossKg: b.dietWeeksPlan.map((w) => w.lossKg), acuteKg: b.weight.cutKg, dehydrationPercent: b.weight.dehydrationPercent },
+        limitInputFor(p, b.daysToWeighIn),
+      );
+      if (errors.length) throw new Error(`${ctx}: ${errors.join(' | ')}`);
+    }
   });
 });

@@ -74,6 +74,10 @@ export default function SummaryScreen() {
         <Row label="Aktuelles Gewicht" value={`${fmt(profile.currentWeightKg)} kg`} />
         <Row label="Zielgewicht" value={`${fmt(profile.targetWeightKg)} kg`} />
         <Row label="Größe" value={`${fmt(profile.heightCm)} cm`} />
+        <Row
+          label="Körperfett"
+          value={profile.bodyFatPercent != null ? `${fmt(profile.bodyFatPercent)} %` : 'nicht angegeben (wird geschätzt)'}
+        />
         <Row label="Alter" value={`${profile.age} Jahre`} />
         <Row label="Geschlecht" value={profile.sex === 'male' ? 'Männlich' : 'Weiblich'} />
       </Section>

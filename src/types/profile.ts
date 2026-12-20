@@ -63,6 +63,8 @@ export interface FighterProfile {
   currentWeightKg: number;
   targetWeightKg: number;
   heightCm: number;
+  /** Gemessenes Körperfett in % (optional; fehlt es, wird es geschätzt). */
+  bodyFatPercent?: number | null;
   age: number;
   sex: Sex;
   weighInHoursBeforeFight: number;
@@ -98,6 +100,8 @@ export interface ProfileDraft {
   currentWeight: string;
   targetWeight: string;
   height: string;
+  /** Körperfett in % (optional). Fehlt in älteren Entwürfen. */
+  bodyFat?: string;
   age: string;
   sex: Sex | '';
   weighInHours: string;
@@ -130,6 +134,7 @@ export function emptyDraft(): ProfileDraft {
     currentWeight: '',
     targetWeight: '',
     height: '',
+    bodyFat: '',
     age: '',
     sex: '',
     weighInHours: '',

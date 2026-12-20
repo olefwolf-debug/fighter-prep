@@ -1,9 +1,21 @@
 // Herzstück "Code rechnet": prüft, ob das Ziel sicher erreichbar ist, und berechnet
 // Gewichtskurve, Kalorien- und Makroziele. Die KI bekommt das Ergebnis als feste Vorgabe.
+// Das Limit für den maximal sicheren Gewichtsverlust kommt aus weight-limit.ts.
 
 import { NUTRITION, SAFETY } from '@/config/safety-config';
-import { calcEnergy, type EnergyResult } from '@/lib/calc/energy';
+import { WEIGHT_LOSS as WL } from '@/config/weight-loss-config';
+import { calcBmr, calcEnergy, type EnergyResult } from '@/lib/calc/energy';
 import { calcMacros, type DayTargets } from '@/lib/calc/macros';
+import {
+  calcWeightLossLimit,
+  classifyLoss,
+  daysNeeded,
+  planChronic,
+  type LimitInput,
+  type TargetLevel,
+  type WeekRow,
+  type WeightLossLimit,
+} from '@/lib/calc/weight-limit';
 import { formatGermanDate } from '@/lib/profile-validation';
 import type { FighterProfile } from '@/types/profile';
 
@@ -24,24 +36,36 @@ export interface WeightPoint {
 
 export interface PlanBasis {
   status: PlanStatus;
+  /** Wo liegt das Ziel im Vergleich zum Limit? */
+  level: TargetLevel;
   messages: PlanMessage[];
   recommendations: string[];
   mode: 'loss' | 'maintain';
-  dates: { today: string; dietPhaseEnd: string; weighIn: string; fight: string };
+  dates: { today: string; dietPhaseEnd: string; fightWeekStart: string; weighIn: string; fight: string };
   daysToWeighIn: number;
   energy: EnergyResult;
+  /** Das vollständige Limit (empfohlen/maximal, chronisch/akut). */
+  limit: WeightLossLimit;
   weight: {
     currentKg: number;
     targetKg: number;
     totalLossKg: number;
+    /** Geplant über die Ernährung (chronisch). */
     dietLossKg: number;
-    waterCutKg: number;
-    maxWaterCutKg: number;
-    maxWaterCutPercent: number;
+    /** Geplant als akuter Cut in der Kampfwoche. */
+    cutKg: number;
+    /** Akuter Cut in % vom Gewicht zu Beginn der Kampfwoche. */
+    cutPercent: number;
+    /** Davon voraussichtlich über Wasser (Dehydrierung), in %. */
+    dehydrationPercent: number;
+    /** Abnahme in der ersten Diätwoche (kg). */
     weeklyRateKg: number;
-    maxWeeklyLossKg: number;
+    dietWeeks: number;
     /** true = Cut wäre nicht nötig, wurde aber bewusst gewählt. */
-    waterCutVoluntary: boolean;
+    cutVoluntary: boolean;
+    /** Limit passend zum Wunsch (mit/ohne akuten Cut). */
+    limitRecommendedKg: number;
+    limitMaxKg: number;
   };
   /** null, wenn der Plan abgelehnt wurde. */
   targets: {
@@ -50,16 +74,16 @@ export interface PlanBasis {
     dailyDeficitKcal: number;
     kcalFloor: number;
   } | null;
+  /** Wochenplan der Diät (für spätere Schritte und die KI-Prüfung). */
+  dietWeeksPlan: WeekRow[];
   curve: WeightPoint[];
+  /** Werte im Bereich "maximal" → Hinweis anzeigen. */
+  showMaxDisclaimer: boolean;
 }
 
 // ---------- kleine Helfer ----------
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
-const ceil1 = (n: number) => Math.ceil(n * 10 - 1e-9) / 10;
-// Grenzwerte werden immer ABgerundet, damit Rundung sie nie überschreitet.
-const floor1 = (n: number) => Math.floor(n * 10 + 1e-9) / 10;
-const floor2 = (n: number) => Math.floor(n * 100 + 1e-9) / 100;
 const fmt = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
 const fmt2 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 });
 
@@ -77,11 +101,24 @@ function localIso(date: Date): string {
   return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}`;
 }
 
-/** Erlaubter Wasser-Cut in % – abhängig von Alter, Wunsch und Zeit zwischen Wiegen und Kampf. */
-export function maxWaterCutPercent(profile: FighterProfile): number {
-  if (!profile.weightCutWanted || profile.age < SAFETY.minAgeForWaterCut) return 0;
-  const rule = SAFETY.maxWaterCutPercentByRecovery.find((r) => profile.weighInHoursBeforeFight >= r.minHours);
-  return rule ? rule.percent : 0;
+/** Eingaben für das Limit aus dem Profil. */
+export function limitInputFor(profile: FighterProfile, daysToWeighIn: number): LimitInput {
+  return {
+    sex: profile.sex,
+    age: profile.age,
+    heightCm: profile.heightCm,
+    weightKg: profile.currentWeightKg,
+    bodyFatPercent: profile.bodyFatPercent ?? null,
+    daysToWeighIn,
+    recoveryHours: profile.weighInHoursBeforeFight,
+    trainingSessions: profile.trainingSessions,
+  };
+}
+
+/** Akuter Cut: Anteil, der voraussichtlich über Wasser laufen muss (Rest: Darminhalt, Glykogen, Water Loading). */
+function dehydrationShare(cutPercent: number): number {
+  const c = WL.acuteComponents;
+  return Math.max(0, cutPercent - (c.gut.max + c.glycogen.max + c.waterLoading));
 }
 
 // ---------- Hauptfunktion ----------
@@ -92,7 +129,6 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
 
   const current = profile.currentWeightKg;
   const target = profile.targetWeightKg;
-  const minor = profile.age < 18;
 
   // Termine
   const todayIso = localIso(today);
@@ -101,80 +137,82 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
   const weighInDaysBeforeFight = Math.round(profile.weighInHoursBeforeFight / 24);
   const weighInMs = fightMs - weighInDaysBeforeFight * DAY_MS;
   const daysToWeighIn = Math.round((weighInMs - todayMs) / DAY_MS);
+  const fightWeekStartMs = weighInMs - WL.fightWeekDays * DAY_MS;
 
   const energy = calcEnergy(current, profile.heightCm, profile.age, profile.sex, profile.trainingSessions);
+  const input = limitInputFor(profile, Math.max(0, daysToWeighIn));
+  const limit = calcWeightLossLimit(input);
+  const ffm = limit.fatFreeMassKg;
+  // Untergrenze der Zufuhr: Grundumsatz (Mifflin oder Cunningham) und Energieverfügbarkeit ≥ 30 kcal/kg FFM.
   const kcalFloor = Math.round(
-    Math.max(SAFETY.minDailyKcal[profile.sex], energy.bmr * SAFETY.minKcalFactorOfBmr),
+    Math.max(energy.bmr, calcBmr(current, profile.heightCm, profile.age, profile.sex), 500 + 22 * ffm, WL.minEnergyAvailabilityKcalPerKgFfm * ffm),
   );
-
-  // Erlaubte Raten
-  const weeklyPercent = minor ? SAFETY.maxWeeklyLossPercentMinor : SAFETY.maxWeeklyLossPercentAdult;
-  const maxDeficit = Math.max(0, Math.min(SAFETY.maxDailyDeficitKcal, energy.restDayTdee - kcalFloor));
-  const maxWeeklyLossKg = floor2(
-    Math.min((weeklyPercent / 100) * target, (maxDeficit * 7) / NUTRITION.kcalPerKg),
-  );
-  const waterPercent = maxWaterCutPercent(profile);
-  const maxWaterCutKg = floor1((target * waterPercent) / 100);
 
   const totalLossKg = round1(Math.max(0, current - target));
   const mode: PlanBasis['mode'] = totalLossKg >= 0.3 ? 'loss' : 'maintain';
+  const cutAllowed = profile.weightCutWanted && !limit.minor;
+  const limitRecommendedKg = limit.chronic.recommendedKg + (cutAllowed ? limit.acute.recommendedKg : 0);
+  const limitMaxKg = limit.chronic.maxKg + (cutAllowed ? limit.acute.maxKg : 0);
 
   const base = {
     mode,
     daysToWeighIn,
     energy,
+    limit,
     dates: {
       today: todayIso,
       dietPhaseEnd: msToIso(weighInMs),
+      fightWeekStart: msToIso(fightWeekStartMs),
       weighIn: msToIso(weighInMs),
       fight: profile.fightDate,
     },
   };
-  const weightInfo = {
+  const weightInfo: PlanBasis['weight'] = {
     currentKg: current,
     targetKg: target,
     totalLossKg,
     dietLossKg: 0,
-    waterCutKg: 0,
-    maxWaterCutKg,
-    maxWaterCutPercent: waterPercent,
+    cutKg: 0,
+    cutPercent: 0,
+    dehydrationPercent: 0,
     weeklyRateKg: 0,
-    maxWeeklyLossKg,
-    waterCutVoluntary: false,
+    dietWeeks: 0,
+    cutVoluntary: false,
+    limitRecommendedKg,
+    limitMaxKg,
   };
 
-  const reject = (): PlanBasis => ({
+  const reject = (level: TargetLevel = 'over'): PlanBasis => ({
     ...base,
     status: 'rejected',
+    level,
     messages,
     recommendations,
     weight: weightInfo,
     targets: null,
+    dietWeeksPlan: [],
     curve: [],
+    showMaxDisclaimer: false,
   });
 
-  // 1) Zeitpunkt
+  // 1) Zeitpunkt und Eingaben
   if (daysToWeighIn < 1) {
     messages.push({ level: 'error', text: 'Das Wiegen ist heute oder schon vorbei – dafür kann kein Plan erstellt werden.' });
     return reject();
   }
-
-  // 2) Zielgewicht gesund?
-  const heightM = profile.heightCm / 100;
-  const targetBmi = target / (heightM * heightM);
-  if (targetBmi < SAFETY.minTargetBmi) {
-    const minWeight = ceil1(SAFETY.minTargetBmi * heightM * heightM);
-    messages.push({
-      level: 'error',
-      text: `Dein Zielgewicht ergibt einen BMI von ${fmt(round1(targetBmi))} – das ist unter dem Mindestwert von ${fmt(SAFETY.minTargetBmi)}.`,
-    });
-    recommendations.push(
-      `Wähle eine Gewichtsklasse mit einem Limit von mindestens ${fmt(minWeight)} kg.`,
-    );
+  if (limit.errors.length > 0) {
+    for (const e of limit.errors) messages.push({ level: 'error', text: e });
     return reject();
   }
 
-  // 3) Gewicht halten (bereits am oder unter dem Ziel)
+  if (limit.child) {
+    messages.push({
+      level: 'info',
+      text: 'Unter 14 Jahren gibt es grundsätzlich keinen Gewichtsverlust für den Wettkampf. Bitte Eltern und Trainer: Gewichtsklasse nach dem jetzigen Gewicht wählen.',
+    });
+  }
+
+  // 2) Gewicht halten (bereits am oder unter dem Ziel)
   if (mode === 'maintain') {
     const under = round1(target - current);
     messages.push({
@@ -196,123 +234,132 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
         text: `Dein berechneter Verbrauch an Ruhetagen (${energy.restDayTdee} kcal) liegt unter der Mindestzufuhr von ${kcalFloor} kcal. Wir planen deshalb mit der Mindestzufuhr – besprich das am besten mit einer Fachperson.`,
       });
     }
-    // Auch beim Halten nie unter der Mindestzufuhr.
     const trainingDay = calcMacros(Math.max(kcalFloor, energy.trainingDayTdee), current, false);
     const restDay = calcMacros(Math.max(kcalFloor, energy.restDayTdee), current, false);
     return {
       ...base,
-      status: 'ok',
+      status: messages.some((m) => m.level === 'warning') ? 'warning' : 'ok',
+      level: 'none',
       messages,
       recommendations,
       weight: weightInfo,
       targets: { trainingDay, restDay, dailyDeficitKcal: 0, kcalFloor },
+      dietWeeksPlan: [],
       curve: [
         { date: todayIso, weightKg: current, label: 'Heute' },
         { date: msToIso(weighInMs), weightKg: current, label: 'Wiegen' },
       ],
+      showMaxDisclaimer: false,
     };
   }
 
-  // 4) Abnehmen: erst nur über Ernährung, sonst mit Wasser-Cut
-  const maxDietLossFor = (days: number) => (maxWeeklyLossKg * Math.max(0, days)) / 7;
-  const waterDays = Math.min(SAFETY.waterCutPhaseDays, daysToWeighIn);
-
-  let dietDays = daysToWeighIn;
-  let waterCutKg = 0;
-  let feasible = false;
-  let voluntaryCut = false;
-  const dietOnlyWeeklyRate = Math.round((totalLossKg / daysToWeighIn) * 7 * 100) / 100;
-
-  if (totalLossKg <= maxDietLossFor(daysToWeighIn) + 1e-9) {
-    feasible = true;
-    // Freiwilliger Weightcut: Ziel wäre ohne Cut erreichbar, der Nutzer möchte trotzdem einen
-    // (z. B. um nach dem Wiegen durch Auffüllen schwerer in den Kampf zu gehen).
-    if (profile.weightCutWanted && maxWaterCutKg > 0) {
-      const cut = floor1(Math.min(maxWaterCutKg, totalLossKg));
-      const restDiet = totalLossKg - cut;
-      if (cut > 0 && restDiet <= maxDietLossFor(daysToWeighIn - waterDays) + 1e-9) {
-        waterCutKg = cut;
-        dietDays = daysToWeighIn - waterDays;
-        voluntaryCut = true;
-      }
-    }
-  } else if (maxWaterCutKg > 0) {
-    const needWater = ceil1(totalLossKg - maxDietLossFor(daysToWeighIn - waterDays));
-    if (needWater <= maxWaterCutKg + 1e-9) {
-      feasible = true;
-      waterCutKg = needWater;
-      dietDays = daysToWeighIn - waterDays;
-    }
-  }
-
-  if (!feasible) {
-    const bestNoWater = maxDietLossFor(daysToWeighIn);
-    const bestWithWater = maxWaterCutKg > 0 ? maxDietLossFor(daysToWeighIn - waterDays) + maxWaterCutKg : 0;
-    const bestLoss = Math.max(bestNoWater, bestWithWater);
-    const reachable = ceil1(current - bestLoss);
-
+  // 3) Abnehmen erst ab 18 (Entscheidung Ole, 20.12.2026). Trainingsplan geht trotzdem.
+  if (limit.minor) {
     messages.push({
       level: 'error',
-      text: `${fmt(totalLossKg)} kg bis zum Wiegen am ${formatGermanDate(msToIso(weighInMs))} sind innerhalb der Sicherheitsgrenzen nicht erreichbar.`,
+      text: 'Abnehm- und Weightcut-Pläne gibt es in der App erst ab 18 Jahren. Einen Trainingsplan kannst du trotzdem erstellen.',
     });
-    if (maxWeeklyLossKg <= 0) {
-      messages.push({
-        level: 'error',
-        text: 'Dein Energiebedarf ist so niedrig, dass ein Kaloriendefizit unter die Mindestzufuhr fallen würde.',
-      });
-    }
-    recommendations.push(
-      `Wechsle die Gewichtsklasse: Sicher erreichbar sind bis zum Wiegen etwa ${fmt(reachable)} kg.`,
-    );
-    if (maxWeeklyLossKg > 0) {
-      const dietPart = Math.max(0, totalLossKg - maxWaterCutKg);
-      const neededDays =
-        Math.ceil((dietPart / maxWeeklyLossKg) * 7) + (maxWaterCutKg > 0 ? SAFETY.waterCutPhaseDays : 0);
-      const weeks = Math.ceil(neededDays / 7);
-      const earliestFight = msToIso(todayMs + (weeks * 7 + weighInDaysBeforeFight) * DAY_MS);
-      recommendations.push(
-        `Plane mehr Vorlauf ein: Für ${fmt(totalLossKg)} kg brauchst du etwa ${weeks} Wochen – also einen Kampf frühestens um den ${formatGermanDate(earliestFight)}.`,
-      );
-    }
-    const adultWaterPercent =
-      profile.age >= SAFETY.minAgeForWaterCut
-        ? (SAFETY.maxWaterCutPercentByRecovery.find((r) => profile.weighInHoursBeforeFight >= r.minHours)?.percent ?? 0)
-        : 0;
-    if (profile.weightCutWanted && minor) {
+    if (profile.weightCutWanted) {
       messages.push({ level: 'info', text: 'Unter 18 planen wir grundsätzlich keinen Wasser-Cut.' });
     }
-    if (!profile.weightCutWanted && adultWaterPercent > 0) {
-      const possibleWater = floor1((target * adultWaterPercent) / 100);
-      if (totalLossKg <= maxDietLossFor(daysToWeighIn - waterDays) + possibleWater + 1e-9) {
-        recommendations.push(
-          `Mit einem kontrollierten Wasser-Cut (max. ${fmt(possibleWater)} kg) wäre dein Ziel erreichbar. Wähle dafür bei „Weightcut“ „Ja“.`,
-        );
-      }
-    }
+    recommendations.push(`Wähle eine Gewichtsklasse, in der du mit deinem jetzigen Gewicht (${fmt(current)} kg) antreten kannst.`);
     return reject();
   }
 
-  // 5) Machbar: Raten, Kalorien, Makros
-  const dietLossKg = round1(totalLossKg - waterCutKg);
-  const dailyDeficitKcal = dietDays > 0 ? Math.round((dietLossKg * NUTRITION.kcalPerKg) / dietDays) : 0;
-  const weeklyRateKg = dietDays > 0 ? Math.round((dietLossKg / dietDays) * 7 * 100) / 100 : 0;
-  const dietPhaseEndMs = weighInMs - (waterCutKg > 0 ? waterDays : 0) * DAY_MS;
+  // 4) Zielgewicht gesund? (BMI-Grenze bleibt zusätzlich – Entscheidung Ole, 20.12.2026)
+  const heightM = profile.heightCm / 100;
+  const targetBmi = target / (heightM * heightM);
+  if (targetBmi < SAFETY.minTargetBmi) {
+    const minWeight = Math.ceil(SAFETY.minTargetBmi * heightM * heightM * 10 - 1e-9) / 10;
+    messages.push({
+      level: 'error',
+      text: `Dein Zielgewicht ergibt einen BMI von ${fmt(round1(targetBmi))} – das ist unter dem Mindestwert von ${fmt(SAFETY.minTargetBmi)}.`,
+    });
+    recommendations.push(`Wähle eine Gewichtsklasse mit einem Limit von mindestens ${fmt(minWeight)} kg.`);
+    return reject();
+  }
+
+  for (const w of limit.warnings) messages.push({ level: 'info', text: w });
+
+  // 5) Vergleich mit dem Limit
+  const level = classifyLoss(limit, totalLossKg, cutAllowed);
+  if (level === 'over') {
+    messages.push({
+      level: 'error',
+      text: `${fmt(totalLossKg)} kg bis zum Wiegen am ${formatGermanDate(msToIso(weighInMs))} sind nicht sicher erreichbar. Möglich sind höchstens ${fmt(round1(limitMaxKg))} kg (${fmt(round1((limitMaxKg / current) * 100))} % deines Gewichts).`,
+    });
+    const days = daysNeeded(input, totalLossKg, cutAllowed);
+    if (days !== null) {
+      const weeks = Math.ceil(days / 7);
+      const earliestFight = msToIso(todayMs + (days + weighInDaysBeforeFight) * DAY_MS);
+      recommendations.push(
+        `Plane mehr Vorlauf ein: Für ${fmt(totalLossKg)} kg bräuchtest du etwa ${weeks} Wochen bis zum Wiegen – also einen Kampf frühestens um den ${formatGermanDate(earliestFight)}.`,
+      );
+    }
+    recommendations.push(
+      `Wechsle die Gewichtsklasse: Sicher erreichbar sind bis zum Wiegen etwa ${fmt(Math.ceil((current - limitMaxKg) * 10) / 10)} kg.`,
+    );
+    if (!profile.weightCutWanted && classifyLoss(limit, totalLossKg, true) !== 'over') {
+      recommendations.push(
+        `Mit einem akuten Cut in der Kampfwoche (max. ${fmt(round1(limit.acute.maxKg))} kg) wäre dein Ziel erreichbar. Wähle dafür bei „Weightcut“ „Ja“ – nur mit Betreuung.`,
+      );
+    }
+    return reject('over');
+  }
+
+  // 6) Aufteilung Ernährung / akuter Cut – so wenig Cut wie nötig, erst "empfohlen", dann "maximal".
+  let cutKg = 0;
+  let cutVoluntary = false;
+  if (cutAllowed) {
+    if (level === 'recommended') {
+      const needed = Math.max(0, totalLossKg - limit.chronic.recommendedKg);
+      if (needed > 0) {
+        cutKg = Math.min(needed, limit.acute.recommendedKg);
+      } else {
+        // Freiwilliger Cut: Ziel wäre allein über die Ernährung erreichbar. Dann nur die UNTERE Grenze
+        // des empfohlenen Bereichs (so wenig Cut wie nötig) – den Rest macht die Ernährung.
+        const p = limit.acute.recommendedMinPercent / 100;
+        cutKg = Math.min(totalLossKg, (p * (current - totalLossKg)) / (1 - p));
+        cutVoluntary = cutKg > 0;
+      }
+    } else {
+      cutKg = Math.min(limit.acute.maxKg, Math.max(limit.acute.recommendedKg, totalLossKg - limit.chronic.maxKg));
+    }
+  }
+  cutKg = Math.min(cutKg, totalLossKg);
+  let dietLossKg = totalLossKg - cutKg;
+  if (dietLossKg > limit.chronic.maxKg) {
+    // Sicherheitsnetz (sollte nicht vorkommen): Diät nie über ihr Limit.
+    dietLossKg = limit.chronic.maxKg;
+    cutKg = totalLossKg - dietLossKg;
+  }
+
+  const dietWeeksPlan = planChronic(input, dietLossKg);
+  const dietWeeks = dietWeeksPlan.filter((w) => w.lossKg > 1e-6).length;
+  const firstWeek = dietWeeksPlan[0];
+  const dailyDeficitKcal = firstWeek ? Math.round(firstWeek.deficitKcal) : 0;
+  const weeklyRateKg = firstWeek ? Math.round(firstWeek.lossKg * 100) / 100 : 0;
+  const fightWeekStartKg = current - dietLossKg;
+  const cutPercent = fightWeekStartKg > 0 ? (cutKg / fightWeekStartKg) * 100 : 0;
+  const dehydrationPercent = dehydrationShare(cutPercent);
 
   const trainingDay = calcMacros(Math.max(kcalFloor, energy.trainingDayTdee - dailyDeficitKcal), current, dailyDeficitKcal > 0);
   const restDay = calcMacros(Math.max(kcalFloor, energy.restDayTdee - dailyDeficitKcal), current, dailyDeficitKcal > 0);
 
-  // Hinweise
-  if (maxWeeklyLossKg > 0 && weeklyRateKg >= SAFETY.warnRateShare * maxWeeklyLossKg) {
+  // 7) Hinweise
+  const dietAboveRecommended = dietLossKg > limit.chronic.recommendedKg + 1e-9;
+  const cutAboveRecommended = cutPercent > limit.acute.recommendedPercent + 1e-9;
+  if (level === 'maximal') {
     messages.push({
       level: 'warning',
-      text: `Dein Ziel liegt nahe an der Sicherheitsgrenze (${fmt2(weeklyRateKg)} von max. ${fmt2(maxWeeklyLossKg)} kg pro Woche). Mehr Vorlauf oder eine höhere Gewichtsklasse wären schonender.`,
+      text: `Dein Ziel liegt über dem empfohlenen Bereich (bis ${fmt(round1(limitRecommendedKg))} kg), aber noch innerhalb der Grenze nach Studienlage (bis ${fmt(round1(limitMaxKg))} kg). Das geht nur mit qualifizierter Betreuung.`,
     });
-  }
-  if ((totalLossKg / current) * 100 >= SAFETY.warnTotalLossPercent) {
-    messages.push({
-      level: 'warning',
-      text: `Insgesamt ${fmt(totalLossKg)} kg (${fmt(round1((totalLossKg / current) * 100))} % deines Gewichts) sind viel. Prüfe, ob eine höhere Gewichtsklasse sinnvoller ist.`,
-    });
+    if (dietAboveRecommended) {
+      messages.push({
+        level: 'warning',
+        text: `Die Diät ist schneller als empfohlen (${fmt2(weeklyRateKg)} kg in der ersten Woche, empfohlen sind etwa ${fmt2(round1((WL.recommendedWeeklyPercent / 100) * current * 100) / 100)} kg). Mehr Vorlauf oder eine höhere Gewichtsklasse wären schonender.`,
+      });
+    }
   }
   if (trainingDay.carbsG / current < NUTRITION.carbsWarnPerKgTrainingDay && energy.trainingDaysPerWeek > 0) {
     messages.push({
@@ -320,54 +367,82 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
       text: 'An Trainingstagen bleiben wenig Kohlenhydrate übrig – deine Leistung im Training kann leiden.',
     });
   }
-  if (voluntaryCut) {
+  if (cutKg > 0) {
+    const c = WL.acuteComponents;
+    const cutText = `${fmt(round1(cutKg))} kg (${fmt(round1(cutPercent))} %) über einen akuten Cut in der Kampfwoche: Darminhalt ca. ${fmt(c.gut.min)}–${fmt(c.gut.max)} %, Glykogen ca. ${fmt(c.glycogen.min)}–${fmt(c.glycogen.max)} %${dehydrationPercent > 0 ? `, Wasser ca. ${fmt(round1(dehydrationPercent))} %` : ''}.`;
+    if (cutVoluntary) {
+      messages.push({
+        level: 'info',
+        text: 'Gut zu wissen: Dein Zielgewicht wäre auch ohne Weightcut über die Ernährung erreichbar. Du kannst trotzdem einen Weightcut machen – z. B. um nach dem Wiegen durch Auffüllen mit mehr Gewicht in den Kampf zu gehen.',
+      });
+      messages.push({
+        level: 'info',
+        text: `Geplant: ${cutText}${dietLossKg > 0 ? ` ${fmt(round1(dietLossKg))} kg über die Ernährung – die Diät fällt dadurch sanfter aus.` : ' Über die Ernährung musst du nichts abnehmen.'} Möchtest du lieber ohne Cut ins Wiegen gehen, wähle bei „Weightcut“ „Nein“.`,
+      });
+    } else {
+      messages.push({ level: 'info', text: `${fmt(round1(dietLossKg))} kg nimmst du über die Ernährung ab, ${cutText}` });
+    }
+    if (dehydrationPercent > WL.dehydrationWarnPercent) {
+      messages.push({
+        level: 'warning',
+        text: `Über ${WL.dehydrationWarnPercent} % Wasserverlust kann die Leistung deutlich leiden (ACSM). Nur mit Betreuung.`,
+      });
+    }
+    if (cutAboveRecommended) {
+      messages.push({
+        level: 'warning',
+        text: `Der akute Cut liegt über dem empfohlenen Bereich (bis ${fmt(limit.acute.recommendedPercent)} %, Grenze ${fmt(limit.acute.maxPercent)} %).`,
+      });
+    }
     messages.push({
       level: 'info',
-      text: `Gut zu wissen: Dein Zielgewicht wäre auch ohne Weightcut erreichbar (ca. ${fmt2(dietOnlyWeeklyRate)} kg pro Woche über die Ernährung). Du kannst trotzdem einen Weightcut machen – z. B. um nach dem Wiegen durch Auffüllen mit mehr Gewicht in den Kampf zu gehen.`,
-    });
-    messages.push({
-      level: 'info',
-      text: `Geplant: ${fmt(waterCutKg)} kg über einen kontrollierten Wasser-Cut in den letzten ${waterDays} Tagen vor dem Wiegen${dietLossKg > 0 ? `, ${fmt(dietLossKg)} kg über die Ernährung – die Diät fällt dadurch sanfter aus` : ' – über die Ernährung musst du nichts abnehmen'}. Möchtest du lieber ohne Cut ins Wiegen gehen, wähle bei „Weightcut“ „Nein“.`,
-    });
-  } else if (waterCutKg > 0) {
-    messages.push({
-      level: 'info',
-      text: `${fmt(dietLossKg)} kg nimmst du über die Ernährung ab, ${fmt(waterCutKg)} kg über einen kontrollierten Wasser-Cut in den letzten ${waterDays} Tagen vor dem Wiegen.`,
+      text: `Nach dem Wiegen: Wer mehr als ${WL.regainWarnPercent} % wieder zunimmt, sollte eine Klasse höher antreten; ab ${WL.regainCancelPercent} % kann der Kampf abgesagt werden (Regel der CSAC, Kalifornien).`,
     });
   } else {
-    messages.push({ level: 'info', text: `Du erreichst dein Ziel allein über die Ernährung (ca. ${fmt2(weeklyRateKg)} kg pro Woche).` });
-    if (profile.weightCutWanted) {
-      if (minor) {
-        messages.push({ level: 'info', text: 'Unter 18 planen wir grundsätzlich keinen Wasser-Cut.' });
-      } else if (waterPercent === 0) {
-        messages.push({
-          level: 'info',
-          text: 'Bei so wenig Zeit zwischen Wiegen und Kampf planen wir keinen Wasser-Cut – der Körper könnte sich nicht rechtzeitig erholen.',
-        });
-      }
+    messages.push({ level: 'info', text: `Du erreichst dein Ziel allein über die Ernährung (ca. ${fmt2(weeklyRateKg)} kg in der ersten Woche).` });
+    if (profile.weightCutWanted && limit.acute.maxPercent === 0) {
+      messages.push({
+        level: 'info',
+        text: 'Bei so wenig Zeit bis zum Wiegen planen wir keinen akuten Cut.',
+      });
     }
   }
 
-  // Gewichtskurve: Startpunkt, wöchentliche Punkte, Beginn Wasser-Cut, Wiegen
-  const dietTargetKg = round1(target + waterCutKg);
+  // 8) Gewichtskurve: heute, wöchentlich, Beginn Kampfwoche, Wiegen
   const curve: WeightPoint[] = [{ date: todayIso, weightKg: current, label: 'Heute' }];
-  for (let day = 7; day < dietDays; day += 7) {
-    curve.push({ date: msToIso(todayMs + day * DAY_MS), weightKg: round1(current - (dietLossKg * day) / dietDays) });
-  }
-  if (waterCutKg > 0) {
-    curve.push({ date: msToIso(dietPhaseEndMs), weightKg: dietTargetKg, label: 'Beginn Wasser-Cut' });
+  let w = current;
+  dietWeeksPlan.forEach((row, i) => {
+    w -= row.lossKg;
+    if (i < dietWeeksPlan.length - 1) curve.push({ date: msToIso(todayMs + (i + 1) * 7 * DAY_MS), weightKg: round1(w) });
+  });
+  if (cutKg > 0 && fightWeekStartMs > todayMs) {
+    curve.push({ date: msToIso(fightWeekStartMs), weightKg: round1(fightWeekStartKg), label: 'Beginn Kampfwoche' });
   }
   curve.push({ date: msToIso(weighInMs), weightKg: target, label: 'Wiegen' });
 
-  const hasWarning = messages.some((m) => m.level === 'warning');
+  const showMaxDisclaimer = level === 'maximal' || cutKg > 0;
+
   return {
     ...base,
-    dates: { ...base.dates, dietPhaseEnd: msToIso(dietPhaseEndMs) },
-    status: hasWarning ? 'warning' : 'ok',
+    dates: { ...base.dates, dietPhaseEnd: msToIso(todayMs + dietWeeks * 7 * DAY_MS) },
+    status: messages.some((m) => m.level === 'warning') ? 'warning' : 'ok',
+    level,
     messages,
     recommendations,
-    weight: { ...weightInfo, dietLossKg, waterCutKg, weeklyRateKg, waterCutVoluntary: voluntaryCut },
+    weight: {
+      ...weightInfo,
+      // Angezeigte Werte: Cut gerundet, Diät = Rest – so ergeben beide zusammen genau die Gesamtabnahme.
+      dietLossKg: round1(totalLossKg - round1(cutKg)),
+      cutKg: round1(cutKg),
+      cutPercent,
+      dehydrationPercent,
+      weeklyRateKg,
+      dietWeeks,
+      cutVoluntary,
+    },
     targets: { trainingDay, restDay, dailyDeficitKcal, kcalFloor },
+    dietWeeksPlan,
     curve,
+    showMaxDisclaimer,
   };
 }

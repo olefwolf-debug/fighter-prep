@@ -1,0 +1,465 @@
+// Maximal sicherer Gewichtsverlust (Diät + akuter Cut) nach Studienlage – reiner Code, keine KI.
+// Grenzen und Quellen: src/config/weight-loss-config.ts. Die KI bekommt das Ergebnis als harte Vorgabe,
+// ihre Antwort wird mit checkPlannedLoss() gegen das Limit geprüft.
+
+import { WEIGHT_LOSS as WL } from '@/config/weight-loss-config';
+import { calcBmr, calcEnergy } from '@/lib/calc/energy';
+import { findForbiddenTerms } from '@/lib/safety';
+import type { Sex, TrainingSession } from '@/types/profile';
+
+export interface LimitInput {
+  sex: Sex;
+  age: number;
+  heightCm: number;
+  /** Aktuelles Gewicht (gut hydriert, morgens). */
+  weightKg: number;
+  /** Gemessenes Körperfett in %, oder null (dann Schätzung nach Deurenberg). */
+  bodyFatPercent: number | null;
+  /** Ganze Tage bis zum Wiegen. */
+  daysToWeighIn: number;
+  /** Stunden zwischen Wiegen und Kampf. */
+  recoveryHours: number;
+  trainingSessions: TrainingSession[];
+}
+
+export interface LimitOptions {
+  /** Energie-Untergrenzen (Grundumsatz, Energieverfügbarkeit) anwenden. Standard: ja. */
+  energyLimits?: boolean;
+}
+
+export type WeekLimitReason = 'rate' | 'fat' | 'minWeight' | 'energy' | 'recommended' | 'plan';
+
+export interface WeekRow {
+  week: number;
+  startKg: number;
+  lossKg: number;
+  endKg: number;
+  fatKg: number;
+  /** Tagesdefizit in kcal. */
+  deficitKcal: number;
+  /** Zufuhr an Ruhetagen (kcal). */
+  intakeRestDayKcal: number;
+  /** Untergrenze der Zufuhr an Ruhetagen (Grundumsatz bzw. Energieverfügbarkeit). */
+  intakeFloorKcal: number;
+  /** Energieverfügbarkeit in kcal pro kg Magermasse. */
+  energyAvailability: number;
+  /** Was die Rate in dieser Woche begrenzt hat. */
+  limitedBy: WeekLimitReason;
+}
+
+export interface ChronicLimit {
+  weeks: number;
+  maxWeeklyPercent: number;
+  recommendedKg: number;
+  maxKg: number;
+  recommendedWeeks: WeekRow[];
+  maxWeeks: WeekRow[];
+}
+
+export interface AcuteLimit {
+  recommendedMinPercent: number;
+  recommendedPercent: number;
+  maxPercent: number;
+  dehydrationMaxPercent: number;
+  /** true = weniger als 7 Tage bis zum Wiegen, Grenze nach verbleibender Zeit greift. */
+  limitedByTimeLeft: boolean;
+  recommendedKg: number;
+  maxKg: number;
+}
+
+export interface WeightLossLimit {
+  /** Leer = Eingaben gültig. Sonst sind alle Werte 0 und es darf kein Plan entstehen. */
+  errors: string[];
+  warnings: string[];
+  /** Unter 18: keine Abnehm- und Weightcut-Pläne. */
+  minor: boolean;
+  /** Unter 14: zusätzlicher Hinweis an Eltern und Trainer. */
+  child: boolean;
+  bodyFat: { fraction: number; measured: boolean };
+  fatMassKg: number;
+  fatFreeMassKg: number;
+  /** Harte Untergrenze für das Gewicht nach der chronischen Phase. */
+  minWeightKg: number;
+  chronic: ChronicLimit;
+  acute: AcuteLimit;
+  total: { recommendedKg: number; maxKg: number; recommendedPercent: number; maxPercent: number };
+}
+
+// ---------- Helfer ----------
+
+/** Körperfett-Schätzung nach Deurenberg (1991), als Anteil (0–1). */
+export function estimateBodyFatDeurenberg(weightKg: number, heightCm: number, age: number, sex: Sex): number {
+  const bmi = weightKg / (heightCm / 100) ** 2;
+  const percent = 1.2 * bmi + 0.23 * age - 10.8 * (sex === 'male' ? 1 : 0) - 5.4;
+  return Math.min(0.7, Math.max(0.03, percent / 100));
+}
+
+/** Prüft die Eingaben; gibt deutsche Fehlermeldungen zurück (leer = gültig). */
+export function checkLimitInput(input: LimitInput): string[] {
+  const errors: string[] = [];
+  const num = (v: unknown, label: string, min: number, max: number) => {
+    if (typeof v !== 'number' || !Number.isFinite(v)) errors.push(`${label}: bitte eine Zahl eingeben.`);
+    else if (v < min || v > max) errors.push(`${label}: bitte einen Wert zwischen ${min} und ${max} eingeben.`);
+  };
+  if (input.sex !== 'male' && input.sex !== 'female') errors.push('Geschlecht: bitte auswählen.');
+  num(input.age, 'Alter', 12, 80);
+  num(input.heightCm, 'Größe', 120, 230);
+  num(input.weightKg, 'Gewicht', 35, 200);
+  num(input.daysToWeighIn, 'Tage bis zum Wiegen', 0, 3650);
+  num(input.recoveryHours, 'Stunden zwischen Wiegen und Kampf', 0, 1000);
+  if (input.bodyFatPercent !== null) {
+    num(input.bodyFatPercent, 'Körperfett', WL.bodyFatInputRange.min, WL.bodyFatInputRange.max);
+  }
+  if (!Array.isArray(input.trainingSessions)) errors.push('Trainingseinheiten fehlen.');
+  return errors;
+}
+
+function rowFor<T extends { minHours: number }>(table: readonly T[], hours: number): T {
+  return table.find((r) => hours >= r.minHours) ?? table[table.length - 1];
+}
+
+/** Akute Grenze nach verbleibender Zeit bis zum Wiegen (in %), linear interpoliert. */
+export function acuteTimeLeftPercent(hoursLeft: number): number {
+  const t = WL.acuteByTimeLeft;
+  if (hoursLeft <= t[0].hours) return t[0].percent;
+  for (let i = 1; i < t.length; i++) {
+    if (hoursLeft <= t[i].hours) {
+      const a = t[i - 1];
+      const b = t[i];
+      return a.percent + ((hoursLeft - a.hours) / (b.hours - a.hours)) * (b.percent - a.percent);
+    }
+  }
+  return t[t.length - 1].percent;
+}
+
+/** Akute Grenzen in % (ohne Alters-Regel). */
+export function acutePercents(recoveryHours: number, daysToWeighIn: number) {
+  const byR = rowFor(WL.acuteByRecovery, recoveryHours);
+  const dehydration = rowFor(WL.dehydrationByRecovery, recoveryHours).max;
+  if (daysToWeighIn >= WL.fightWeekDays) {
+    return { recommendedMin: byR.recommendedMin, recommended: byR.recommended, max: byR.max, dehydration, limitedByTimeLeft: false };
+  }
+  const cap = acuteTimeLeftPercent(Math.max(0, daysToWeighIn) * 24);
+  return {
+    recommendedMin: Math.min(byR.recommendedMin, cap),
+    recommended: Math.min(byR.recommended, cap),
+    max: Math.min(byR.max, cap),
+    dehydration: Math.min(dehydration, cap),
+    limitedByTimeLeft: true,
+  };
+}
+
+/** Anzahl Wochen der chronischen Phase (vor der Kampfwoche). */
+export function chronicWeeks(daysToWeighIn: number): number {
+  return daysToWeighIn >= WL.fightWeekDays ? Math.floor((daysToWeighIn - WL.fightWeekDays) / 7) : 0;
+}
+
+// ---------- chronische Phase: Woche für Woche ----------
+
+interface SimContext {
+  input: LimitInput;
+  fatFreeMassKg: number;
+  minWeightKg: number;
+  maxWeeklyPercent: number;
+  energyLimits: boolean;
+}
+
+/** Energiegrenzen einer Woche: höchstes Tagesdefizit und Untergrenze der Zufuhr. */
+function energyCaps(ctx: SimContext, bm: number) {
+  const { input, fatFreeMassKg: ffm } = ctx;
+  const energy = calcEnergy(bm, input.heightCm, input.age, input.sex, input.trainingSessions);
+  // Grundumsatz: Mifflin-St Jeor oder Cunningham (500 + 22·FFM) – der höhere Wert gilt.
+  const bmr = Math.max(calcBmr(bm, input.heightCm, input.age, input.sex), 500 + 22 * ffm);
+  // Zufuhr am Ruhetag muss >= Grundumsatz und >= 30 kcal/kg FFM (Energieverfügbarkeit) sein.
+  // An Trainingstagen gilt dasselbe, weil der Trainingsverbrauch zusätzlich gegessen wird.
+  const intakeFloor = Math.max(bmr, WL.minEnergyAvailabilityKcalPerKgFfm * ffm);
+  return { restDayTdee: energy.restDayTdee, intakeFloor, maxDeficit: Math.max(0, energy.restDayTdee - intakeFloor) };
+}
+
+/** Größtmögliche Abnahme in einer Woche bei Gewicht bm und Fettmasse fm. */
+function weekMax(ctx: SimContext, bm: number, fm: number): { kg: number; reason: WeekLimitReason } {
+  const candidates: { kg: number; reason: WeekLimitReason }[] = [
+    { kg: (ctx.maxWeeklyPercent / 100) * bm, reason: 'rate' },
+    { kg: (WL.alpertKcalPerKgFatPerDay * Math.max(0, fm) * 7) / WL.kcalPerKg, reason: 'fat' },
+    { kg: bm - ctx.minWeightKg, reason: 'minWeight' },
+  ];
+  if (ctx.energyLimits) {
+    candidates.push({ kg: (energyCaps(ctx, bm).maxDeficit * 7) / WL.kcalPerKg, reason: 'energy' });
+  }
+  const best = candidates.reduce((a, b) => (b.kg < a.kg ? b : a));
+  return { kg: Math.max(0, best.kg), reason: best.reason };
+}
+
+function makeRow(ctx: SimContext, week: number, bm: number, fm: number, lossKg: number, reason: WeekLimitReason): WeekRow {
+  const caps = energyCaps(ctx, bm);
+  const deficit = (lossKg * WL.kcalPerKg) / 7;
+  const intake = caps.restDayTdee - deficit;
+  return {
+    week,
+    startKg: bm,
+    lossKg,
+    endKg: bm - lossKg,
+    fatKg: fm,
+    deficitKcal: deficit,
+    intakeRestDayKcal: intake,
+    intakeFloorKcal: caps.intakeFloor,
+    energyAvailability: intake / ctx.fatFreeMassKg,
+    limitedBy: reason,
+  };
+}
+
+/**
+ * Simuliert die chronische Phase. rate(bm, fm, max) bestimmt die Abnahme pro Woche
+ * (nie mehr als max). FFM bleibt konstant, verloren wird Fettmasse.
+ */
+function simulate(
+  ctx: SimContext,
+  weeks: number,
+  rate: (bm: number, fm: number, max: { kg: number; reason: WeekLimitReason }) => { kg: number; reason: WeekLimitReason },
+): WeekRow[] {
+  const rows: WeekRow[] = [];
+  let bm = ctx.input.weightKg;
+  let fm = bm - ctx.fatFreeMassKg;
+  for (let w = 1; w <= weeks; w++) {
+    const max = weekMax(ctx, bm, fm);
+    const r = rate(bm, fm, max);
+    const kg = Math.max(0, Math.min(r.kg, max.kg));
+    rows.push(makeRow(ctx, w, bm, fm, kg, kg < max.kg ? r.reason : max.reason));
+    bm -= kg;
+    fm -= kg;
+  }
+  return rows;
+}
+
+const sumLoss = (rows: WeekRow[]) => rows.reduce((s, r) => s + r.lossKg, 0);
+
+function emptyLimit(errors: string[], input: LimitInput): WeightLossLimit {
+  return {
+    errors,
+    warnings: [],
+    minor: typeof input.age === 'number' && input.age < WL.minAgeForWeightLoss,
+    child: typeof input.age === 'number' && input.age < WL.childAge,
+    bodyFat: { fraction: 0, measured: false },
+    fatMassKg: 0,
+    fatFreeMassKg: 0,
+    minWeightKg: 0,
+    chronic: { weeks: 0, maxWeeklyPercent: 0, recommendedKg: 0, maxKg: 0, recommendedWeeks: [], maxWeeks: [] },
+    acute: {
+      recommendedMinPercent: 0,
+      recommendedPercent: 0,
+      maxPercent: 0,
+      dehydrationMaxPercent: 0,
+      limitedByTimeLeft: false,
+      recommendedKg: 0,
+      maxKg: 0,
+    },
+    total: { recommendedKg: 0, maxKg: 0, recommendedPercent: 0, maxPercent: 0 },
+  };
+}
+
+// ---------- Hauptfunktion ----------
+
+export function calcWeightLossLimit(input: LimitInput, options: LimitOptions = {}): WeightLossLimit {
+  const errors = checkLimitInput(input);
+  if (errors.length > 0) return emptyLimit(errors, input);
+
+  const energyLimits = options.energyLimits ?? true;
+  const bm0 = input.weightKg;
+  const minor = input.age < WL.minAgeForWeightLoss;
+  const child = input.age < WL.childAge;
+  const warnings: string[] = [];
+
+  const measured = input.bodyFatPercent !== null;
+  const kf = measured ? input.bodyFatPercent! / 100 : estimateBodyFatDeurenberg(bm0, input.heightCm, input.age, input.sex);
+  const fm0 = bm0 * kf;
+  const ffm = bm0 - fm0;
+  const minBodyFat = WL.minBodyFat[input.sex];
+  const minWeightKg = ffm / (1 - minBodyFat);
+
+  if (!measured) {
+    warnings.push(
+      'Dein Körperfett wurde geschätzt. Bei muskulösen Athleten ist die Schätzung oft zu hoch – deshalb rechnen wir vorsichtiger (höchstens 1 % pro Woche). Ein gemessener Wert macht das Ergebnis genauer.',
+    );
+  }
+  if (kf <= minBodyFat) {
+    warnings.push(
+      `Dein Körperfett (${(kf * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 })} %) liegt schon an oder unter der Untergrenze von ${minBodyFat * 100} % – über die Ernährung ist kein weiterer Fettverlust sicher möglich.`,
+    );
+  }
+
+  const ctx: SimContext = {
+    input,
+    fatFreeMassKg: ffm,
+    minWeightKg,
+    maxWeeklyPercent: measured ? WL.maxWeeklyPercentMeasured : WL.maxWeeklyPercentEstimated,
+    energyLimits,
+  };
+
+  // Unter 18: keine Abnehm- und Weightcut-Pläne (Entscheidung Ole, 20.12.2026).
+  const weeks = minor ? 0 : chronicWeeks(input.daysToWeighIn);
+  const maxWeeks = simulate(ctx, weeks, (_bm, _fm, max) => max);
+  const recommendedWeeks = simulate(ctx, weeks, (bm) => ({ kg: (WL.recommendedWeeklyPercent / 100) * bm, reason: 'recommended' }));
+  const chronicMax = sumLoss(maxWeeks);
+  const chronicRec = sumLoss(recommendedWeeks);
+
+  const p = minor
+    ? { recommendedMin: 0, recommended: 0, max: 0, dehydration: 0, limitedByTimeLeft: false }
+    : acutePercents(input.recoveryHours, input.daysToWeighIn);
+  const acuteRecKg = ((bm0 - chronicRec) * p.recommended) / 100;
+  const acuteMaxKg = ((bm0 - chronicMax) * p.max) / 100;
+
+  const totalRec = chronicRec + acuteRecKg;
+  const totalMax = chronicMax + acuteMaxKg;
+
+  return {
+    errors: [],
+    warnings,
+    minor,
+    child,
+    bodyFat: { fraction: kf, measured },
+    fatMassKg: fm0,
+    fatFreeMassKg: ffm,
+    minWeightKg,
+    chronic: {
+      weeks,
+      maxWeeklyPercent: ctx.maxWeeklyPercent,
+      recommendedKg: chronicRec,
+      maxKg: chronicMax,
+      recommendedWeeks,
+      maxWeeks,
+    },
+    acute: {
+      recommendedMinPercent: p.recommendedMin,
+      recommendedPercent: p.recommended,
+      maxPercent: p.max,
+      dehydrationMaxPercent: p.dehydration,
+      limitedByTimeLeft: p.limitedByTimeLeft,
+      recommendedKg: acuteRecKg,
+      maxKg: acuteMaxKg,
+    },
+    total: {
+      recommendedKg: totalRec,
+      maxKg: totalMax,
+      recommendedPercent: (totalRec / bm0) * 100,
+      maxPercent: (totalMax / bm0) * 100,
+    },
+  };
+}
+
+// ---------- Plan innerhalb des Limits ----------
+
+/**
+ * Wochenplan für genau `lossKg` über die chronische Phase: jede Woche derselbe Anteil s
+ * der in dieser Woche erlaubten Höchstabnahme – so bleibt jede Woche unter ihrer Grenze.
+ */
+export function planChronic(input: LimitInput, lossKg: number, options: LimitOptions = {}): WeekRow[] {
+  const limit = calcWeightLossLimit(input, options);
+  if (limit.errors.length > 0 || limit.chronic.weeks === 0 || lossKg <= 0) return [];
+  const ctx: SimContext = {
+    input,
+    fatFreeMassKg: limit.fatFreeMassKg,
+    minWeightKg: limit.minWeightKg,
+    maxWeeklyPercent: limit.chronic.maxWeeklyPercent,
+    energyLimits: options.energyLimits ?? true,
+  };
+  const target = Math.min(lossKg, limit.chronic.maxKg);
+  const run = (s: number) => simulate(ctx, limit.chronic.weeks, (_bm, _fm, max) => ({ kg: s * max.kg, reason: 'plan' }));
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 50; i++) {
+    const mid = (lo + hi) / 2;
+    if (sumLoss(run(mid)) < target) lo = mid;
+    else hi = mid;
+  }
+  return run(hi);
+}
+
+/** Wo liegt das Ziel? none = nichts abzunehmen. */
+export type TargetLevel = 'none' | 'recommended' | 'maximal' | 'over';
+
+export function classifyLoss(limit: WeightLossLimit, lossKg: number, cutAllowed: boolean): TargetLevel {
+  if (lossKg <= 0) return 'none';
+  const rec = limit.chronic.recommendedKg + (cutAllowed ? limit.acute.recommendedKg : 0);
+  const max = limit.chronic.maxKg + (cutAllowed ? limit.acute.maxKg : 0);
+  if (lossKg <= rec + 1e-9) return 'recommended';
+  if (lossKg <= max + 1e-9) return 'maximal';
+  return 'over';
+}
+
+/** Wie viele Tage bis zum Wiegen wären mindestens nötig? null = auch in 2 Jahren nicht. */
+export function daysNeeded(input: LimitInput, lossKg: number, cutAllowed: boolean, options: LimitOptions = {}): number | null {
+  for (let d = Math.max(0, input.daysToWeighIn); d <= 731; d++) {
+    const l = calcWeightLossLimit({ ...input, daysToWeighIn: d }, options);
+    if (l.errors.length > 0) return null;
+    if (classifyLoss(l, lossKg, cutAllowed) !== 'over') return d;
+  }
+  return null;
+}
+
+// ---------- Prüfung einer geplanten Abnahme (z. B. KI-Antwort) ----------
+
+export interface PlannedLoss {
+  /** Abnahme pro Woche der chronischen Phase, in kg. */
+  weeklyLossKg: number[];
+  /** Akuter Anteil in der Kampfwoche, in kg. */
+  acuteKg: number;
+  /** Davon über Dehydrierung, in % vom Gewicht zu Beginn der Kampfwoche. */
+  dehydrationPercent?: number;
+  /** Gesamter Text der Antwort (wird auf verbotene Methoden geprüft). */
+  text?: string;
+}
+
+/** Gibt deutsche Fehlersätze zurück; leer = Plan hält das Limit ein. */
+export function checkPlannedLoss(planned: PlannedLoss, input: LimitInput, options: LimitOptions = {}): string[] {
+  const errors: string[] = [];
+  const tol = 0.05;
+  const limit = calcWeightLossLimit(input, options);
+  if (limit.errors.length > 0) return ['Ungültige Eingaben – es darf kein Plan erstellt werden.'];
+  const ctx: SimContext = {
+    input,
+    fatFreeMassKg: limit.fatFreeMassKg,
+    minWeightKg: limit.minWeightKg,
+    maxWeeklyPercent: limit.chronic.maxWeeklyPercent,
+    energyLimits: options.energyLimits ?? true,
+  };
+  const startKg = input.weightKg;
+
+  if (planned.weeklyLossKg.length > limit.chronic.weeks) {
+    errors.push(`Höchstens ${limit.chronic.weeks} Wochen Diät vor der Kampfwoche, geplant sind ${planned.weeklyLossKg.length}.`);
+  }
+  let bm = startKg;
+  let fm = startKg - limit.fatFreeMassKg;
+  planned.weeklyLossKg.forEach((kg, i) => {
+    if (!Number.isFinite(kg) || kg < 0) {
+      errors.push(`Woche ${i + 1}: ungültige Abnahme.`);
+      return;
+    }
+    const allowed = i < limit.chronic.weeks ? weekMax(ctx, bm, fm).kg : 0;
+    if (kg > allowed + tol) {
+      errors.push(`Woche ${i + 1}: ${kg.toFixed(2)} kg geplant, erlaubt sind höchstens ${allowed.toFixed(2)} kg.`);
+    }
+    bm -= kg;
+    fm -= kg;
+  });
+  // Nur wenn die Diät selbst unter das Mindestgewicht führen würde (liegt man schon darunter, ist Diät-Abnahme ohnehin 0).
+  const dietSum = planned.weeklyLossKg.reduce((x, y) => x + y, 0);
+  if (dietSum > tol && bm < limit.minWeightKg - tol) {
+    errors.push(`Das Gewicht vor der Kampfwoche läge unter dem Mindestgewicht von ${limit.minWeightKg.toFixed(1)} kg.`);
+  }
+  const acuteMax = (bm * limit.acute.maxPercent) / 100;
+  if (planned.acuteKg > acuteMax + tol) {
+    errors.push(`Akuter Cut: ${planned.acuteKg.toFixed(2)} kg geplant, erlaubt sind höchstens ${acuteMax.toFixed(2)} kg (${limit.acute.maxPercent} %).`);
+  }
+  if ((planned.dehydrationPercent ?? 0) > limit.acute.dehydrationMaxPercent + 1e-9) {
+    errors.push(`Dehydrierung: höchstens ${limit.acute.dehydrationMaxPercent} % erlaubt.`);
+  }
+  const total = planned.weeklyLossKg.reduce((a, b) => a + b, 0) + planned.acuteKg;
+  if (total > limit.total.maxKg + tol) {
+    errors.push(`Insgesamt ${total.toFixed(2)} kg geplant, erlaubt sind höchstens ${limit.total.maxKg.toFixed(2)} kg.`);
+  }
+  if (planned.text) {
+    const forbidden = findForbiddenTerms(planned.text);
+    if (forbidden.length > 0) errors.push(`Verbotene Methoden gefunden (${forbidden.join(', ')}).`);
+  }
+  return errors;
+}

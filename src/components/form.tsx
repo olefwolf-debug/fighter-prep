@@ -42,6 +42,8 @@ type TextFieldProps = {
   width?: number;
   /** Höchstzahl Zeichen – mehr lässt sich nicht eintippen. */
   maxLength?: number;
+  /** Kleiner Hilfetext unter dem Feld. */
+  hint?: string;
 };
 
 export function TextField({
@@ -56,6 +58,7 @@ export function TextField({
   multiline,
   width,
   maxLength,
+  hint,
 }: TextFieldProps) {
   return (
     <View style={[styles.field, width ? { width } : null]}>
@@ -74,6 +77,7 @@ export function TextField({
         />
         {suffix ? <Text style={styles.suffix}>{suffix}</Text> : null}
       </View>
+      {hint ? <Text style={styles.fieldHint}>{hint}</Text> : null}
       <ErrorText error={error} />
     </View>
   );
@@ -216,6 +220,7 @@ export function Button({
 }
 
 const styles = StyleSheet.create({
+  fieldHint: { fontSize: 12, color: colors.textFaint, lineHeight: 17 },
   section: {
     backgroundColor: colors.card,
     borderRadius: radius,

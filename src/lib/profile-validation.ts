@@ -2,6 +2,7 @@
 // Ob ein Ziel *sicher* erreichbar ist, prüft später das Berechnungsmodul (Schritt 3).
 
 import { INPUT_LIMITS as L } from '@/config/input-limits';
+import { WEIGHT_LOSS } from '@/config/weight-loss-config';
 import { MAX_YEARS_AHEAD, fightDateBounds } from '@/lib/calendar';
 import type { FighterProfile, ProfileDraft, TrainingSession } from '@/types/profile';
 
@@ -98,6 +99,11 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
   const currentWeightKg = checkRange(errors, 'currentWeight', draft.currentWeight, 35, 200, 'das Gewicht', 'kg');
   const targetWeightKg = checkRange(errors, 'targetWeight', draft.targetWeight, 35, 200, 'das Zielgewicht', 'kg');
   const heightCm = checkRange(errors, 'height', draft.height, 120, 230, 'die Größe', 'cm');
+  // Körperfett ist freiwillig – leer = wird geschätzt.
+  const bodyFatText = (draft.bodyFat ?? '').trim();
+  const bodyFatPercent = bodyFatText
+    ? checkRange(errors, 'bodyFat', bodyFatText, WEIGHT_LOSS.bodyFatInputRange.min, WEIGHT_LOSS.bodyFatInputRange.max, 'das Körperfett', '%')
+    : null;
   const age = checkRange(errors, 'age', draft.age, 12, 80, 'das Alter', 'Jahren');
   if (age !== null && !Number.isInteger(age)) errors.age = 'Bitte das Alter in ganzen Jahren eingeben.';
   if (!draft.sex) errors.sex = 'Bitte auswählen.';
@@ -164,6 +170,7 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
       currentWeightKg: currentWeightKg!,
       targetWeightKg: targetWeightKg!,
       heightCm: heightCm!,
+      bodyFatPercent,
       age: age!,
       sex: draft.sex as FighterProfile['sex'],
       weighInHoursBeforeFight: weighInHours!,

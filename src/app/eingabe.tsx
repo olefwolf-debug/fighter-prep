@@ -134,6 +134,7 @@ export default function InputScreen() {
             suffix="kg"
             inputMode="decimal"
             error={errors.currentWeight}
+            hint="Morgens, nach dem Toilettengang, gut getrunken"
             width={200}
           />
           <TextField
@@ -169,6 +170,17 @@ export default function InputScreen() {
             width={200}
           />
         </View>
+        <TextField
+          label="Körperfett"
+          optional
+          value={draft.bodyFat ?? ''}
+          onChangeText={(bodyFat) => set({ bodyFat })}
+          placeholder="z. B. 14"
+          suffix="%"
+          inputMode="decimal"
+          error={errors.bodyFat}
+          hint="Wenn gemessen (z. B. Körperfettwaage, Caliper, DEXA). Ohne Wert schätzen wir – dann rechnen wir vorsichtiger."
+        />
         <ChoiceChips
           label="Geschlecht"
           options={[

@@ -4,6 +4,7 @@
 import { z } from 'zod';
 
 import { INPUT_LIMITS as L } from '@/config/input-limits';
+import { WEIGHT_LOSS } from '@/config/weight-loss-config';
 import { MAX_YEARS_AHEAD } from '@/lib/calendar';
 
 /** Echtes Kalenderdatum JJJJ-MM-TT (kein 31.02., Jahr 2000–2100). */
@@ -26,6 +27,7 @@ export const FighterProfileSchema = z.object({
   currentWeightKg: z.number().min(35).max(200),
   targetWeightKg: z.number().min(35).max(200),
   heightCm: z.number().min(120).max(230),
+  bodyFatPercent: z.number().min(WEIGHT_LOSS.bodyFatInputRange.min).max(WEIGHT_LOSS.bodyFatInputRange.max).nullable().optional(),
   age: z.number().int().min(12).max(80),
   sex: z.enum(['male', 'female']),
   weighInHoursBeforeFight: z.number().min(0).max(72),

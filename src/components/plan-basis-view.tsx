@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Section } from '@/components/form';
 import { SAFETY } from '@/config/safety-config';
+import { MAX_RANGE_DISCLAIMER } from '@/config/weight-loss-config';
 import type { PlanBasis } from '@/lib/calc/plan-basis';
 import type { DayTargets } from '@/lib/calc/macros';
 import { formatGermanDate } from '@/lib/profile-validation';
@@ -81,8 +82,10 @@ export function PlanBasisView({ basis }: { basis: PlanBasis }) {
           title="Kalorien & Makros pro Tag"
           hint={
             basis.targets.dailyDeficitKcal > 0
-              ? `Bis zum ${formatGermanDate(basis.dates.dietPhaseEnd)}, mit einem Defizit von ${basis.targets.dailyDeficitKcal} kcal pro Tag.`
-              : 'Zum Gewicht halten.'
+              ? `In der ersten Woche, mit einem Defizit von ${basis.targets.dailyDeficitKcal} kcal pro Tag. Diät bis zum ${formatGermanDate(basis.dates.dietPhaseEnd)} – das Defizit wird jede Woche etwas kleiner, weil du leichter wirst.`
+              : basis.mode === 'loss'
+                ? 'Keine Diät nötig – bis zur Kampfwoche Gewicht halten.'
+                : 'Zum Gewicht halten.'
           }
         >
           <View style={styles.dayRow}>
@@ -91,7 +94,7 @@ export function PlanBasisView({ basis }: { basis: PlanBasis }) {
           </View>
           <Text style={styles.small}>
             Verbrauch: Grundumsatz {basis.energy.bmr} kcal · Ruhetag {basis.energy.restDayTdee} kcal · Trainingstag{' '}
-            {basis.energy.trainingDayTdee} kcal. Nie weniger als {basis.targets.kcalFloor} kcal pro Tag.
+            {basis.energy.trainingDayTdee} kcal. Nie weniger als {basis.targets.kcalFloor} kcal pro Tag (Grundumsatz und genug Energie für den Körper neben dem Training).
           </Text>
         </Section>
       ) : null}
@@ -102,15 +105,34 @@ export function PlanBasisView({ basis }: { basis: PlanBasis }) {
           <>
             {basis.status !== 'rejected' ? (
               <>
-                <Row label="Über Ernährung" value={`${fmt(w.dietLossKg)} kg (${fmt2(w.weeklyRateKg)} kg/Woche)`} />
-                <Row label="Über Wasser-Cut" value={w.waterCutKg > 0 ? `${fmt(w.waterCutKg)} kg` : '–'} />
+                <Row
+                  label="Über Ernährung"
+                  value={w.dietLossKg > 0 ? `${fmt(w.dietLossKg)} kg (${w.dietWeeks} Wo., anfangs ${fmt2(w.weeklyRateKg)} kg/Wo.)` : '–'}
+                />
+                <Row label="Akuter Cut (Kampfwoche)" value={w.cutKg > 0 ? `${fmt(w.cutKg)} kg (${fmt(w.cutPercent)} %)` : '–'} />
               </>
             ) : null}
-            <Row label="Erlaubt pro Woche" value={`max. ${fmt2(w.maxWeeklyLossKg)} kg`} />
-            <Row
-              label="Erlaubter Wasser-Cut"
-              value={w.maxWaterCutKg > 0 ? `max. ${fmt(w.maxWaterCutKg)} kg (${w.maxWaterCutPercent} %)` : 'keiner'}
-            />
+            {!basis.limit.minor && basis.limit.errors.length === 0 ? (
+              <>
+                <Row
+                  label="Sicher möglich (empfohlen)"
+                  value={`${fmt(w.limitRecommendedKg)} kg (${fmt((w.limitRecommendedKg / w.currentKg) * 100)} %)`}
+                />
+                <Row
+                  label="Grenze nach Studienlage"
+                  value={`${fmt(w.limitMaxKg)} kg (${fmt((w.limitMaxKg / w.currentKg) * 100)} %)`}
+                />
+                <Text style={styles.small}>
+                  Davon Ernährung bis {fmt(basis.limit.chronic.maxKg)} kg in {basis.limit.chronic.weeks} Wochen
+                  {w.limitMaxKg > basis.limit.chronic.maxKg + 0.05
+                    ? `, akuter Cut bis ${fmt(basis.limit.acute.maxPercent)} % in der Kampfwoche`
+                    : ''}
+                  . Körperfett {fmt(basis.limit.bodyFat.fraction * 100)} %
+                  {basis.limit.bodyFat.measured ? ' (gemessen)' : ' (geschätzt)'}, Mindestgewicht{' '}
+                  {fmt(basis.limit.minWeightKg)} kg.
+                </Text>
+              </>
+            ) : null}
           </>
         ) : null}
         <Row label="Wiegen" value={`${formatGermanDate(basis.dates.weighIn)} (${daysLabel(basis.daysToWeighIn)})`} />
@@ -126,19 +148,25 @@ export function PlanBasisView({ basis }: { basis: PlanBasis }) {
                     style={[
                       styles.bar,
                       { width: `${25 + ((p.weightKg - minWeight) / span) * 75}%` },
-                      p.label === 'Beginn Wasser-Cut' || p.label === 'Wiegen' ? styles.barAccent : null,
+                      p.label === 'Beginn Kampfwoche' || p.label === 'Wiegen' ? styles.barAccent : null,
                     ]}
                   />
                 </View>
                 <Text style={styles.curveKg}>{fmt(p.weightKg)} kg</Text>
               </View>
             ))}
-            {basis.curve.some((p) => p.label === 'Beginn Wasser-Cut') ? (
-              <Text style={styles.small}>Rot: Wasser-Cut-Phase bis zum Wiegen (Details folgen in Schritt 6).</Text>
+            {basis.curve.some((p) => p.label === 'Beginn Kampfwoche') ? (
+              <Text style={styles.small}>Rot: Kampfwoche mit akutem Cut bis zum Wiegen (Details folgen in Schritt 6).</Text>
             ) : null}
           </View>
         ) : null}
       </Section>
+
+      {basis.showMaxDisclaimer ? (
+        <View style={styles.disclaimer}>
+          <Text style={styles.disclaimerText}>⚠ {MAX_RANGE_DISCLAIMER}</Text>
+        </View>
+      ) : null}
 
       {!SAFETY.reviewedByExpert ? (
         <Text style={styles.review}>
@@ -151,6 +179,8 @@ export function PlanBasisView({ basis }: { basis: PlanBasis }) {
 
 const styles = StyleSheet.create({
   status: { borderWidth: 1, borderRadius: radius, padding: 16, gap: 6 },
+  disclaimer: { borderWidth: 1, borderColor: '#f59e0b', backgroundColor: '#fffbeb', borderRadius: radius, padding: 12 },
+  disclaimerText: { fontSize: 13, color: '#92400e', lineHeight: 19 },
   statusTitle: { fontSize: 17, fontWeight: '700' },
   statusText: { fontSize: 14, lineHeight: 20 },
   recs: { marginTop: 6, gap: 4 },

@@ -23,17 +23,18 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 - „Fighter Prep“: App-Prototyp (Expo/React Native, TypeScript, Expo Router) für Kampfsportler. Formular → Berechnungen (Kalorien, Makros, Gewichtskurve, Weightcut) → KI-Trainingsplan. Siehe auch `AGENTS.md`.
 - Ole kann nicht programmieren: alles auf Deutsch, einfach, in kleinen Schritten erklären; bei größeren Änderungen erst kurz einen Plan vorschlagen; Fehler selbst finden und beheben.
 - Handy zuerst.
-- „Code rechnet, KI plant“: Sicherheitsgrenzen in `src/config/safety-config.ts` und `src/config/training-config.ts` nie ohne Rückfrage lockern. Nie Diuretika, Abführmittel, Erbrechen oder extremes Entwässern empfehlen.
+- „Code rechnet, KI plant“: Sicherheitsgrenzen in `src/config/safety-config.ts`, `src/config/weight-loss-config.ts` und `src/config/training-config.ts` nie ohne Rückfrage lockern. Nie Diuretika, Abführmittel, Erbrechen oder extremes Entwässern empfehlen.
 - Stand: Schritt 1–4 fertig (Einrichtung, Formular, Berechnungen, Trainingsplan). Nächster Schritt: 5 (Ernährungsplan). Vorschau für GitHub Pages ist vorbereitet, aber nicht veröffentlicht (`docs/VORSCHAU.md`). Letzter Testbericht: `docs/TESTBERICHT-2026-12-19.md`.
 
 ## Gerade in Arbeit
 
 | Wer | Was | Dateien | Seit |
 |-----|-----|---------|------|
-| PC-Chat | Maximal sicheren Gewichtsverlust neu berechnen (Studienlage) | src/config/*, src/lib/calc/*, src/types/profile.ts, src/lib/profile-*.ts, src/app/eingabe.tsx, src/components/plan-basis-view.tsx, src/lib/demo.ts | 20.12.2026 |
+| – | – | – | – |
 
 ## Verlauf
 
+- 20.12.2026 – PC-Chat: Gewichtsverlust-Limit nach Studienlage neu (chronisch + akut, empfohlen/maximal; `src/lib/calc/weight-limit.ts`, `src/config/weight-loss-config.ts`, Doku `docs/GEWICHTSLIMIT.md`). Neues optionales Feld Körperfett. Unter 18 keine Abnehm-/Weightcut-Pläne (Entscheidung Ole). Alte Grenzen in `safety-config.ts` entfernt.
 - 19.12.2026 – PC-Chat: Funde aus dem Testbericht behoben (Punkte 1, 2, 4, 7–16, 19; Details oben im Testbericht). Schritt 4 damit fertig bis auf den echten KI-Test. Neu: `src/config/input-limits.ts` (Textlängen für Formular und Server).
 - 19.12.2026 – Cloud-Chat: Hover-Effekt bei Knöpfen/Chips plattformneutral (`src/components/form.tsx`); vom PC-Chat übernommen.
 - 19.12.2026 – PC-Chat: Vorschau-Modus mit Testdaten, Vorschau-Build, Trainingsplan-Seite verkleinert, Testbericht, diese Datei.
