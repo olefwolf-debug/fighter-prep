@@ -97,6 +97,11 @@ export interface SportProfile {
   /** 6. Phasen-Schwerpunkte. */
   phaseFocus: Record<FightPhase, string>;
   phaseFocusRef: Ref;
+  /**
+   * 7. Wo schwere Maximalkraft, wo eher explosive Schnellkraft (Körperregionen). Maximalkraft verbessert auch die
+   * Schnellkraft – im Schlagsport hängt aber vor allem die Beinkraft mit der Schlagkraft zusammen (beattie2022, dunn2022).
+   */
+  strengthEmphasis: { text: string; ref: Ref };
 }
 
 const A = APP_STANDARD;
@@ -164,6 +169,10 @@ const BOXEN: SportProfile = {
     taper: 'Umfang deutlich runter, kurze schnelle Reize, frisch bleiben',
   },
   phaseFocusRef: [A],
+  strengthEmphasis: {
+    text: 'Schwere Maximalkraft vor allem für Beine und Hüfte (z. B. Kniebeuge-, Kreuzheben-, Hüftstreck-Varianten) – die Beinkraft hängt mit der Schlagkraft zusammen. Oberkörper vor allem explosiv (Medizinball-Würfe, explosive Drückübungen) statt schwer; Oberkörper-Maximalkraft unterscheidet harte und weniger harte Schläger nicht. Muskelmasse nur gezielt aufbauen (Gewichtsklasse).',
+    ref: ['beattie2022', 'dunn2022'],
+  },
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -231,6 +240,10 @@ const MMA: SportProfile = {
     taper: 'Umfang deutlich runter, kurze schnelle Reize, frisch bleiben',
   },
   phaseFocusRef: [A],
+  strengthEmphasis: {
+    text: 'Schwere Maximalkraft für Beine und Hüfte (Schlagkraft, Takedowns) und für Zugübungen (Clinch, Grappling); Druck-Übungen des Oberkörpers vor allem explosiv. Maximalkraft unterscheidet höher- von niedrigklassigen Kämpfern.',
+    ref: ['james2016', 'beattie2022', A],
+  },
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -296,6 +309,10 @@ const KICKBOXEN: SportProfile = {
     taper: 'Umfang deutlich runter, kurze schnelle Reize, frisch bleiben',
   },
   phaseFocusRef: [A],
+  strengthEmphasis: {
+    text: 'Wie im Boxen: schwere Maximalkraft vor allem für Beine und Hüfte (Schläge und Tritte), Oberkörper vor allem explosiv. Für Kickboxen selbst gibt es dazu keine eigene Studie – übertragen aus dem Boxen.',
+    ref: ['beattie2022', 'dunn2022', A],
+  },
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -365,6 +382,10 @@ const MUAY_THAI: SportProfile = {
     taper: 'Umfang deutlich runter, kurze schnelle Reize, frisch bleiben',
   },
   phaseFocusRef: [A],
+  strengthEmphasis: {
+    text: 'Wie im Boxen: schwere Maximalkraft vor allem für Beine und Hüfte (Schläge, Tritte, Knie), Oberkörper vor allem explosiv; für den Clinch zusätzlich Zug- und Haltekraft. Keine eigene Studie für Muay Thai – übertragen aus dem Boxen.',
+    ref: ['beattie2022', 'dunn2022', A],
+  },
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -432,6 +453,10 @@ const RINGEN: SportProfile = {
     taper: 'Umfang deutlich runter, kurze schnelle Reize, frisch bleiben',
   },
   phaseFocusRef: [A],
+  strengthEmphasis: {
+    text: 'Schwere Maximalkraft am ganzen Körper, besonders Beine und Hüfte (Heben, Takedowns) und Zug; dazu explosive Kraft und Haltekraft. Maximalkraft ist im Ringen ein zentrales Merkmal.',
+    ref: ['chaabene2017', 'james2016'],
+  },
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -497,6 +522,10 @@ const JUDO: SportProfile = {
     taper: 'Umfang deutlich runter, kurze schnelle Reize, frisch bleiben',
   },
   phaseFocusRef: [A],
+  strengthEmphasis: {
+    text: 'Schwere Maximalkraft für Zug (Griff, Kuzushi) sowie Beine und Hüfte (Würfe); Oberkörper zusätzlich explosiv und kraftausdauernd. Zugübungen nicht bis zum Versagen vor dem Randori.',
+    ref: ['franchini2011', 'james2016', A],
+  },
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -567,6 +596,10 @@ const BJJ: SportProfile = {
     taper: 'Umfang deutlich runter, kurze Reize, Griff frisch halten',
   },
   phaseFocusRef: [A],
+  strengthEmphasis: {
+    text: 'Maximalkraft vor allem für Zug und Hüfte, dazu isometrische Kraft und Griff-Kraftausdauer; schnelle Schnellkraft ist weniger entscheidend als im Schlagsport.',
+    ref: ['andreato2017', A],
+  },
 };
 
 /** Die 7 Sportarten mit eigenem Profil – Schlüssel = Name in SPORTS (src/types/profile.ts). */

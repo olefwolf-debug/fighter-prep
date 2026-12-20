@@ -7,6 +7,7 @@ import { LOAD_RULES, MONITORING, PHASE_KEYS, TAPER_EVIDENCE, TRAINING } from '@/
 import { METHOD_IDS, TRAINING_METHODS, methodFor, methodsForPhase, type Range } from '@/config/training-methods';
 import { sessionLoad, weeklyLoad } from '@/lib/training/monitoring';
 import { SESSION_KINDS } from '@/lib/training/session-kinds';
+import { TRAINING_SYSTEM_PROMPT, strengthEmphasisLine } from '@/lib/training/prompt';
 
 const sourcesDoc = readFileSync(join(__dirname, '../../../docs/sources.md'), 'utf8');
 const validRef = (r: string) => (SOURCE_IDS as readonly string[]).includes(r) || r === APP_STANDARD;
@@ -130,5 +131,41 @@ describe('Monitoring (Session-RPE)', () => {
       { dateIso: '2027-01-12', source: 'zusatz' as const, durationMin: 40, rpe: 6 },
     ];
     expect(weeklyLoad(logs, '2027-01-04', '2027-01-10')).toBe(720 + 240);
+  });
+});
+
+describe('Kraft-Schwerpunkt je Sportart', () => {
+  it('jede Sportart hat einen Kraft-Schwerpunkt mit gültiger Quelle', () => {
+    for (const p of Object.values(SPORT_PROFILES)) {
+      expect(p.strengthEmphasis.text.length).toBeGreaterThan(30);
+      expect(p.strengthEmphasis.ref.every(validRef)).toBe(true);
+    }
+  });
+
+  it('Schlagsport: Beine schwer, Oberkörper explosiv (beattie2022)', () => {
+    for (const k of ['Boxen', 'Kickboxen', 'Muay Thai'] as const) {
+      const e = SPORT_PROFILES[k].strengthEmphasis;
+      expect(e.text).toContain('Beine');
+      expect(e.text).toContain('explosiv');
+      expect(e.ref).toContain('beattie2022');
+    }
+  });
+
+  it('jede Sportart trainiert Maximalkraft (verbessert auch die Schnellkraft)', () => {
+    for (const p of Object.values(SPORT_PROFILES)) {
+      expect(p.methods.byQuality.maximalkraft).toContain('maximalkraft_schwer');
+      expect(p.qualities.maximalkraft.weight).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it('Reserve-Regel hat Quellen für Kraft UND Schnellkraft', () => {
+    expect(LOAD_RULES.repsInReserveStrength.ref).toEqual(expect.arrayContaining(['robinson2024', 'grgic2022', 'jukic2023']));
+  });
+
+  it('der KI-Auftrag nennt den Kraft-Schwerpunkt der Sportart', () => {
+    const line = strengthEmphasisLine({ sport: 'Boxen' } as never);
+    expect(line).toContain('Kraft-Schwerpunkt der Sportart');
+    expect(line).toContain('Beine');
+    expect(TRAINING_SYSTEM_PROMPT).toContain('nie bis zum Muskelversagen');
   });
 });

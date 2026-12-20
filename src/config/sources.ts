@@ -22,7 +22,7 @@ export const SOURCE_IDS = [
   'helgerud2007', 'wen2019', 'vasconcelos2020', 'yue2025', 'ojedaaravena2023', 'cidcalfucura2023', 'hartmann2015',
   'acsm2009', 'acsm2026', 'swinton2024', 'oranchuk2019', 'garrett2023', 'eliason2023', 'chavarronieto2021',
   // Belastung und Regeneration (Teil D)
-  'ralston2017', 'robinson2024', 'schumann2022', 'huiberts2024', 'bosquet2007', 'mujika2003', 'foster2001', 'haddad2017',
+  'ralston2017', 'robinson2024', 'grgic2022', 'jukic2023', 'dunn2022', 'schumann2022', 'huiberts2024', 'bosquet2007', 'mujika2003', 'foster2001', 'haddad2017',
 ] as const;
 export type SourceId = (typeof SOURCE_IDS)[number];
 export type Ref = readonly (SourceId | typeof APP_STANDARD)[];

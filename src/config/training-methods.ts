@@ -75,8 +75,8 @@ export const TRAINING_METHODS: Record<MethodId, TrainingMethod> = {
     beginnerAlternative: 'kraft_grundlage',
     minAge: 18,
     phases: ['aufbau', 'spezifik', 'peak', 'vortaper', 'belastung'],
-    note: 'Mit Reserve, nie bis zum Versagen. In Peak und Taper nur wenige Sätze; letzte schwere Einheit spätestens 2 Tage vor dem Kampf. Mehrgelenkige Übungen zuerst in der Einheit.',
-    ref: ['acsm2026', 'hartmann2015', 'acsm2009', 'cidcalfucura2023', 'robinson2024'],
+    note: 'Schwer, aber mit Reserve: z. B. 3 Wdh. mit einem Gewicht, das 4–5 Mal ginge. Verbessert auch die Schnellkraft. Welche Körperregion schwer trainiert wird, steht im Kraft-Schwerpunkt der Sportart. In Peak und Taper nur wenige Sätze; letzte schwere Einheit spätestens 2 Tage vor dem Kampf. Mehrgelenkige Übungen zuerst in der Einheit.',
+    ref: ['acsm2026', 'hartmann2015', 'acsm2009', 'cidcalfucura2023', 'robinson2024', 'grgic2022', 'beattie2022'],
     evidence: 'Position Stand',
   },
   kraft_grundlage: {
@@ -101,7 +101,7 @@ export const TRAINING_METHODS: Record<MethodId, TrainingMethod> = {
     beginnerAlternative: 'ballistik_medizinball',
     phases: ['spezifik', 'peak', 'vortaper', 'belastung'],
     note: 'Jede Wiederholung so schnell wie möglich; aufhören, wenn das Tempo sinkt. Nicht in derselben Einheit wie harte Ausdauer.',
-    ref: ['swinton2024', 'acsm2026', 'hartmann2015', 'schumann2022'],
+    ref: ['swinton2024', 'acsm2026', 'hartmann2015', 'schumann2022', 'jukic2023'],
     evidence: 'SR/MA',
   },
   plyometrie: {

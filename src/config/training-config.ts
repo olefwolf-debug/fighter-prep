@@ -173,8 +173,8 @@ export const LOAD_RULES = {
   /** Kraft und Schnellkraft mit Reserve: Kraftzuwachs ist über viele RIR ähnlich, Training bis zum Versagen bringt nur mehr Muskelmasse – und Ermüdung fürs Kampftraining. */
   repsInReserveStrength: {
     value: [1, 3] as const,
-    ref: ['robinson2024', APP_STANDARD],
-    note: 'Bereich aus der Meta-Regression abgeleitet; die genauen Grenzen sind App-Standard.',
+    ref: ['robinson2024', 'grgic2022', 'jukic2023', APP_STANDARD],
+    note: 'Gilt auch für schwere Maximalkraft (80–90 % 1RM): Versagen bringt keinen Kraftvorteil (robinson2024, grgic2022), wer nicht bis zum Versagen geht, springt und sprintet danach besser (jukic2023). Genaue Grenzen 1–3 sind App-Standard.',
   },
   /** Plyometrie am selben Tag nach schwerem Krafttraining frühestens nach … Stunden. */
   hoursStrengthToPlyometrics: { value: 3, ref: ['hartmann2015'], note: 'Review: mindestens 3 h Pause reichen.' },
