@@ -3,7 +3,7 @@
 import { SAFETY } from '@/config/safety-config';
 
 /** Kleinschreibung, Umlaute als ae/oe/ue/ss, mehrere Leerzeichen zu einem. */
-function normalize(text: string): string {
+export function normalize(text: string): string {
   return text
     .toLowerCase()
     .replace(/ä/g, 'ae')
@@ -17,4 +17,10 @@ function normalize(text: string): string {
 export function findForbiddenTerms(text: string): string[] {
   const normalized = normalize(text);
   return SAFETY.forbiddenTerms.filter((term) => normalized.includes(normalize(term)));
+}
+
+/** Findet Begriffe aus einer Liste im Text (gleiche Normalisierung wie bei verbotenen Begriffen). */
+export function findTerms(text: string, terms: readonly string[]): string[] {
+  const normalized = normalize(text);
+  return terms.filter((term) => normalized.includes(normalize(term)));
 }

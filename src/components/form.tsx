@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
+import { charCount } from '@/lib/free-text';
 import { colors, radius } from '@/theme';
 
 export function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
@@ -44,6 +45,10 @@ type TextFieldProps = {
   maxLength?: number;
   /** Kleiner Hilfetext unter dem Feld. */
   hint?: string;
+  /** Zeichenzähler „123 / 500“ anzeigen (braucht maxLength). */
+  counter?: boolean;
+  /** Feld nur anzeigen, nicht bearbeiten. */
+  readOnly?: boolean;
 };
 
 export function TextField({
@@ -59,6 +64,8 @@ export function TextField({
   width,
   maxLength,
   hint,
+  counter,
+  readOnly,
 }: TextFieldProps) {
   return (
     <View style={[styles.field, width ? { width } : null]}>
@@ -72,11 +79,22 @@ export function TextField({
           inputMode={inputMode}
           multiline={multiline}
           maxLength={maxLength}
+          editable={!readOnly}
           aria-label={label}
-          style={[styles.input, multiline && styles.inputMultiline, error ? styles.inputError : null]}
+          style={[
+            styles.input,
+            multiline && styles.inputMultiline,
+            error ? styles.inputError : null,
+            readOnly ? styles.inputReadOnly : null,
+          ]}
         />
         {suffix ? <Text style={styles.suffix}>{suffix}</Text> : null}
       </View>
+      {counter && maxLength ? (
+        <Text style={styles.counter}>
+          {charCount(value)} / {maxLength} Zeichen
+        </Text>
+      ) : null}
       {hint ? <Text style={styles.fieldHint}>{hint}</Text> : null}
       <ErrorText error={error} />
     </View>
@@ -187,6 +205,38 @@ export function YesNo({
   );
 }
 
+/** Ankreuzfeld (z. B. „Ich habe noch kein Kampfdatum“). */
+export function Checkbox({
+  label,
+  value,
+  onChange,
+  error,
+}: {
+  label: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+  error?: string;
+}) {
+  return (
+    <View style={styles.field}>
+      <Pressable
+        onPress={() => onChange(!value)}
+        role="checkbox"
+        aria-checked={value}
+        aria-label={label}
+        style={styles.checkRow}
+        hitSlop={6}
+      >
+        <View style={[styles.checkBox, value && styles.checkBoxOn]}>
+          {value ? <Text style={styles.checkMark}>✓</Text> : null}
+        </View>
+        <Text style={styles.checkLabel}>{label}</Text>
+      </Pressable>
+      <ErrorText error={error} />
+    </View>
+  );
+}
+
 export function Button({
   title,
   onPress,
@@ -195,7 +245,7 @@ export function Button({
 }: {
   title: string;
   onPress: () => void;
-  variant?: 'primary' | 'secondary';
+  variant?: 'primary' | 'secondary' | 'danger';
   disabled?: boolean;
 }) {
   const { hovered, onHoverIn, onHoverOut } = useHover();
@@ -210,6 +260,7 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         variant === 'secondary' && styles.buttonSecondary,
+        variant === 'danger' && styles.buttonDanger,
         (hovered || pressed) && { opacity: 0.85 },
         disabled && { opacity: 0.5 },
       ]}
@@ -220,6 +271,23 @@ export function Button({
 }
 
 const styles = StyleSheet.create({
+  counter: { fontSize: 12, color: colors.textFaint, textAlign: 'right' },
+  inputReadOnly: { backgroundColor: colors.background, color: colors.textMuted },
+  checkRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 4 },
+  checkBox: {
+    width: 22,
+    height: 22,
+    borderRadius: 5,
+    borderWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: '#ffffff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkBoxOn: { backgroundColor: colors.primary, borderColor: colors.primary },
+  checkMark: { color: '#ffffff', fontWeight: '800', fontSize: 14, lineHeight: 16 },
+  checkLabel: { fontSize: 15, color: colors.text, flexShrink: 1 },
+  buttonDanger: { backgroundColor: colors.error },
   fieldHint: { fontSize: 12, color: colors.textFaint, lineHeight: 17 },
   section: {
     backgroundColor: colors.card,

@@ -2,6 +2,8 @@
 
 import { z } from 'zod';
 
+import { PHASE_KEYS } from '@/config/training-config';
+
 import { SESSION_KINDS } from './session-kinds';
 
 export { SESSION_KINDS };
@@ -9,7 +11,7 @@ export { SESSION_KINDS };
 export const TrainingPlanSchema = z.object({
   phases: z.array(
     z.object({
-      phase: z.enum(['aufbau', 'spezifik', 'peak', 'taper']),
+      phase: z.enum(PHASE_KEYS),
       focus: z.string().describe('Schwerpunkt der Phase in einem kurzen Satz'),
       explanation: z.string().describe('Warum diese Einheiten – 2 bis 4 Sätze, einfach erklärt'),
       sessions: z.array(
@@ -33,6 +35,12 @@ export const TrainingPlanSchema = z.object({
   ),
   injuryNote: z.string().describe('Wie Verletzungen/Beschwerden berücksichtigt wurden; leer wenn keine angegeben'),
   generalTips: z.array(z.string()),
+  wuensche_umgesetzt: z
+    .array(z.string())
+    .describe('Welche Wünsche aus <nutzer_wuensche> bzw. <rueckmeldung> umgesetzt wurden – kurze, neutrale Stichpunkte; leer, wenn keine'),
+  wuensche_nicht_umgesetzt: z
+    .array(z.string())
+    .describe('Welche Wünsche NICHT umgesetzt wurden, jeweils mit kurzem Grund – neutral formuliert, ohne verbotene Mittel oder Methoden beim Namen zu nennen; leer, wenn keine'),
 });
 
 export type TrainingPlan = z.infer<typeof TrainingPlanSchema>;

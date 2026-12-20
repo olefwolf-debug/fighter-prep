@@ -3,8 +3,11 @@
 
 import Anthropic from '@anthropic-ai/sdk';
 
+import { LIMIT_REACHED_TEXT } from '@/lib/plan-store';
 import { TrainingPlanRequestSchema } from '@/lib/profile-schema';
+import { refundGeneration, takeGeneration } from '@/lib/rate-limit';
 import { PlanGenerationError, createClaudeCaller, generateTrainingPlan } from '@/lib/training/generate';
+import { TrainingPlanSchema } from '@/lib/training/plan-schema';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -20,9 +23,12 @@ export async function POST(request: Request) {
 
   const parsed = TrainingPlanRequestSchema.safeParse(body);
   if (!parsed.success) {
-    return fail('Deine Daten sind unvollständig. Bitte prüfe sie unter „Daten bearbeiten“.', 400);
+    return fail('Deine Daten sind unvollständig. Bitte prüfe sie unter „Meine Daten bearbeiten“.', 400);
   }
-  const { profile, today } = parsed.data;
+  const { profile, today, deviceId, feedback } = parsed.data;
+  // Bisheriger Plan (nur für „Plan anpassen“): muss dem Schema entsprechen, sonst wird er ignoriert.
+  const previousParsed = parsed.data.previous === undefined ? null : TrainingPlanSchema.safeParse(parsed.data.previous);
+  const previous = previousParsed?.success ? previousParsed.data : null;
 
   // "Heute" kommt vom Handy (lokales Datum) – darf aber nicht weit vom Serverdatum abweichen.
   const diffDays = Math.abs(Date.parse(today) - Date.now()) / DAY_MS;
@@ -30,10 +36,14 @@ export async function POST(request: Request) {
     return fail('Das Datum deines Geräts scheint falsch eingestellt zu sein.', 400);
   }
 
+  // Kosten-Schutz: Tageslimit pro Gerät.
+  if (!takeGeneration(deviceId, today)) return fail(LIMIT_REACHED_TEXT, 429);
+
   try {
-    const result = await generateTrainingPlan(profile, today, createClaudeCaller());
+    const result = await generateTrainingPlan(profile, today, createClaudeCaller(), { feedback, previous });
     return Response.json(result);
   } catch (error) {
+    refundGeneration(deviceId, today);
     if (error instanceof PlanGenerationError) return fail(error.message, error.status);
     if (error instanceof Anthropic.AuthenticationError) {
       console.error('[training-plan] API-Schlüssel fehlt oder ist ungültig.');

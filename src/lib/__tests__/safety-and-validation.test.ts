@@ -47,6 +47,7 @@ describe('Eingabeprüfung', () => {
 
   const valid: ProfileDraft = {
     ...emptyDraft(),
+    experience: 'fortgeschritten',
     sport: 'Boxen',
     fightDate: '14.03.2027',
     currentWeight: '74,5',

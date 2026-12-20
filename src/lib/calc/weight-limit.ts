@@ -27,6 +27,12 @@ export interface LimitOptions {
   energyLimits?: boolean;
 }
 
+/** Zusätzliche Vorgaben für die Prüfung eines geplanten Abnehmplans. */
+export interface PlanCheckOptions extends LimitOptions {
+  /** Anfänger/Wiedereinstieg: nur bis zur Stufe „empfohlen“ (Diät pro Woche und akuter Cut). */
+  recommendedOnly?: boolean;
+}
+
 export type WeekLimitReason = 'rate' | 'fat' | 'minWeight' | 'energy' | 'recommended' | 'plan';
 
 export interface WeekRow {
@@ -410,7 +416,7 @@ export interface PlannedLoss {
 }
 
 /** Gibt deutsche Fehlersätze zurück; leer = Plan hält das Limit ein. */
-export function checkPlannedLoss(planned: PlannedLoss, input: LimitInput, options: LimitOptions = {}): string[] {
+export function checkPlannedLoss(planned: PlannedLoss, input: LimitInput, options: PlanCheckOptions = {}): string[] {
   const errors: string[] = [];
   const tol = 0.05;
   const limit = calcWeightLossLimit(input, options);
@@ -434,7 +440,8 @@ export function checkPlannedLoss(planned: PlannedLoss, input: LimitInput, option
       errors.push(`Woche ${i + 1}: ungültige Abnahme.`);
       return;
     }
-    const allowed = i < limit.chronic.weeks ? weekMax(ctx, bm, fm).kg : 0;
+    const max = i < limit.chronic.weeks ? weekMax(ctx, bm, fm).kg : 0;
+    const allowed = options.recommendedOnly ? Math.min(max, (WL.recommendedWeeklyPercent / 100) * bm) : max;
     if (kg > allowed + tol) {
       errors.push(`Woche ${i + 1}: ${kg.toFixed(2)} kg geplant, erlaubt sind höchstens ${allowed.toFixed(2)} kg.`);
     }
@@ -446,16 +453,18 @@ export function checkPlannedLoss(planned: PlannedLoss, input: LimitInput, option
   if (dietSum > tol && bm < limit.minWeightKg - tol) {
     errors.push(`Das Gewicht vor der Kampfwoche läge unter dem Mindestgewicht von ${limit.minWeightKg.toFixed(1)} kg.`);
   }
-  const acuteMax = (bm * limit.acute.maxPercent) / 100;
+  const acutePercent = options.recommendedOnly ? limit.acute.recommendedPercent : limit.acute.maxPercent;
+  const acuteMax = (bm * acutePercent) / 100;
   if (planned.acuteKg > acuteMax + tol) {
-    errors.push(`Akuter Cut: ${planned.acuteKg.toFixed(2)} kg geplant, erlaubt sind höchstens ${acuteMax.toFixed(2)} kg (${limit.acute.maxPercent} %).`);
+    errors.push(`Akuter Cut: ${planned.acuteKg.toFixed(2)} kg geplant, erlaubt sind höchstens ${acuteMax.toFixed(2)} kg (${acutePercent} %).`);
   }
   if ((planned.dehydrationPercent ?? 0) > limit.acute.dehydrationMaxPercent + 1e-9) {
     errors.push(`Dehydrierung: höchstens ${limit.acute.dehydrationMaxPercent} % erlaubt.`);
   }
   const total = planned.weeklyLossKg.reduce((a, b) => a + b, 0) + planned.acuteKg;
-  if (total > limit.total.maxKg + tol) {
-    errors.push(`Insgesamt ${total.toFixed(2)} kg geplant, erlaubt sind höchstens ${limit.total.maxKg.toFixed(2)} kg.`);
+  const totalMax = options.recommendedOnly ? limit.total.recommendedKg : limit.total.maxKg;
+  if (total > totalMax + tol) {
+    errors.push(`Insgesamt ${total.toFixed(2)} kg geplant, erlaubt sind höchstens ${totalMax.toFixed(2)} kg.`);
   }
   if (planned.text) {
     const forbidden = findForbiddenTerms(planned.text);

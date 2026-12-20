@@ -1,6 +1,15 @@
-// Rechnet die Trainingsphasen rückwärts vom Kampftag aus – reiner Code, keine KI.
+// Rechnet die Trainingsphasen aus – reiner Code, keine KI.
+// Mit Kampfdatum: rückwärts vom Kampftag. Ohne Kampfdatum: wiederholbarer 4-Wochen-Zyklus ab heute.
+// Erfahrungsstand und Wiedereinstieg senken die Grenzen (feste Regeln im Code).
 
-import { PHASE_INFO, TRAINING, type PhaseKey, type PhaseLimits } from '@/config/training-config';
+import {
+  COMEBACK,
+  EXPERIENCE_LIMITS,
+  PHASE_INFO,
+  TRAINING,
+  type PhaseKey,
+  type PhaseLimits,
+} from '@/config/training-config';
 import type { FighterProfile, Weekday } from '@/types/profile';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -54,8 +63,13 @@ export interface FightDays {
   weighInDay: Weekday;
 }
 
-/** Kampftag und Wiegetag (wie in der Berechnung: Stunden vor dem Kampf auf ganze Tage gerundet). */
-export function fightDays(profile: FighterProfile): FightDays {
+/** Hat der Kämpfer ein Kampfdatum (mit Wiegezeit)? */
+export const hasFight = (profile: FighterProfile): profile is FighterProfile & { fightDate: string; weighInHoursBeforeFight: number } =>
+  profile.fightDate !== null && profile.weighInHoursBeforeFight !== null;
+
+/** Kampftag und Wiegetag (wie in der Berechnung: Stunden vor dem Kampf auf ganze Tage gerundet). null ohne Kampfdatum. */
+export function fightDays(profile: FighterProfile): FightDays | null {
+  if (!hasFight(profile)) return null;
   const weighInIso = msToIso(isoToMs(profile.fightDate) - Math.round(profile.weighInHoursBeforeFight / 24) * DAY_MS);
   return {
     fightIso: profile.fightDate,
@@ -93,25 +107,108 @@ export function noRoomForExtra(profile: FighterProfile): boolean {
   return profile.trainingSessions.length >= TRAINING.maxTotalSessionsPerWeek;
 }
 
-/** Phasen von heute bis zum Kampftag, frühste zuerst. */
+// ---------- Erfahrungsstand und Wiedereinstieg ----------
+
+/** Verletzung/Krankheit ohne ärztliche bzw. physiotherapeutische Freigabe → konservativer Plan. */
+export function needsConservativePlan(profile: FighterProfile): boolean {
+  const c = profile.comeback;
+  return !!c && c.reason !== 'sonstiges' && c.clearance !== true;
+}
+
+/** So viele Wochen dauert die Phase "einstieg" (0 = kein Wiedereinstieg). */
+export function comebackWeeks(profile: FighterProfile): number {
+  const c = profile.comeback;
+  if (!c) return 0;
+  return COMEBACK.pause[c.pause].weeks + (needsConservativePlan(profile) ? COMEBACK.noClearanceExtraWeeks : 0);
+}
+
+const roundTo5 = (n: number) => Math.round(n / 5) * 5;
+
+/** Grenzen einer Phase nach Erfahrungsstand, Wiedereinstieg und Platz im Wochenplan. */
+export function phaseLimitsFor(key: PhaseKey, profile: FighterProfile): PhaseLimits {
+  const base = TRAINING.phaseLimits[key];
+  const exp = EXPERIENCE_LIMITS[profile.experience ?? 'fortgeschritten'];
+  let sessions = base.maxExtraSessionsPerWeek;
+  let intensity = base.maxIntensity;
+  let duration = base.maxDurationMin;
+
+  if (key === 'einstieg' && profile.comeback) {
+    const p = COMEBACK.pause[profile.comeback.pause];
+    sessions = Math.max(1, Math.round(sessions * p.factor));
+    intensity = Math.min(intensity, p.maxIntensity);
+    duration = Math.max(20, roundTo5(duration * p.factor));
+  }
+
+  sessions = Math.max(1, sessions + exp.sessionsDelta);
+  intensity = Math.max(3, intensity + exp.intensityDelta);
+  duration = Math.max(TRAINING.minDurationMin, roundTo5(duration * exp.durationFactor));
+
+  if (needsConservativePlan(profile)) {
+    sessions = Math.max(1, sessions - 1);
+    intensity = Math.min(intensity, COMEBACK.noClearanceMaxIntensity);
+  }
+
+  const roomForExtra = Math.max(0, TRAINING.maxTotalSessionsPerWeek - weekLoad(profile).regularCount);
+  return { maxExtraSessionsPerWeek: Math.min(sessions, roomForExtra), maxIntensity: intensity, maxDurationMin: duration };
+}
+
+function makePhase(key: PhaseKey, profile: FighterProfile, startMs: number, endMs: number): TrainingPhase {
+  const days = Math.round((endMs - startMs) / DAY_MS) + 1;
+  return {
+    key,
+    name: PHASE_INFO[key].name,
+    purpose: PHASE_INFO[key].purpose,
+    startIso: msToIso(startMs),
+    endIso: msToIso(endMs),
+    weeks: Math.ceil(days / 7),
+    days,
+    limits: phaseLimitsFor(key, profile),
+  };
+}
+
+/** Ohne Kampfdatum: [Einstieg] + Belastung (3 Wochen) + Entlastung (1 Woche) ab heute. Der Zyklus wiederholt sich. */
+export function calcCyclePhases(profile: FighterProfile, todayIso: string): TrainingPhase[] {
+  let ms = isoToMs(todayIso);
+  const phases: TrainingPhase[] = [];
+  const add = (key: PhaseKey, weeks: number) => {
+    if (weeks <= 0) return;
+    const end = ms + (weeks * 7 - 1) * DAY_MS;
+    phases.push(makePhase(key, profile, ms, end));
+    ms = end + DAY_MS;
+  };
+  add('einstieg', comebackWeeks(profile));
+  add('belastung', TRAINING.cycleLoadWeeks);
+  add('entlastung', 1);
+  return phases;
+}
+
+/** Phasen von heute bis zum Kampftag (bzw. ein Zyklus ohne Kampfdatum), frühste zuerst. */
 export function calcPhases(profile: FighterProfile, todayIso: string): TrainingPhase[] {
+  if (!hasFight(profile)) return calcCyclePhases(profile, todayIso);
   const todayMs = isoToMs(todayIso);
   const fightMs = isoToMs(profile.fightDate);
   const days = Math.round((fightMs - todayMs) / DAY_MS) + 1; // inkl. heute und Kampftag
   if (days < 1) return [];
 
-  const { regularCount } = weekLoad(profile);
-  const roomForExtra = Math.max(0, TRAINING.maxTotalSessionsPerWeek - regularCount);
-
-  // Blöcke rückwärts: Block 0 = letzte 7 Tage bis einschließlich Kampftag.
-  const { taper, peak, spezifik } = TRAINING.phaseWeeks;
-  const keyForBlock = (b: number): PhaseKey =>
-    b < taper ? 'taper' : b < taper + peak ? 'peak' : b < taper + peak + spezifik ? 'spezifik' : 'aufbau';
-
   let blocks = Math.ceil(days / 7);
   // Sehr kurze angefangene Woche ganz vorne (z. B. 1–2 Tage) nicht als eigene Phase planen.
   const firstBlockDays = days - (blocks - 1) * 7;
   if (blocks > 1 && firstBlockDays < MIN_PARTIAL_BLOCK_DAYS) blocks -= 1;
+
+  // Blöcke rückwärts: Block 0 = letzte 7 Tage bis einschließlich Kampftag.
+  // Wiedereinstieg: die ersten Wochen werden zur Phase "einstieg" (nie die Taper-Woche).
+  const einstiegBlocks = Math.min(comebackWeeks(profile), blocks - 1);
+  const { taper, peak, spezifik } = TRAINING.phaseWeeks;
+  const keyForBlock = (b: number): PhaseKey =>
+    b >= blocks - einstiegBlocks
+      ? 'einstieg'
+      : b < taper
+        ? 'taper'
+        : b < taper + peak
+          ? 'peak'
+          : b < taper + peak + spezifik
+            ? 'spezifik'
+            : 'aufbau';
 
   const phases: TrainingPhase[] = [];
   for (let b = blocks - 1; b >= 0; b--) {
@@ -125,17 +222,7 @@ export function calcPhases(profile: FighterProfile, todayIso: string): TrainingP
       last.weeks += 1;
       last.days += blockDays;
     } else {
-      const base = TRAINING.phaseLimits[key];
-      phases.push({
-        key,
-        name: PHASE_INFO[key].name,
-        purpose: PHASE_INFO[key].purpose,
-        startIso: msToIso(startMs),
-        endIso: msToIso(endMs),
-        weeks: 1,
-        days: blockDays,
-        limits: { ...base, maxExtraSessionsPerWeek: Math.min(base.maxExtraSessionsPerWeek, roomForExtra) },
-      });
+      phases.push({ ...makePhase(key, profile, startMs, endMs), weeks: 1, days: blockDays });
     }
   }
   return phases;

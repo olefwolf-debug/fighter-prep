@@ -5,8 +5,7 @@ import { localIsoDate } from '@/lib/calendar';
 import { formatGermanDate, validateDraft } from '@/lib/profile-validation';
 import { calcPhases, fightDays, weekLoad, type TrainingPhase } from '@/lib/training/phases';
 import type { PlanSession, TrainingPlan } from '@/lib/training/plan-schema';
-import { BODYWEIGHT } from '@/lib/training/validate-plan';
-import { TRAINING } from '@/config/training-config';
+import { BODYWEIGHT, TRAINING } from '@/config/training-config';
 import { emptyDraft, newId, type FighterProfile, type ProfileDraft, type Weekday } from '@/types/profile';
 
 export const IS_VORSCHAU = process.env.EXPO_PUBLIC_VORSCHAU === '1';
@@ -36,6 +35,8 @@ export function demoDraft(today: Date = new Date()): ProfileDraft {
     intolerances: ['Laktose'],
     dislikes: 'Pilze',
     weightCutWanted: true,
+    experience: 'fortgeschritten',
+    wishes: 'Zusatztraining am liebsten zu Hause, kein Laufen bei Regen.',
   };
 }
 
@@ -47,12 +48,36 @@ export function demoProfile(today: Date = new Date()): { draft: ProfileDraft; pr
 }
 
 const TEMPLATES: Record<TrainingPhase['key'], { focus: string; explanation: string; sessions: Omit<PlanSession, 'day'>[] }> = {
+  einstieg: {
+    focus: 'Behutsam wieder anfangen',
+    explanation: 'Nach der Pause startest du mit wenig Umfang und lockerer Intensität. So gewöhnt sich dein Körper wieder an die Belastung.',
+    sessions: [
+      { title: 'Leichte Kraft', kind: 'kraft', durationMin: 30, intensity: 4, equipment: [BODYWEIGHT], exercises: [{ name: 'Hüftheben (Glute Bridge)', dose: '2 × 12' }, { name: 'Unterarmstütz', dose: '2 × 30 s' }], note: 'Saubere Technik, kein Muskelversagen.' },
+      { title: 'Mobilität', kind: 'mobilitaet', durationMin: 20, intensity: 2, equipment: [BODYWEIGHT], exercises: [{ name: 'Hüft- und Schultermobilität', dose: '20 min' }], note: '' },
+    ],
+  },
+  belastung: {
+    focus: 'Allgemeine Form verbessern',
+    explanation: 'Ohne Kampftermin trainierst du Kraft, Ausdauer und Beweglichkeit gleichmäßig. Nach drei Wochen folgt eine leichtere Woche.',
+    sessions: [
+      { title: 'Kraft Ganzkörper', kind: 'kraft', durationMin: 45, intensity: 6, equipment: [BODYWEIGHT], exercises: [{ name: 'Hüftheben (Glute Bridge)', dose: '3 × 12' }, { name: 'Liegestütz', dose: '3 × 12' }], note: '' },
+      { title: 'Lockerer Dauerlauf', kind: 'ausdauer', durationMin: 40, intensity: 5, equipment: [BODYWEIGHT], exercises: [{ name: 'Lauf im Gesprächstempo', dose: '35 min' }], note: '' },
+      { title: 'Mobilität', kind: 'mobilitaet', durationMin: 25, intensity: 3, equipment: [BODYWEIGHT], exercises: [{ name: 'Mobilitätsroutine', dose: '25 min' }], note: '' },
+    ],
+  },
+  entlastung: {
+    focus: 'Erholen, dann von vorn',
+    explanation: 'In der Entlastungswoche trainierst du deutlich weniger. Danach beginnt der Zyklus wieder mit drei Belastungswochen.',
+    sessions: [
+      { title: 'Lockern', kind: 'regeneration', durationMin: 25, intensity: 2, equipment: [BODYWEIGHT], exercises: [{ name: 'Dehnen & Spaziergang', dose: '25 min' }], note: '' },
+    ],
+  },
   aufbau: {
     focus: 'Grundkraft und Grundlagenausdauer aufbauen',
     explanation:
       'Zwei Krafteinheiten und ein ruhiger Lauf legen das Fundament. Sie liegen an Tagen ohne Sparring, damit du dort frisch bist.',
     sessions: [
-      { title: 'Kraft Ganzkörper', kind: 'kraft', durationMin: 50, intensity: 6, equipment: [BODYWEIGHT], exercises: [{ name: 'Split Squat (knieschonend)', dose: '3 × 10 pro Bein, 90 s Pause' }, { name: 'Liegestütz', dose: '3 × 12' }, { name: 'Unterarmstütz', dose: '3 × 40 s' }], note: 'Bei Knieschmerzen Split Squat durch Hüftheben ersetzen.' },
+      { title: 'Kraft Ganzkörper', kind: 'kraft', durationMin: 50, intensity: 6, equipment: [BODYWEIGHT], exercises: [{ name: 'Hüftheben (Glute Bridge)', dose: '3 × 12, 90 s Pause' }, { name: 'Liegestütz', dose: '3 × 12' }, { name: 'Unterarmstütz', dose: '3 × 40 s' }], note: 'Knieschonend: keine tiefen Beugungen.' },
       { title: 'Lockerer Dauerlauf', kind: 'ausdauer', durationMin: 40, intensity: 5, equipment: [BODYWEIGHT], exercises: [{ name: 'Lauf im Gesprächstempo', dose: '35 min' }, { name: 'Dehnen', dose: '5 min' }], note: '' },
       { title: 'Mobilität', kind: 'mobilitaet', durationMin: 25, intensity: 3, equipment: [BODYWEIGHT], exercises: [{ name: 'Hüft- und Schultermobilität', dose: '2 Runden à 10 min' }], note: '' },
     ],
@@ -62,7 +87,7 @@ const TEMPLATES: Record<TrainingPhase['key'], { focus: string; explanation: stri
     explanation: 'Intervalle im 3-Minuten-Takt bereiten dich auf die Runden vor. Die Kraft wird explosiver.',
     sessions: [
       { title: 'Schnellkraft', kind: 'kraft', durationMin: 45, intensity: 7, equipment: [BODYWEIGHT], exercises: [{ name: 'Explosive Liegestütz', dose: '4 × 6' }, { name: 'Medizinball-Würfe (alternativ Schattenboxen schnell)', dose: '5 × 20 s' }], note: '' },
-      { title: 'Rundenintervalle', kind: 'intervalle', durationMin: 35, intensity: 7, equipment: [BODYWEIGHT], exercises: [{ name: 'Schattenboxen + Burpees', dose: '6 × 3 min, 1 min Pause' }], note: '' },
+      { title: 'Rundenintervalle', kind: 'intervalle', durationMin: 35, intensity: 7, equipment: [BODYWEIGHT], exercises: [{ name: 'Schattenboxen + Bergsteiger', dose: '6 × 3 min, 1 min Pause' }], note: '' },
       { title: 'Regeneration', kind: 'regeneration', durationMin: 25, intensity: 2, equipment: [BODYWEIGHT], exercises: [{ name: 'Spaziergang + Dehnen', dose: '25 min' }], note: '' },
     ],
   },
@@ -103,7 +128,7 @@ export function demoTrainingPlan(profile: FighterProfile, todayIso: string): { p
     phases: phases.map((p) => {
       const t = TEMPLATES[p.key];
       // In der Taper-Phase keine Einheit am Wochentag von Kampf und Wiegen.
-      const phaseDays = p.key === 'taper' ? days.filter((d) => d !== fd.fightDay && d !== fd.weighInDay) : days;
+      const phaseDays = p.key === 'taper' && fd ? days.filter((d) => d !== fd.fightDay && d !== fd.weighInDay) : days;
       const count = Math.min(p.limits.maxExtraSessionsPerWeek, t.sessions.length, phaseDays.length);
       return {
         phase: p.key,
@@ -121,6 +146,8 @@ export function demoTrainingPlan(profile: FighterProfile, todayIso: string): { p
       ? 'Beispiel: Übungen mit Sprüngen und tiefen Kniebeugen wurden weggelassen oder durch knieschonende Varianten ersetzt.'
       : '',
     generalTips: ['Vorschau: Das ist ein Beispielplan, nicht von der KI erstellt.', '7–9 Stunden Schlaf pro Nacht'],
+    wuensche_umgesetzt: (profile.wishes ?? '').trim() ? ['Beispiel: Zusatztraining zu Hause mit deiner Ausrüstung'] : [],
+    wuensche_nicht_umgesetzt: [],
   };
   return { plan, phases };
 }

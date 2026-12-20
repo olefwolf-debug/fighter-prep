@@ -1,22 +1,35 @@
 import { INPUT_LIMITS } from '@/config/input-limits';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Disclaimer } from '@/components/disclaimer';
-import { Button, ChoiceChips, MultiChips, Section, TextField, YesNo } from '@/components/form';
+import { Button, Checkbox, ChoiceChips, MultiChips, Section, TextField, YesNo } from '@/components/form';
 import { DateField } from '@/components/picker-field';
 import { SessionEditor } from '@/components/session-editor';
-import { validateDraft, type ValidationErrors } from '@/lib/profile-validation';
-import { loadDraft, saveDraft, saveProfile } from '@/lib/storage';
+import { fightChanged, isOutdated } from '@/lib/plan-store';
+import {
+  applyDraftPatch,
+  formatGermanDate,
+  profileToDraft,
+  validateDraft,
+  visibleFields,
+  type ValidationErrors,
+} from '@/lib/profile-validation';
+import { loadDraft, loadProfile, loadTrainingPlan, saveDraft, saveProfile, type StoredTrainingPlan } from '@/lib/storage';
 import { colors, radius } from '@/theme';
 import {
+  COMEBACK_REASONS,
   DIETS,
   EQUIPMENT,
+  EXPERIENCES,
   INTOLERANCES,
+  PAUSE_LENGTHS,
   SPORTS,
   emptyDraft,
   emptySession,
+  type FighterProfile,
   type ProfileDraft,
   type SessionDraft,
 } from '@/types/profile';
@@ -28,14 +41,23 @@ const WEIGH_IN_PRESETS = [
 ];
 
 export default function InputScreen() {
+  const { bearbeiten } = useLocalSearchParams<{ bearbeiten?: string }>();
   const [draft, setDraft] = useState<ProfileDraft | null>(null);
   const [errors, setErrors] = useState<ValidationErrors>({});
+  const [savedProfile, setSavedProfile] = useState<FighterProfile | null>(null);
+  const [stored, setStored] = useState<StoredTrainingPlan | null>(null);
+  const [askRecreate, setAskRecreate] = useState(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
-  // Gespeicherte Eingaben laden.
+  // Gespeicherte Eingaben laden. „Meine Daten bearbeiten“: Formular mit den gespeicherten Werten vorausfüllen.
   useEffect(() => {
-    loadDraft().then((saved) => setDraft(saved ? { ...emptyDraft(), ...saved } : emptyDraft()));
-  }, []);
+    Promise.all([loadDraft(), loadProfile(), loadTrainingPlan()]).then(([saved, profile, plan]) => {
+      setSavedProfile(profile);
+      setStored(plan);
+      if (bearbeiten && profile) setDraft(profileToDraft(profile));
+      else setDraft(saved ?? emptyDraft());
+    });
+  }, [bearbeiten]);
 
   // Jede Änderung automatisch speichern.
   useEffect(() => {
@@ -51,19 +73,34 @@ export default function InputScreen() {
   }
 
   // Immer vom aktuellsten Stand ausgehen, damit schnelle Klicks nichts überschreiben.
-  const set = (patch: Partial<ProfileDraft>) => setDraft((d) => (d ? { ...d, ...patch } : d));
+  // applyDraftPatch leert abhängige Felder (z. B. Einkaufszettel bei Ernährungsplan „Nein“).
+  const set = (patch: Partial<ProfileDraft>) => setDraft((d) => (d ? applyDraftPatch(d, patch) : d));
+  const show = visibleFields(draft);
+  // Gibt es schon einen Plan, laufen Änderungen am Kampftermin über „Kampfdatum hat sich geändert“.
+  const fightLocked = stored !== null && savedProfile !== null;
   const updateSessions = (fn: (sessions: SessionDraft[]) => SessionDraft[]) =>
     setDraft((d) => (d ? { ...d, sessions: fn(d.sessions) } : d));
   const errorCount = Object.keys(errors).length;
 
   const onSubmit = async () => {
-    const result = validateDraft(draft);
+    // Kampftermin gesperrt: immer die gespeicherten Werte verwenden.
+    const toCheck = fightLocked && savedProfile ? { ...draft, ...fightFieldsOf(savedProfile) } : draft;
+    const result = validateDraft(toCheck);
     setErrors(result.errors);
     if (!result.profile) {
       scrollRef.current?.scrollTo({ y: 0, animated: true });
       return;
     }
-    await saveProfile(result.profile);
+    let profile = result.profile;
+    if (fightLocked && savedProfile && fightChanged(profile, savedProfile)) {
+      profile = { ...profile, fightDate: savedProfile.fightDate, weighInHoursBeforeFight: savedProfile.weighInHoursBeforeFight };
+    }
+    await saveProfile(profile);
+    // Plan vorhanden und etwas Planrelevantes geändert → Plan ist veraltet; fragen, ob neu erstellen.
+    if (isOutdated(stored, profile)) {
+      setAskRecreate(true);
+      return;
+    }
     router.push('/uebersicht');
   };
 
@@ -100,28 +137,57 @@ export default function InputScreen() {
             maxLength={INPUT_LIMITS.sport}
           />
         ) : null}
-        <DateField
-          label="Datum des Kampfs"
-          value={draft.fightDate}
-          onChange={(fightDate) => set({ fightDate })}
-          error={errors.fightDate}
-        />
-        <ChoiceChips
-          label="Wann ist das Wiegen?"
-          options={WEIGH_IN_PRESETS}
-          value={draft.weighInHours}
-          onChange={(weighInHours) => set({ weighInHours })}
-        />
-        <TextField
-          label="Stunden zwischen Wiegen und Kampf"
-          value={draft.weighInHours}
-          onChangeText={(weighInHours) => set({ weighInHours })}
-          placeholder="24"
-          suffix="Std."
-          inputMode="decimal"
-          error={errors.weighInHours}
-          width={200}
-        />
+        {fightLocked && savedProfile ? (
+          <View style={styles.lockedBox}>
+            <Text style={styles.lockedText}>
+              {savedProfile.fightDate
+                ? `Kampf am ${formatGermanDate(savedProfile.fightDate)}, Wiegen ${String(savedProfile.weighInHoursBeforeFight).replace('.', ',')} Std. vorher.`
+                : 'Noch kein Kampfdatum.'}
+            </Text>
+            <Text style={styles.lockedHint}>
+              Du hast schon einen Plan. Ein neues Kampfdatum trägst du hier ein – dann wird dein Plan neu erstellt:
+            </Text>
+            <Button title="Kampfdatum hat sich geändert" variant="secondary" onPress={() => router.push('/kampf-geaendert')} />
+          </View>
+        ) : (
+          <>
+            <Checkbox
+              label="Ich habe noch kein Kampfdatum"
+              value={draft.noFightDate === true}
+              onChange={(noFightDate) => set({ noFightDate })}
+            />
+            {show.fightFields ? (
+              <>
+                <DateField
+                  label="Datum des Kampfs"
+                  value={draft.fightDate}
+                  onChange={(fightDate) => set({ fightDate })}
+                  error={errors.fightDate}
+                />
+                <ChoiceChips
+                  label="Wann ist das Wiegen?"
+                  options={WEIGH_IN_PRESETS}
+                  value={draft.weighInHours}
+                  onChange={(weighInHours) => set({ weighInHours })}
+                />
+                <TextField
+                  label="Stunden zwischen Wiegen und Kampf"
+                  value={draft.weighInHours}
+                  onChangeText={(weighInHours) => set({ weighInHours })}
+                  placeholder="24"
+                  suffix="Std."
+                  inputMode="decimal"
+                  error={errors.weighInHours}
+                  width={200}
+                />
+              </>
+            ) : (
+              <Text style={styles.note}>
+                Ohne Kampfdatum bekommst du einen allgemeinen Trainingsblock und Ernährung zum Gewicht halten – keinen Weightcut.
+              </Text>
+            )}
+          </>
+        )}
       </Section>
 
       <Section title="Körperdaten">
@@ -138,7 +204,8 @@ export default function InputScreen() {
             width={200}
           />
           <TextField
-            label="Zielgewicht beim Wiegen"
+            label={draft.noFightDate ? 'Zielgewicht' : 'Zielgewicht beim Wiegen'}
+            optional={draft.noFightDate === true}
             value={draft.targetWeight}
             onChangeText={(targetWeight) => set({ targetWeight })}
             placeholder="70"
@@ -191,6 +258,58 @@ export default function InputScreen() {
           onChange={(sex) => set({ sex })}
           error={errors.sex}
         />
+      </Section>
+
+      <Section title="Dein Trainingsstand">
+        <ChoiceChips
+          label="Erfahrungsstand"
+          options={EXPERIENCES}
+          value={draft.experience ?? ''}
+          onChange={(experience) => set({ experience })}
+          error={errors.experience}
+        />
+        <Checkbox
+          label="Wiedereinstieg nach einer Pause"
+          value={draft.comebackWanted === true}
+          onChange={(comebackWanted) => set({ comebackWanted })}
+        />
+        {show.comebackFields ? (
+          <>
+            <ChoiceChips
+              label="Grund der Pause"
+              options={COMEBACK_REASONS}
+              value={draft.comebackReason ?? ''}
+              onChange={(comebackReason) => set({ comebackReason })}
+              error={errors.comebackReason}
+            />
+            <ChoiceChips
+              label="Dauer der Pause"
+              options={PAUSE_LENGTHS}
+              value={draft.comebackPause ?? ''}
+              onChange={(comebackPause) => set({ comebackPause })}
+              error={errors.comebackPause}
+            />
+            <TextField
+              label="Was war los? Was sollen wir beachten?"
+              optional
+              value={draft.comebackNote ?? ''}
+              onChangeText={(comebackNote) => set({ comebackNote })}
+              error={errors.comebackNote}
+              maxLength={INPUT_LIMITS.note}
+              counter
+              placeholder="z. B. Bänderriss rechts, Sprünge tun noch weh"
+              multiline
+            />
+            {show.comebackClearance ? (
+              <YesNo
+                label="Hast du eine ärztliche bzw. physiotherapeutische Freigabe fürs Training?"
+                value={draft.comebackClearance ?? null}
+                onChange={(comebackClearance) => set({ comebackClearance })}
+                error={errors.comebackClearance}
+              />
+            ) : null}
+          </>
+        ) : null}
       </Section>
 
       <Section
@@ -251,6 +370,13 @@ export default function InputScreen() {
           onChange={(nutritionWanted) => set({ nutritionWanted })}
           error={errors.nutritionWanted}
         />
+        {show.shoppingList ? (
+          <YesNo
+            label="Wöchentlichen Einkaufszettel erstellen?"
+            value={draft.shoppingList === true}
+            onChange={(shoppingList) => set({ shoppingList })}
+          />
+        ) : null}
         {draft.nutritionWanted ? (
           <>
             <ChoiceChips
@@ -299,15 +425,48 @@ export default function InputScreen() {
         ) : null}
       </Section>
 
+      {show.weightCut ? (
+        <Section
+          title="Weightcut"
+          hint="Ein Weightcut ist das kurzfristige Abkochen von Gewicht vor dem Wiegen. Die App plant ihn nur innerhalb fester Sicherheitsgrenzen."
+        >
+          <YesNo
+            label="Planst du einen Weightcut?"
+            value={draft.weightCutWanted}
+            onChange={(weightCutWanted) => set({ weightCutWanted })}
+            error={errors.weightCutWanted}
+          />
+          {show.cutSupervised ? (
+            <>
+              <Text style={styles.note}>
+                Als Anfänger plant die App einen akuten Cut nur, wenn du ihn mit qualifizierter Betreuung machst (Trainer:in,
+                Ärztin/Arzt oder Ernährungsfachkraft) – und nur bis zur empfohlenen Grenze.
+              </Text>
+              <Checkbox
+                label="Ich mache den Weightcut mit qualifizierter Betreuung"
+                value={draft.cutSupervised === true}
+                onChange={(cutSupervised) => set({ cutSupervised })}
+              />
+            </>
+          ) : null}
+        </Section>
+      ) : null}
+
       <Section
-        title="Weightcut"
-        hint="Ein Weightcut ist das kurzfristige Abkochen von Gewicht vor dem Wiegen. Die App plant ihn nur innerhalb fester Sicherheitsgrenzen."
+        title="Deine Wünsche & Hinweise"
+        hint="Was sollen wir bei deinem Training und deiner Ernährung noch beachten? Z. B. Lieblingsgerichte, Trainingsgeräte zu Hause, Tage ohne Zeit, Übungen, die du nicht magst."
       >
-        <YesNo
-          label="Planst du einen Weightcut?"
-          value={draft.weightCutWanted}
-          onChange={(weightCutWanted) => set({ weightCutWanted })}
-          error={errors.weightCutWanted}
+        <TextField
+          label="Wünsche & Hinweise"
+          optional
+          value={draft.wishes ?? ''}
+          onChangeText={(wishes) => set({ wishes })}
+          error={errors.wishes}
+          maxLength={INPUT_LIMITS.wishes}
+          counter
+          multiline
+          placeholder="z. B. Training lieber morgens, kein Fisch"
+          hint="Sicherheitsgrenzen der App (z. B. beim Gewichtsverlust) können hierüber nicht verändert werden."
         />
       </Section>
 
@@ -318,11 +477,40 @@ export default function InputScreen() {
       ) : null}
       <Button title="Speichern und weiter" onPress={onSubmit} />
       <Text style={styles.saveNote}>Deine Eingaben werden automatisch auf diesem Gerät gespeichert.</Text>
+
+      <ConfirmDialog
+        visible={askRecreate}
+        title="Deine Daten haben sich geändert"
+        message="Soll dein Plan neu erstellt werden? Bis dahin ist dein bisheriger Plan als „veraltet“ markiert."
+        confirmLabel="Neu erstellen"
+        cancelLabel="Später"
+        onConfirm={() => {
+          setAskRecreate(false);
+          router.push({ pathname: '/trainingsplan', params: { neu: '1' } });
+        }}
+        onCancel={() => {
+          setAskRecreate(false);
+          router.push('/uebersicht');
+        }}
+      />
     </ScrollView>
   );
 }
 
+/** Kampftermin-Felder aus dem gespeicherten Profil (wenn sie im Formular gesperrt sind). */
+function fightFieldsOf(p: FighterProfile): Partial<ProfileDraft> {
+  return {
+    noFightDate: p.fightDate === null,
+    fightDate: p.fightDate ? formatGermanDate(p.fightDate) : '',
+    weighInHours: p.weighInHoursBeforeFight === null ? '' : String(p.weighInHoursBeforeFight).replace('.', ','),
+  };
+}
+
 const styles = StyleSheet.create({
+  note: { fontSize: 14, color: colors.textMuted, lineHeight: 20 },
+  lockedBox: { gap: 8 },
+  lockedText: { fontSize: 15, fontWeight: '600', color: colors.text },
+  lockedHint: { fontSize: 14, color: colors.textMuted, lineHeight: 20 },
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   container: {
     padding: 20,

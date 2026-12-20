@@ -4,9 +4,13 @@
 import { INPUT_LIMITS as L } from '@/config/input-limits';
 import { WEIGHT_LOSS } from '@/config/weight-loss-config';
 import { MAX_YEARS_AHEAD, fightDateBounds } from '@/lib/calendar';
-import type { FighterProfile, ProfileDraft, TrainingSession } from '@/types/profile';
+import { charCount, sanitizeFreeText } from '@/lib/free-text';
+import { EQUIPMENT, INTOLERANCES, SPORTS, type Comeback, type FighterProfile, type ProfileDraft, type TrainingSession } from '@/types/profile';
 
 export type ValidationErrors = Record<string, string>;
+
+const EQUIPMENT_SET = new Set(EQUIPMENT);
+const INTOLERANCE_SET = new Set(INTOLERANCES);
 
 export interface ValidationResult {
   profile: FighterProfile | null;
@@ -82,9 +86,12 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
     checkLength(errors, 'sportOther', sport, L.sport);
   }
 
-  // Kampfdatum
-  const fightDate = parseGermanDate(draft.fightDate);
-  if (!fightDate) {
+  // Kampfdatum (entfällt bei „Ich habe noch kein Kampfdatum“)
+  const noFight = draft.noFightDate === true;
+  const fightDate = noFight ? null : parseGermanDate(draft.fightDate);
+  if (noFight) {
+    // nichts zu prüfen
+  } else if (!fightDate) {
     errors.fightDate = 'Bitte ein gültiges Datum im Format TT.MM.JJJJ eingeben.';
   } else {
     const { minIso, maxIso } = fightDateBounds(today);
@@ -97,7 +104,11 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
 
   // Körperdaten
   const currentWeightKg = checkRange(errors, 'currentWeight', draft.currentWeight, 35, 200, 'das Gewicht', 'kg');
-  const targetWeightKg = checkRange(errors, 'targetWeight', draft.targetWeight, 35, 200, 'das Zielgewicht', 'kg');
+  // Ohne Kampfdatum ist das Zielgewicht freiwillig.
+  const targetWeightKg =
+    noFight && !draft.targetWeight.trim()
+      ? null
+      : checkRange(errors, 'targetWeight', draft.targetWeight, 35, 200, 'das Zielgewicht', 'kg');
   const heightCm = checkRange(errors, 'height', draft.height, 120, 230, 'die Größe', 'cm');
   // Körperfett ist freiwillig – leer = wird geschätzt.
   const bodyFatText = (draft.bodyFat ?? '').trim();
@@ -109,7 +120,7 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
   if (!draft.sex) errors.sex = 'Bitte auswählen.';
 
   // Wiegen
-  const weighInHours = checkRange(errors, 'weighInHours', draft.weighInHours, 0, 72, 'die Stunden', 'Stunden');
+  const weighInHours = noFight ? null : checkRange(errors, 'weighInHours', draft.weighInHours, 0, 72, 'die Stunden', 'Stunden');
 
   // Trainingseinheiten
   const trainingSessions: TrainingSession[] = [];
@@ -157,8 +168,34 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
   const intolerances = [...draft.intolerances];
   if (draft.intolerancesOther.trim()) intolerances.push(draft.intolerancesOther.trim());
 
-  // Weightcut
-  if (draft.weightCutWanted === null) errors.weightCutWanted = 'Bitte Ja oder Nein wählen.';
+  // Weightcut (ohne Kampfdatum gibt es keinen)
+  if (!noFight && draft.weightCutWanted === null) errors.weightCutWanted = 'Bitte Ja oder Nein wählen.';
+
+  // Trainingsstand
+  if (!draft.experience) errors.experience = 'Bitte deinen Erfahrungsstand wählen.';
+  let comeback: Comeback | null = null;
+  if (draft.comebackWanted) {
+    if (!draft.comebackReason) errors.comebackReason = 'Bitte einen Grund wählen.';
+    if (!draft.comebackPause) errors.comebackPause = 'Bitte die Dauer der Pause wählen.';
+    const note = draft.comebackNote ?? '';
+    if (charCount(note.trim()) > L.note) errors.comebackNote = `Bitte höchstens ${L.note} Zeichen (jetzt ${charCount(note.trim())}).`;
+    const needsClearance = draft.comebackReason === 'verletzung' || draft.comebackReason === 'krankheit';
+    if (needsClearance && (draft.comebackClearance === null || draft.comebackClearance === undefined)) {
+      errors.comebackClearance = 'Bitte Ja oder Nein wählen.';
+    }
+    if (draft.comebackReason && draft.comebackPause) {
+      comeback = {
+        reason: draft.comebackReason,
+        pause: draft.comebackPause,
+        note: sanitizeFreeText(note, L.note),
+        clearance: needsClearance ? (draft.comebackClearance ?? null) : null,
+      };
+    }
+  }
+
+  // Wünsche
+  const wishes = draft.wishes ?? '';
+  if (charCount(wishes.trim()) > L.wishes) errors.wishes = `Bitte höchstens ${L.wishes} Zeichen (jetzt ${charCount(wishes.trim())}).`;
 
   if (Object.keys(errors).length > 0) return { profile: null, errors };
 
@@ -166,14 +203,14 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
     errors,
     profile: {
       sport,
-      fightDate: fightDate!,
+      fightDate,
       currentWeightKg: currentWeightKg!,
-      targetWeightKg: targetWeightKg!,
+      targetWeightKg,
       heightCm: heightCm!,
       bodyFatPercent,
       age: age!,
       sex: draft.sex as FighterProfile['sex'],
-      weighInHoursBeforeFight: weighInHours!,
+      weighInHoursBeforeFight: weighInHours,
       trainingSessions,
       equipment,
       injuries: draft.injuries.trim(),
@@ -183,8 +220,101 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
         dietCustom: draft.nutritionWanted && draft.diet === 'andere' ? (draft.dietOther ?? '').trim() : '',
         intolerances: draft.nutritionWanted ? intolerances : [],
         dislikes: draft.nutritionWanted ? draft.dislikes.trim() : '',
+        shoppingList: draft.nutritionWanted ? draft.shoppingList === true : false,
       },
-      weightCutWanted: draft.weightCutWanted!,
+      weightCutWanted: noFight ? false : draft.weightCutWanted!,
+      experience: draft.experience as NonNullable<FighterProfile['experience']>,
+      comeback,
+      cutSupervised: draft.experience === 'anfaenger' && !noFight && draft.weightCutWanted === true ? draft.cutSupervised === true : false,
+      wishes: sanitizeFreeText(wishes, L.wishes),
     },
+  };
+}
+
+/**
+ * Änderung im Formular übernehmen – mit abhängigen Feldern, damit keine versteckten Werte übrig bleiben:
+ * - Ernährungsplan „Nein“ → Einkaufszettel „Nein“
+ * - „Ich habe noch kein Kampfdatum“ → Kampfdatum, Wiegezeit, Weightcut leeren
+ * - Wiedereinstieg abgehakt → Grund, Dauer, Text, Freigabe leeren
+ * - Freigabe nur bei Verletzung/Krankheit
+ * - „mit Betreuung“ nur bei Anfängern mit Weightcut
+ */
+export function applyDraftPatch(draft: ProfileDraft, patch: Partial<ProfileDraft>): ProfileDraft {
+  const next = { ...draft, ...patch };
+  if (next.nutritionWanted !== true) next.shoppingList = false;
+  if (next.noFightDate) {
+    next.fightDate = '';
+    next.weighInHours = '';
+    next.weightCutWanted = null;
+  }
+  if (!next.comebackWanted) {
+    next.comebackReason = '';
+    next.comebackPause = '';
+    next.comebackNote = '';
+    next.comebackClearance = null;
+  }
+  if (next.comebackReason === 'sonstiges') next.comebackClearance = null;
+  if (next.experience !== 'anfaenger' || next.weightCutWanted !== true) next.cutSupervised = false;
+  return next;
+}
+
+/** Welche Zusatzfelder sind sichtbar? (eine Stelle für Formular und Tests) */
+export const visibleFields = (draft: ProfileDraft) => ({
+  shoppingList: draft.nutritionWanted === true,
+  fightFields: !draft.noFightDate,
+  weightCut: !draft.noFightDate,
+  comebackFields: draft.comebackWanted === true,
+  comebackClearance: draft.comebackWanted === true && (draft.comebackReason === 'verletzung' || draft.comebackReason === 'krankheit'),
+  cutSupervised: draft.experience === 'anfaenger' && !draft.noFightDate && draft.weightCutWanted === true,
+});
+
+const fmtNum = (n: number) => String(n).replace('.', ',');
+
+/** Gespeichertes Profil → ausgefülltes Formular („Meine Daten bearbeiten“). */
+export function profileToDraft(p: FighterProfile): ProfileDraft {
+  const knownSport = SPORTS.includes(p.sport) && p.sport !== 'Andere';
+  const knownEquipment = p.equipment.filter((e) => EQUIPMENT_SET.has(e));
+  const otherEquipment = p.equipment.filter((e) => !EQUIPMENT_SET.has(e));
+  const knownIntol = p.nutrition.intolerances.filter((e) => INTOLERANCE_SET.has(e));
+  const otherIntol = p.nutrition.intolerances.filter((e) => !INTOLERANCE_SET.has(e));
+  return {
+    sport: knownSport ? p.sport : 'Andere',
+    sportOther: knownSport ? '' : p.sport,
+    noFightDate: p.fightDate === null,
+    fightDate: p.fightDate ? formatGermanDate(p.fightDate) : '',
+    currentWeight: fmtNum(p.currentWeightKg),
+    targetWeight: p.targetWeightKg === null ? '' : fmtNum(p.targetWeightKg),
+    height: fmtNum(p.heightCm),
+    bodyFat: p.bodyFatPercent == null ? '' : fmtNum(p.bodyFatPercent),
+    age: String(p.age),
+    sex: p.sex,
+    weighInHours: p.weighInHoursBeforeFight === null ? '' : fmtNum(p.weighInHoursBeforeFight),
+    sessions: p.trainingSessions.map((s) => ({
+      id: s.id,
+      day: s.day,
+      startTime: s.startTime,
+      durationMin: String(s.durationMin),
+      intensity: s.intensity,
+      type: s.type,
+    })),
+    equipment: knownEquipment,
+    equipmentOther: otherEquipment.join(', '),
+    injuries: p.injuries,
+    nutritionWanted: p.nutrition.wanted,
+    diet: p.nutrition.diet ?? '',
+    dietOther: p.nutrition.dietCustom,
+    intolerances: knownIntol,
+    intolerancesOther: otherIntol.join(', '),
+    dislikes: p.nutrition.dislikes,
+    shoppingList: p.nutrition.shoppingList ?? false,
+    weightCutWanted: p.fightDate === null ? null : p.weightCutWanted,
+    experience: p.experience ?? 'fortgeschritten',
+    comebackWanted: !!p.comeback,
+    comebackReason: p.comeback?.reason ?? '',
+    comebackPause: p.comeback?.pause ?? '',
+    comebackNote: p.comeback?.note ?? '',
+    comebackClearance: p.comeback?.clearance ?? null,
+    cutSupervised: p.cutSupervised ?? false,
+    wishes: p.wishes ?? '',
   };
 }

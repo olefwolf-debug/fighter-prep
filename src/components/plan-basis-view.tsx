@@ -109,10 +109,12 @@ export function PlanBasisView({ basis }: { basis: PlanBasis }) {
                   label="Über Ernährung"
                   value={w.dietLossKg > 0 ? `${fmt(w.dietLossKg)} kg (${w.dietWeeks} Wo., anfangs ${fmt2(w.weeklyRateKg)} kg/Wo.)` : '–'}
                 />
-                <Row label="Akuter Cut (Kampfwoche)" value={w.cutKg > 0 ? `${fmt(w.cutKg)} kg (${fmt(w.cutPercent)} %)` : '–'} />
+                {!basis.noFight ? (
+                  <Row label="Akuter Cut (Kampfwoche)" value={w.cutKg > 0 ? `${fmt(w.cutKg)} kg (${fmt(w.cutPercent)} %)` : '–'} />
+                ) : null}
               </>
             ) : null}
-            {!basis.limit.minor && basis.limit.errors.length === 0 ? (
+            {!basis.noFight && !basis.limit.minor && basis.limit.errors.length === 0 ? (
               <>
                 <Row
                   label="Sicher möglich (empfohlen)"
@@ -135,7 +137,13 @@ export function PlanBasisView({ basis }: { basis: PlanBasis }) {
             ) : null}
           </>
         ) : null}
-        <Row label="Wiegen" value={`${formatGermanDate(basis.dates.weighIn)} (${daysLabel(basis.daysToWeighIn)})`} />
+        {basis.noFight ? (
+          basis.mode === 'loss' && basis.status !== 'rejected' ? (
+            <Row label="Ziel erreicht etwa" value={formatGermanDate(basis.dates.weighIn)} />
+          ) : null
+        ) : (
+          <Row label="Wiegen" value={`${formatGermanDate(basis.dates.weighIn)} (${daysLabel(basis.daysToWeighIn)})`} />
+        )}
 
         {basis.curve.length > 1 ? (
           <View style={styles.curve}>

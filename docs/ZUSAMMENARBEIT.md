@@ -24,16 +24,17 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 - Ole kann nicht programmieren: alles auf Deutsch, einfach, in kleinen Schritten erklären; bei größeren Änderungen erst kurz einen Plan vorschlagen; Fehler selbst finden und beheben.
 - Handy zuerst.
 - „Code rechnet, KI plant“: Sicherheitsgrenzen in `src/config/safety-config.ts`, `src/config/weight-loss-config.ts` und `src/config/training-config.ts` nie ohne Rückfrage lockern. Nie Diuretika, Abführmittel, Erbrechen oder extremes Entwässern empfehlen.
-- Stand: Schritt 1–4 fertig (Einrichtung, Formular, Berechnungen, Trainingsplan). Nächster Schritt: 5 (Ernährungsplan). Vorschau für GitHub Pages ist vorbereitet, aber nicht veröffentlicht (`docs/VORSCHAU.md`). Letzter Testbericht: `docs/TESTBERICHT-2026-12-19.md`.
+- Stand: Schritt 1–4 fertig (Einrichtung, Formular, Berechnungen, Trainingsplan – echter KI-Test am 20.12.2026 erfolgreich) plus 7 Zusatzfunktionen (siehe Verlauf 20.12.). Nächster Schritt: 5 (Ernährungsplan, inkl. Einkaufszettel-Logik und Ernährungs-Teile der Zusatzfunktionen).
+- Freitext (Wünsche, Wiedereinstieg, Rückmeldung) geht nur bereinigt (`src/lib/free-text.ts`) und als Datenblock an die KI; Ergebnis wird immer vom Code geprüft (`validate-plan.ts`). Gespeicherte alte Daten werden beim Laden ergänzt (`src/lib/migrate.ts`). Vorschau für GitHub Pages ist vorbereitet, aber nicht veröffentlicht (`docs/VORSCHAU.md`). Letzter Testbericht: `docs/TESTBERICHT-2026-12-19.md`.
 
 ## Gerade in Arbeit
 
 | Wer | Was | Dateien | Seit |
 |-----|-----|---------|------|
-| PC-Chat | 7 neue Funktionen: Erfahrungsstand/Wiedereinstieg, Wunschfeld, ohne Kampfdatum, Daten ändern, Kampf verschoben, Plan anpassen, Einkaufszettel-Schalter | fast alles unter src/ (Formular, Typen, Speicherung, Training, Rechnung, Seiten) | 20.12.2026 |
 
 ## Verlauf
 
+- 20.12.2026 – PC-Chat: 7 neue Funktionen. (1) Einkaufszettel-Schalter (Logik folgt in Schritt 5). (2) Feld „Deine Wünsche & Hinweise“ (500 Zeichen, Schutz gegen Manipulation, Liste „umgesetzt/nicht umgesetzt“). (3) „Plan anpassen“ mit Rückmeldung, neuer Plan erst nach „Übernehmen“; max. 5 neue Pläne pro Tag und Gerät (`src/config/app-limits.ts`, `src/lib/rate-limit.ts`). (4) „Meine Daten bearbeiten“ vorausgefüllt, Plan „veraltet“ + Rückfrage. (5) „Kampfdatum hat sich geändert“ mit zwei Bestätigungen (LÖSCHEN), alter Plan erst gelöscht, wenn der neue gespeichert ist. (6) „Ich habe noch kein Kampfdatum“: 4-Wochen-Zyklus, Ernährung zum Halten bzw. nur empfohlenes Tempo. (7) Erfahrungsstand + Wiedereinstieg: weniger Umfang, keine Maximaltests, Körperregion-Prüfung (`src/config/injury-regions.ts`, `src/lib/training/rules.ts`), Gewichtsverlust nur bis „empfohlen“; Anfänger-Cut nur mit Betreuung. 408 Tests grün.
 - 20.12.2026 – PC-Chat: Alltagsverbrauch-Faktor 1,3 → 1,4 (`ENERGY.baseActivityFactor`, Entscheidung Ole) – Diät über die Ernährung jetzt ca. 0,4 statt 0,25 kg/Woche möglich.
 - 20.12.2026 – PC-Chat: Gewichtsverlust-Limit nach Studienlage neu (chronisch + akut, empfohlen/maximal; `src/lib/calc/weight-limit.ts`, `src/config/weight-loss-config.ts`, Doku `docs/GEWICHTSLIMIT.md`). Neues optionales Feld Körperfett. Unter 18 keine Abnehm-/Weightcut-Pläne (Entscheidung Ole). Alte Grenzen in `safety-config.ts` entfernt.
 - 19.12.2026 – PC-Chat: Funde aus dem Testbericht behoben (Punkte 1, 2, 4, 7–16, 19; Details oben im Testbericht). Schritt 4 damit fertig bis auf den echten KI-Test. Neu: `src/config/input-limits.ts` (Textlängen für Formular und Server).

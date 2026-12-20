@@ -1,4 +1,4 @@
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -8,56 +8,102 @@ import { TrainingPlanView } from '@/components/training-plan-view';
 import { VorschauBanner } from '@/components/vorschau-banner';
 import { requestTrainingPlan } from '@/lib/api';
 import { localIsoDate } from '@/lib/calendar';
+import { isOutdated } from '@/lib/plan-store';
 import { fightDays } from '@/lib/training/phases';
-import { loadProfile, loadTrainingPlan, saveTrainingPlan, type StoredTrainingPlan } from '@/lib/storage';
+import { trainingNotices } from '@/lib/training/rules';
+import {
+  deleteCandidatePlan,
+  loadCandidatePlan,
+  loadProfile,
+  loadTrainingPlan,
+  saveTrainingPlan,
+  type StoredTrainingPlan,
+} from '@/lib/storage';
 import { colors, radius } from '@/theme';
 import type { FighterProfile } from '@/types/profile';
 
-/** Nur die Angaben, die den Trainingsplan beeinflussen. */
-const trainingKey = (p: FighterProfile) =>
-  JSON.stringify([
-    p.sport,
-    p.fightDate,
-    p.weighInHoursBeforeFight,
-    p.age,
-    p.sex,
-    p.currentWeightKg,
-    p.trainingSessions,
-    p.equipment,
-    p.injuries,
-  ]);
+/** Umgesetzte / nicht umgesetzte Wünsche – nur als reiner Text angezeigt. */
+function WishList({ stored }: { stored: StoredTrainingPlan }) {
+  const done = stored.plan.wuensche_umgesetzt ?? [];
+  const notDone = stored.plan.wuensche_nicht_umgesetzt ?? [];
+  if (done.length === 0 && notDone.length === 0) return null;
+  return (
+    <View style={styles.card}>
+      <Text style={styles.boxTitle}>Deine Wünsche</Text>
+      {done.map((t, i) => (
+        <Text key={`d${i}`} style={styles.tip}>
+          ✓ {t}
+        </Text>
+      ))}
+      {notDone.map((t, i) => (
+        <Text key={`n${i}`} style={styles.tip}>
+          ✗ {t}
+        </Text>
+      ))}
+    </View>
+  );
+}
 
 export default function TrainingPlanScreen() {
+  const { neu } = useLocalSearchParams<{ neu?: string }>();
   const [profile, setProfile] = useState<FighterProfile | null | undefined>(undefined);
   const [stored, setStored] = useState<StoredTrainingPlan | null>(null);
+  const [candidate, setCandidate] = useState<StoredTrainingPlan | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const autoStarted = useRef(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
 
-  useFocusEffect(
-    useCallback(() => {
-      Promise.all([loadProfile(), loadTrainingPlan()]).then(([p, t]) => {
-        setProfile(p);
-        setStored(t);
-      });
-    }, []),
-  );
-
-  const create = async () => {
-    if (!profile || loading) return;
+  const create = useCallback(async (profile: FighterProfile, stored: StoredTrainingPlan | null) => {
     setLoading(true);
     setError(null);
     try {
       const result = await requestTrainingPlan(profile);
-      const next: StoredTrainingPlan = { ...result, profile, createdAt: new Date().toISOString() };
+      // Erst nach Erfolg speichern – bei einem Fehler bleibt der bisherige Plan erhalten.
+      const next: StoredTrainingPlan = {
+        ...result,
+        profile,
+        createdAt: new Date().toISOString(),
+        version: (stored?.version ?? 0) + 1,
+      };
       await saveTrainingPlan(next);
+      await deleteCandidatePlan();
       setStored(next);
+      setCandidate(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unbekannter Fehler.');
     } finally {
       setLoading(false);
       scrollRef.current?.scrollTo({ y: 0, animated: true });
     }
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      Promise.all([loadProfile(), loadTrainingPlan(), loadCandidatePlan()]).then(([p, t, c]) => {
+        setProfile(p);
+        setStored(t);
+        setCandidate(c);
+        // „Deine Daten haben sich geändert – Neu erstellen“: direkt einmal starten.
+        if (neu === '1' && p && !autoStarted.current) {
+          autoStarted.current = true;
+          create(p, t);
+        }
+      });
+    }, [neu, create]),
+  );
+
+  const acceptCandidate = async () => {
+    if (!candidate) return;
+    await saveTrainingPlan(candidate);
+    await deleteCandidatePlan();
+    setStored(candidate);
+    setCandidate(null);
+    scrollRef.current?.scrollTo({ y: 0, animated: true });
+  };
+  const keepOld = async () => {
+    await deleteCandidatePlan();
+    setCandidate(null);
   };
 
   if (profile === undefined) {
@@ -77,9 +123,10 @@ export default function TrainingPlanScreen() {
     );
   }
 
-  const outdated = stored !== null && trainingKey(stored.profile) !== trainingKey(profile);
+  const outdated = isOutdated(stored, profile);
   const todayIso = localIsoDate(new Date());
-  const fightPassed = profile.fightDate < todayIso;
+  const fightPassed = profile.fightDate !== null && profile.fightDate < todayIso;
+  const notices = trainingNotices(profile);
 
   return (
     <ScrollView ref={scrollRef} contentContainerStyle={styles.container}>
@@ -112,26 +159,83 @@ export default function TrainingPlanScreen() {
 
       {outdated && !loading ? (
         <View style={styles.warnBox}>
+          <Text style={styles.boxTitle}>Veraltet</Text>
           <Text style={styles.warnText}>
             Deine Angaben haben sich seit der Erstellung geändert. Erstelle den Plan neu, damit er wieder passt.
           </Text>
         </View>
       ) : null}
 
+      {candidate && !loading ? (
+        <View style={styles.candidateBox}>
+          <Text style={styles.boxTitle}>Dein angepasster Plan ist fertig</Text>
+          <Text style={styles.infoText}>
+            Vergleiche ihn unten mit deinem bisherigen Plan. Der bisherige bleibt, bis du den neuen übernimmst.
+          </Text>
+          <Button title="Neuen Plan übernehmen" onPress={acceptCandidate} />
+          <Button title="Alten behalten" variant="secondary" onPress={keepOld} />
+          <Text style={styles.sectionLabel}>Neuer Plan</Text>
+          <TrainingPlanView
+            plan={candidate.plan}
+            phases={candidate.phases}
+            regular={candidate.profile.trainingSessions}
+            todayIso={todayIso}
+            fight={fightDays(candidate.profile) ?? undefined}
+          />
+          <WishList stored={candidate} />
+          <Text style={styles.sectionLabel}>Bisheriger Plan</Text>
+        </View>
+      ) : null}
+
       {fightPassed ? (
-        <Text style={styles.muted}>Der Kampftag liegt in der Vergangenheit. Trage unter „Daten bearbeiten“ einen neuen ein.</Text>
+        <>
+          <Text style={styles.muted}>Der Kampftag liegt in der Vergangenheit. Trage einen neuen ein oder wähle „Ich habe noch kein Kampfdatum“.</Text>
+          <Button title="Kampfdatum hat sich geändert" onPress={() => router.push('/kampf-geaendert')} />
+        </>
       ) : (
-        <Button
-          title={loading ? 'Wird erstellt …' : stored ? 'Plan neu erstellen' : 'Trainingsplan erstellen'}
-          variant={stored && !outdated ? 'secondary' : 'primary'}
-          onPress={create}
-          disabled={loading}
-        />
+        <>
+          <Button
+            title={loading ? 'Wird erstellt …' : stored ? 'Plan neu erstellen' : 'Trainingsplan erstellen'}
+            variant={stored && !outdated ? 'secondary' : 'primary'}
+            onPress={() => {
+              if (!loading) create(profile, stored);
+            }}
+            disabled={loading}
+          />
+          {stored && !outdated && !loading ? (
+            <Button title="Plan anpassen" variant="secondary" onPress={() => router.push('/plan-anpassen')} />
+          ) : null}
+        </>
       )}
+
+      {notices.length > 0 ? (
+        <View style={styles.warnBox}>
+          <Text style={styles.boxTitle}>Wichtig für dich</Text>
+          {notices.map((n, i) => (
+            <Text key={i} style={styles.warnText}>
+              • {n}
+            </Text>
+          ))}
+        </View>
+      ) : null}
 
       {stored ? (
         <>
-          <TrainingPlanView plan={stored.plan} phases={stored.phases} regular={stored.profile.trainingSessions} todayIso={todayIso} fight={fightDays(stored.profile)} />
+          <TrainingPlanView
+            plan={stored.plan}
+            phases={stored.phases}
+            regular={stored.profile.trainingSessions}
+            todayIso={todayIso}
+            fight={fightDays(stored.profile) ?? undefined}
+          />
+          {stored.profile.fightDate === null ? (
+            <Text style={styles.small}>
+              Ohne Kampfdatum: Nach der Entlastungswoche beginnt der Zyklus wieder mit der Belastung. Sobald du ein Kampfdatum hast,
+              trage es unter „Kampfdatum hat sich geändert“ ein.
+            </Text>
+          ) : null}
+
+          <WishList stored={stored} />
 
           {stored.plan.injuryNote ? (
             <View style={styles.warnBox}>
@@ -178,4 +282,6 @@ const styles = StyleSheet.create({
   boxTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
   tip: { fontSize: 14, color: colors.textMuted, lineHeight: 20 },
   small: { fontSize: 12, color: colors.textFaint, textAlign: 'center' },
+  candidateBox: { backgroundColor: '#ecfdf5', borderColor: '#10b981', borderWidth: 1, borderRadius: radius, padding: 14, gap: 10 },
+  sectionLabel: { fontSize: 13, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', marginTop: 6 },
 });

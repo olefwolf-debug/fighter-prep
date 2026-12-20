@@ -6,6 +6,7 @@ import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 
 import type { FighterProfile } from '@/types/profile';
 
+import type { PlanFeedback } from './feedback';
 import { calcPhases, noRoomForExtra, type TrainingPhase } from './phases';
 import { TrainingPlanSchema, type TrainingPlan } from './plan-schema';
 import { TRAINING_SYSTEM_PROMPT, buildTrainingUserPrompt } from './prompt';
@@ -70,6 +71,8 @@ export function noExtraTrainingPlan(phases: TrainingPhase[]): TrainingPlan {
     })),
     injuryNote: '',
     generalTips: ['7–9 Stunden Schlaf pro Nacht', 'Plane bewusst lockere Tage ein, wenn du dich müde fühlst.'],
+    wuensche_umgesetzt: [],
+    wuensche_nicht_umgesetzt: [],
   };
 }
 
@@ -78,10 +81,18 @@ export interface GeneratedTraining {
   phases: TrainingPhase[];
 }
 
+export interface GenerateOptions {
+  /** „Plan anpassen“: Rückmeldung des Kämpfers (Datenblock, lockert nie Grenzen). */
+  feedback?: PlanFeedback | null;
+  /** Bisheriger Plan als Kurzfassung für die Anpassung. */
+  previous?: TrainingPlan | null;
+}
+
 export async function generateTrainingPlan(
   profile: FighterProfile,
   todayIso: string,
   callModel: CallModel,
+  options: GenerateOptions = {},
 ): Promise<GeneratedTraining> {
   const phases = calcPhases(profile, todayIso);
   if (phases.length === 0) {
@@ -91,7 +102,7 @@ export async function generateTrainingPlan(
   // Kein Platz für Zusatztraining: ohne (bezahlten) KI-Aufruf direkt erklären.
   if (noRoomForExtra(profile)) return { plan: noExtraTrainingPlan(phases), phases };
 
-  const messages: ConversationMessage[] = [{ role: 'user', content: buildTrainingUserPrompt(profile, phases, todayIso) }];
+  const messages: ConversationMessage[] = [{ role: 'user', content: buildTrainingUserPrompt(profile, phases, todayIso, options.feedback, options.previous) }];
   let lastErrors: string[] = [];
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {

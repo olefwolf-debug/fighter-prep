@@ -9,7 +9,7 @@ import { calcPlanBasis } from '@/lib/calc/plan-basis';
 import { formatGermanDate } from '@/lib/profile-validation';
 import { loadProfile } from '@/lib/storage';
 import { colors } from '@/theme';
-import { WEEKDAYS, dietLabel, type FighterProfile } from '@/types/profile';
+import { COMEBACK_REASONS, EXPERIENCES, PAUSE_LENGTHS, WEEKDAYS, dietLabel, type FighterProfile } from '@/types/profile';
 
 const fmt = (n: number) => n.toLocaleString('de-DE');
 
@@ -66,13 +66,16 @@ export default function SummaryScreen() {
       <Text style={styles.heading}>Deine Angaben</Text>
       <Section title="Kampf">
         <Row label="Kampfsportart" value={profile.sport} />
-        <Row label="Kampfdatum" value={formatGermanDate(profile.fightDate)} />
-        <Row label="Wiegen" value={`${fmt(profile.weighInHoursBeforeFight)} Std. vor dem Kampf`} />
+        <Row label="Kampfdatum" value={profile.fightDate ? formatGermanDate(profile.fightDate) : 'noch keins'} />
+        {profile.weighInHoursBeforeFight !== null ? (
+          <Row label="Wiegen" value={`${fmt(profile.weighInHoursBeforeFight)} Std. vor dem Kampf`} />
+        ) : null}
+        <Button title="Kampfdatum hat sich geändert" variant="secondary" onPress={() => router.push('/kampf-geaendert')} />
       </Section>
 
       <Section title="Körperdaten">
         <Row label="Aktuelles Gewicht" value={`${fmt(profile.currentWeightKg)} kg`} />
-        <Row label="Zielgewicht" value={`${fmt(profile.targetWeightKg)} kg`} />
+        <Row label="Zielgewicht" value={profile.targetWeightKg !== null ? `${fmt(profile.targetWeightKg)} kg` : '–'} />
         <Row label="Größe" value={`${fmt(profile.heightCm)} cm`} />
         <Row
           label="Körperfett"
@@ -80,6 +83,22 @@ export default function SummaryScreen() {
         />
         <Row label="Alter" value={`${profile.age} Jahre`} />
         <Row label="Geschlecht" value={profile.sex === 'male' ? 'Männlich' : 'Weiblich'} />
+      </Section>
+
+      <Section title="Trainingsstand">
+        <Row label="Erfahrung" value={EXPERIENCES.find((e) => e.value === (profile.experience ?? 'fortgeschritten'))?.label ?? '–'} />
+        <Row
+          label="Wiedereinstieg"
+          value={
+            profile.comeback
+              ? `${COMEBACK_REASONS.find((r) => r.value === profile.comeback!.reason)?.label.split(' (')[0]}, Pause ${PAUSE_LENGTHS.find((p) => p.value === profile.comeback!.pause)?.label}`
+              : 'Nein'
+          }
+        />
+        {profile.comeback?.note ? <Row label="Was war los" value={profile.comeback.note} /> : null}
+        {profile.comeback && profile.comeback.reason !== 'sonstiges' ? (
+          <Row label="Freigabe" value={profile.comeback.clearance ? 'Ja' : 'Nein'} />
+        ) : null}
       </Section>
 
       <Section title="Reguläres Training">
@@ -108,12 +127,32 @@ export default function SummaryScreen() {
             <Row label="Ernährungsform" value={dietLabel(profile.nutrition)} />
             <Row label="Unverträglichkeiten" value={profile.nutrition.intolerances.join(', ') || '–'} />
             <Row label="Abneigungen" value={profile.nutrition.dislikes || '–'} />
+            <Row label="Einkaufszettel" value={profile.nutrition.shoppingList ? 'Ja (kommt mit dem Ernährungsplan)' : 'Nein'} />
           </>
         ) : null}
-        <Row label="Weightcut" value={profile.weightCutWanted ? 'Ja' : 'Nein'} />
+        <Row
+          label="Weightcut"
+          value={
+            profile.fightDate === null
+              ? 'kein Kampfdatum'
+              : profile.weightCutWanted
+                ? profile.cutSupervised
+                  ? 'Ja, mit Betreuung'
+                  : 'Ja'
+                : 'Nein'
+          }
+        />
       </Section>
 
-      <Button title="Daten bearbeiten" variant="secondary" onPress={() => router.push('/eingabe')} />
+      <Section title="Deine Wünsche & Hinweise">
+        <Text style={styles.wishes}>{profile.wishes?.trim() ? profile.wishes : '–'}</Text>
+      </Section>
+
+      <Button
+        title="Meine Daten bearbeiten"
+        variant="secondary"
+        onPress={() => router.push({ pathname: '/eingabe', params: { bearbeiten: '1' } })}
+      />
       <Disclaimer />
     </ScrollView>
   );
@@ -142,5 +181,6 @@ const styles = StyleSheet.create({
   },
   rowLabel: { fontSize: 15, color: colors.textMuted },
   rowValue: { fontSize: 15, color: colors.text, fontWeight: '600', flexShrink: 1, textAlign: 'right' },
+  wishes: { fontSize: 15, color: colors.text, lineHeight: 21 },
   next: { fontSize: 14, color: colors.textFaint, textAlign: 'center', fontStyle: 'italic' },
 });

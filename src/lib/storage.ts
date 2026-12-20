@@ -1,7 +1,9 @@
 // Speichert Eingaben lokal (im Browser: localStorage). Kein Server, kein Login.
+// Alles, was geladen wird, läuft durch migrate.ts – so bleiben ältere gespeicherte Daten nutzbar.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { migrateDraft, migrateProfile, migrateStoredPlan } from '@/lib/migrate';
 import type { TrainingPhase } from '@/lib/training/phases';
 import type { TrainingPlan } from '@/lib/training/plan-schema';
 import type { FighterProfile, ProfileDraft } from '@/types/profile';
@@ -9,6 +11,12 @@ import type { FighterProfile, ProfileDraft } from '@/types/profile';
 const DRAFT_KEY = 'fighterprep:draft:v1';
 const PROFILE_KEY = 'fighterprep:profile:v1';
 const TRAINING_KEY = 'fighterprep:training:v1';
+/** Vorschlag aus „Plan anpassen“ – wird erst nach „Neuen Plan übernehmen“ zum aktuellen Plan. */
+const CANDIDATE_KEY = 'fighterprep:training-candidate:v1';
+const USAGE_KEY = 'fighterprep:usage:v1';
+const DEVICE_KEY = 'fighterprep:device:v1';
+/** Haken im Einkaufszettel (kommt mit Schritt 5) – wird beim Löschen des Plans mit entfernt. */
+export const SHOPPING_CHECKS_KEY = 'fighterprep:shopping-checks:v1';
 
 export interface StoredTrainingPlan {
   plan: TrainingPlan;
@@ -16,12 +24,14 @@ export interface StoredTrainingPlan {
   createdAt: string; // ISO-Zeitpunkt
   /** Das Profil, mit dem der Plan erstellt wurde – um Änderungen zu erkennen. */
   profile: FighterProfile;
+  /** Fortlaufende Nummer (1 = erster Plan). Fehlt in alten Plänen → 1. */
+  version?: number;
 }
 
-async function load<T>(key: string): Promise<T | null> {
+async function load(key: string): Promise<unknown> {
   try {
     const raw = await AsyncStorage.getItem(key);
-    return raw ? (JSON.parse(raw) as T) : null;
+    return raw ? JSON.parse(raw) : null;
   } catch {
     return null;
   }
@@ -35,9 +45,45 @@ async function save(key: string, value: unknown): Promise<void> {
   }
 }
 
-export const loadDraft = () => load<ProfileDraft>(DRAFT_KEY);
+async function remove(...keys: string[]): Promise<void> {
+  try {
+    await AsyncStorage.multiRemove(keys);
+  } catch {
+    // ignorieren
+  }
+}
+
+export const loadDraft = async () => migrateDraft(await load(DRAFT_KEY));
 export const saveDraft = (draft: ProfileDraft) => save(DRAFT_KEY, draft);
-export const loadProfile = () => load<FighterProfile>(PROFILE_KEY);
+export const loadProfile = async () => migrateProfile(await load(PROFILE_KEY));
 export const saveProfile = (profile: FighterProfile) => save(PROFILE_KEY, profile);
-export const loadTrainingPlan = () => load<StoredTrainingPlan>(TRAINING_KEY);
+export const loadTrainingPlan = async () => migrateStoredPlan(await load(TRAINING_KEY));
 export const saveTrainingPlan = (stored: StoredTrainingPlan) => save(TRAINING_KEY, stored);
+export const loadCandidatePlan = async () => migrateStoredPlan(await load(CANDIDATE_KEY));
+export const saveCandidatePlan = (stored: StoredTrainingPlan) => save(CANDIDATE_KEY, stored);
+export const deleteCandidatePlan = () => remove(CANDIDATE_KEY);
+/** Alten Plan vollständig entfernen: Plan, Vorschlag, Einkaufszettel-Haken. */
+export const deleteAllPlans = () => remove(TRAINING_KEY, CANDIDATE_KEY, SHOPPING_CHECKS_KEY);
+
+// ---------- Tageszähler für neue Pläne (Kosten-Schutz) ----------
+
+export interface Usage {
+  date: string; // lokales Datum JJJJ-MM-TT
+  count: number;
+}
+
+export async function loadUsage(todayIso: string): Promise<Usage> {
+  const raw = await load(USAGE_KEY);
+  const u = raw as Partial<Usage> | null;
+  return u && u.date === todayIso && typeof u.count === 'number' ? { date: todayIso, count: u.count } : { date: todayIso, count: 0 };
+}
+export const saveUsage = (usage: Usage) => save(USAGE_KEY, usage);
+
+/** Zufällige Gerätekennung (kein Name, keine Daten) – nur für das Tageslimit auf dem Server. */
+export async function deviceId(): Promise<string> {
+  const existing = await load(DEVICE_KEY);
+  if (typeof existing === 'string' && /^[a-z0-9]{8,40}$/.test(existing)) return existing;
+  const id = Array.from({ length: 3 }, () => Math.random().toString(36).slice(2, 10)).join('');
+  await save(DEVICE_KEY, id);
+  return id;
+}

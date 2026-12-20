@@ -44,6 +44,39 @@ export function dietLabel(nutrition: FighterProfile['nutrition']): string {
   return DIETS.find((d) => d.value === nutrition.diet)?.label ?? nutrition.diet;
 }
 
+/** Erfahrungsstand im Kampfsport. */
+export type Experience = 'anfaenger' | 'fortgeschritten' | 'wettkampf';
+export const EXPERIENCES: { value: Experience; label: string }[] = [
+  { value: 'anfaenger', label: 'Anfänger' },
+  { value: 'fortgeschritten', label: 'Fortgeschritten' },
+  { value: 'wettkampf', label: 'Wettkampferfahren' },
+];
+
+/** Wiedereinstieg nach einer Pause. */
+export type ComebackReason = 'verletzung' | 'krankheit' | 'sonstiges';
+export const COMEBACK_REASONS: { value: ComebackReason; label: string }[] = [
+  { value: 'verletzung', label: 'Verletzung' },
+  { value: 'krankheit', label: 'Krankheit' },
+  { value: 'sonstiges', label: 'Sonstiges (z. B. Beruf, Familie, Motivation)' },
+];
+export type PauseLength = 'unter2w' | '2bis4w' | '1bis3m' | '3bis6m' | 'ueber6m';
+export const PAUSE_LENGTHS: { value: PauseLength; label: string }[] = [
+  { value: 'unter2w', label: 'unter 2 Wochen' },
+  { value: '2bis4w', label: '2–4 Wochen' },
+  { value: '1bis3m', label: '1–3 Monate' },
+  { value: '3bis6m', label: '3–6 Monate' },
+  { value: 'ueber6m', label: 'über 6 Monate' },
+];
+
+export interface Comeback {
+  reason: ComebackReason;
+  pause: PauseLength;
+  /** Was war los? (Freitext, wird wie alle Freitexte geschützt an die KI gegeben) */
+  note: string;
+  /** Ärztliche/physiotherapeutische Freigabe – nur bei Verletzung oder Krankheit, sonst null. */
+  clearance: boolean | null;
+}
+
 export const INTOLERANCES = ['Laktose', 'Gluten', 'Nüsse', 'Erdnüsse', 'Ei', 'Soja', 'Fisch', 'Meeresfrüchte'];
 
 /** Eine reguläre Trainingseinheit (fertig geprüft). */
@@ -59,15 +92,18 @@ export interface TrainingSession {
 /** Geprüfte, vollständige Eingaben – Grundlage für alle Berechnungen. */
 export interface FighterProfile {
   sport: string;
-  fightDate: string; // ISO "JJJJ-MM-TT"
+  /** ISO "JJJJ-MM-TT"; null = noch kein Kampfdatum (allgemeiner Trainingsblock, Ernährung zum Halten). */
+  fightDate: string | null;
   currentWeightKg: number;
-  targetWeightKg: number;
+  /** Zielgewicht beim Wiegen. Ohne Kampfdatum optional (null). */
+  targetWeightKg: number | null;
   heightCm: number;
   /** Gemessenes Körperfett in % (optional; fehlt es, wird es geschätzt). */
   bodyFatPercent?: number | null;
   age: number;
   sex: Sex;
-  weighInHoursBeforeFight: number;
+  /** null, wenn es kein Kampfdatum gibt. */
+  weighInHoursBeforeFight: number | null;
   trainingSessions: TrainingSession[];
   equipment: string[];
   injuries: string;
@@ -78,8 +114,19 @@ export interface FighterProfile {
     dietCustom: string;
     intolerances: string[];
     dislikes: string;
+    /** Wöchentlicher Einkaufszettel (nur bei Ernährungsplan). Fehlt in alten Profilen → false. */
+    shoppingList?: boolean;
   };
   weightCutWanted: boolean;
+  // ----- Neu (20.12.2026). Fehlen in alten Profilen → Standardwerte siehe migrate.ts -----
+  /** Erfahrungsstand. Standard für alte Profile: 'fortgeschritten' (= bisheriges Verhalten). */
+  experience?: Experience;
+  /** Wiedereinstieg nach einer Pause; null = kein Wiedereinstieg. */
+  comeback?: Comeback | null;
+  /** Anfänger: akuter Cut nur, wenn bestätigt „mit qualifizierter Betreuung“. */
+  cutSupervised?: boolean;
+  /** „Deine Wünsche & Hinweise“ (Freitext, höchstens 500 Zeichen). */
+  wishes?: string;
 }
 
 /** Eine Trainingseinheit, so wie sie gerade im Formular steht (noch ungeprüft). */
@@ -96,6 +143,8 @@ export interface SessionDraft {
 export interface ProfileDraft {
   sport: string;
   sportOther: string;
+  /** Checkbox „Ich habe noch kein Kampfdatum“. Fehlt in älteren Entwürfen. */
+  noFightDate?: boolean;
   fightDate: string; // "TT.MM.JJJJ"
   currentWeight: string;
   targetWeight: string;
@@ -115,7 +164,17 @@ export interface ProfileDraft {
   intolerances: string[];
   intolerancesOther: string;
   dislikes: string;
+  shoppingList?: boolean;
   weightCutWanted: boolean | null;
+  // Neu (fehlen in älteren Entwürfen)
+  experience?: Experience | '';
+  comebackWanted?: boolean;
+  comebackReason?: ComebackReason | '';
+  comebackPause?: PauseLength | '';
+  comebackNote?: string;
+  comebackClearance?: boolean | null;
+  cutSupervised?: boolean;
+  wishes?: string;
 }
 
 export function newId(): string {
@@ -148,6 +207,16 @@ export function emptyDraft(): ProfileDraft {
     intolerances: [],
     intolerancesOther: '',
     dislikes: '',
+    shoppingList: false,
     weightCutWanted: null,
+    noFightDate: false,
+    experience: '',
+    comebackWanted: false,
+    comebackReason: '',
+    comebackPause: '',
+    comebackNote: '',
+    comebackClearance: null,
+    cutSupervised: false,
+    wishes: '',
   };
 }

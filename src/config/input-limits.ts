@@ -10,4 +10,10 @@ export const INPUT_LIMITS = {
   sessions: 21,
   /** Höchstens so viele Einträge in Listen (Ausrüstung, Unverträglichkeiten). */
   listItems: 20,
+  /** „Deine Wünsche & Hinweise“. */
+  wishes: 500,
+  /** Freitext beim Wiedereinstieg und beim „Plan anpassen“. */
+  note: 300,
+  /** Höchstens so viele Zeilenumbrüche in einem Freitext. */
+  maxLineBreaks: 10,
 } as const;

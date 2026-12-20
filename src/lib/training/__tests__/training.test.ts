@@ -56,6 +56,8 @@ function goodPlan(p: FighterProfile = profile()): TrainingPlan {
     })),
     injuryNote: '',
     generalTips: ['Viel schlafen'],
+    wuensche_umgesetzt: [],
+    wuensche_nicht_umgesetzt: [],
   };
 }
 
@@ -191,6 +193,9 @@ describe('Prüfung des KI-Plans', () => {
     const plan = goodPlan(hurt);
     expect(validatePlan(plan, calcPhases(hurt, TODAY), hurt).join(' ')).toContain('injuryNote');
     plan.injuryNote = 'Keine Sprünge, Knie geschont.';
+    // Goblet Squat belastet das Knie → wird erkannt.
+    expect(validatePlan(plan, calcPhases(hurt, TODAY), hurt).join(' ')).toContain('verletzten Bereich Knie');
+    for (const p of plan.phases) for (const x of p.sessions) x.exercises = [{ name: 'Hüftheben', dose: '3 × 12' }];
     expect(validatePlan(plan, calcPhases(hurt, TODAY), hurt)).toEqual([]);
   });
 

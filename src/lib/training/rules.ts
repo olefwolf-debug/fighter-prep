@@ -1,0 +1,67 @@
+// Feste Regeln aus Erfahrungsstand, Wiedereinstieg und Verletzungen – im Code, nicht in der KI.
+
+import { INJURY_REGIONS, type BodyRegion } from '@/config/injury-regions';
+import type { PhaseKey } from '@/config/training-config';
+import { normalize } from '@/lib/safety';
+import type { FighterProfile } from '@/types/profile';
+
+import { needsConservativePlan } from './phases';
+
+/** Alle Freitexte, in denen Verletzungen/Beschwerden stehen können. */
+function injuryText(profile: FighterProfile): string {
+  const parts = [profile.injuries];
+  if (profile.comeback && profile.comeback.reason !== 'sonstiges') parts.push(profile.comeback.note);
+  return parts.join(' ');
+}
+
+/** Betroffene Körperregionen (aus „Verletzungen oder Beschwerden“ und dem Wiedereinstieg-Text). */
+export function injuredRegions(profile: FighterProfile): BodyRegion[] {
+  const text = ` ${normalize(injuryText(profile))} `;
+  return (Object.keys(INJURY_REGIONS) as BodyRegion[]).filter((r) =>
+    INJURY_REGIONS[r].keywords.some((k) => text.includes(normalize(k))),
+  );
+}
+
+/** Übungsbegriffe, die wegen der Verletzungen nicht vorkommen dürfen (Region → Begriffe). */
+export function avoidedExercises(profile: FighterProfile): { region: BodyRegion; label: string; terms: string[] }[] {
+  return injuredRegions(profile).map((region) => ({
+    region,
+    label: INJURY_REGIONS[region].label,
+    terms: INJURY_REGIONS[region].avoid,
+  }));
+}
+
+/** Maximaltests verboten? Für Anfänger immer, im Wiedereinstieg in der Phase "einstieg" (und bei konservativem Plan überall). */
+export function maxTestsForbidden(profile: FighterProfile, phase: PhaseKey): boolean {
+  if ((profile.experience ?? 'fortgeschritten') === 'anfaenger') return true;
+  if (!profile.comeback) return false;
+  return phase === 'einstieg' || needsConservativePlan(profile);
+}
+
+/** Gewichtsverlust nur bis zur Stufe „empfohlen“ (Anfänger und Wiedereinstieg). */
+export function recommendedOnly(profile: FighterProfile): boolean {
+  return (profile.experience ?? 'fortgeschritten') === 'anfaenger' || !!profile.comeback;
+}
+
+/** Feste Hinweise zum Training – werden immer angezeigt, unabhängig von der KI. */
+export function trainingNotices(profile: FighterProfile): string[] {
+  const notes: string[] = [];
+  const c = profile.comeback;
+  if ((profile.experience ?? 'fortgeschritten') === 'anfaenger') {
+    notes.push('Als Anfänger startest du mit weniger Umfang und Intensität. Saubere Technik geht vor Gewicht und Tempo.');
+  }
+  if (c) {
+    notes.push('Wiedereinstieg: Die ersten Wochen sind bewusst leichter, danach steigert sich der Plan schrittweise. Keine Maximaltests am Anfang.');
+    if (c.reason === 'krankheit') {
+      notes.push('Bei Fieber, Brustschmerzen, Herzstolpern oder Atemnot nicht trainieren und ärztlich abklären lassen.');
+    }
+    if (c.reason !== 'sonstiges' && c.clearance !== true) {
+      notes.push(
+        c.reason === 'verletzung'
+          ? 'Du hast noch keine ärztliche oder physiotherapeutische Freigabe: Lass das abklären, bevor du den betroffenen Bereich wieder belastest. Bis dahin ist dein Plan besonders vorsichtig.'
+          : 'Du hast noch keine ärztliche Freigabe: Lass dich nach einer schweren oder längeren Krankheit untersuchen, bevor du wieder voll trainierst. Bis dahin ist dein Plan besonders vorsichtig.',
+      );
+    }
+  }
+  return notes;
+}
