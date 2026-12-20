@@ -30,7 +30,7 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 | Wer | Was | Dateien | Seit |
 |-----|-----|---------|------|
-| – | – | – | – |
+| PC-Chat | 7 neue Funktionen: Erfahrungsstand/Wiedereinstieg, Wunschfeld, ohne Kampfdatum, Daten ändern, Kampf verschoben, Plan anpassen, Einkaufszettel-Schalter | fast alles unter src/ (Formular, Typen, Speicherung, Training, Rechnung, Seiten) | 20.12.2026 |
 
 ## Verlauf
 
