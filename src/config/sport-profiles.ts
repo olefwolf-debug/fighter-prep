@@ -711,3 +711,81 @@ export function resolveSportProfile(sel: SportSelection): ResolvedSport {
     notice: `Für „${displayName}“ gibt es kein eigenes Sportprofil. Dein Plan beruht auf ${basis}.`,
   };
 }
+
+// ---------------------------------------------------------------------------------------------
+// Eigenes Kampfformat (Runden × Minuten, vom Nutzer eingegeben)
+// ---------------------------------------------------------------------------------------------
+
+/** Ab dieser Abweichung der Gesamt-Kampfzeit wird die Intensität angepasst (APP_STANDARD). */
+export const FORMAT_INTENSITY_THRESHOLD = 0.25;
+
+export interface FightFormatPlan {
+  /** Das Format, das die App verwendet (eigenes oder Standard). */
+  rounds: number;
+  roundSec: number;
+  restSec: number;
+  /** Das Regelwerk-Format, das dem eigenen am nächsten kommt. */
+  nearest: CompetitionFormat;
+  /** true = eigenes Format weicht vom nächsten Regelwerk-Format ab. */
+  custom: boolean;
+  /** Conditioning, an das eigene Format angepasst. */
+  conditioning: ConditioningFormat[];
+  /** Hinweis zur Intensität, wenn die Kampfzeit deutlich länger/kürzer ist; sonst null. */
+  intensityHint: 'laenger' | 'kuerzer' | null;
+}
+
+const totalSec = (rounds: number, roundSec: number) => rounds * roundSec;
+
+/** Abstand zweier Formate: relative Abweichung von Rundenlänge und Gesamt-Kampfzeit (beides zählt). */
+function formatDistance(f: CompetitionFormat, rounds: number, roundSec: number): number {
+  const round = Math.abs(f.roundSec - roundSec) / Math.max(f.roundSec, roundSec);
+  const total = Math.abs(totalSec(f.rounds, f.roundSec) - totalSec(rounds, roundSec)) / Math.max(totalSec(f.rounds, f.roundSec), totalSec(rounds, roundSec));
+  return round + total;
+}
+
+/**
+ * Nimmt das Regelwerk-Format, das dem eigenen am nächsten kommt, und passt die Runden-Intervalle
+ * an die eigene Rundenlänge an. Pause zwischen den Runden: aus dem nächsten Regelwerk-Format.
+ * Durchgänge pro Einheit werden nie mehr als im Profil vorgesehen (Sicherheit).
+ */
+export function fightFormatPlan(profile: SportProfile, own?: { rounds: number; roundMin: number } | null): FightFormatPlan {
+  const standard = profile.formats[0];
+  if (!own) {
+    return { rounds: standard.rounds, roundSec: standard.roundSec, restSec: standard.restSec, nearest: standard, custom: false, conditioning: [...profile.conditioning], intensityHint: null };
+  }
+  const roundSec = Math.round(own.roundMin * 60);
+  const nearest = [...profile.formats].sort((a, b) => formatDistance(a, own.rounds, roundSec) - formatDistance(b, own.rounds, roundSec))[0];
+  const custom = nearest.rounds !== own.rounds || nearest.roundSec !== roundSec;
+  // Pause: bei Formaten mit nur einer Runde (Judo, BJJ) gibt es keine; sonst die des nächsten Formats, mindestens 30 s.
+  const restSec = own.rounds > 1 ? Math.max(30, nearest.restSec) : 0;
+
+  const roundFormatSec = new Set(profile.formats.map((f) => f.roundSec));
+  const conditioning = profile.conditioning.map((c): ConditioningFormat => {
+    if (!custom || !roundFormatSec.has(c.workSec)) return c;
+    const max = Math.min(c.sets[1], Math.max(c.sets[0], own.rounds));
+    const min = Math.min(c.sets[0], max);
+    return {
+      ...c,
+      label: `${c.label} (an dein Format angepasst)`,
+      workSec: roundSec,
+      restSec: own.rounds > 1 ? restSec : c.restSec,
+      sets: [min, max],
+      note: `angepasst an ${own.rounds} × ${fmtMin(own.roundMin)} Min.; nächstes Regelwerk-Format: ${nearest.label}`,
+      ref: [...c.ref.filter((r) => r !== A), A],
+    };
+  });
+
+  const diff = totalSec(own.rounds, roundSec) / totalSec(nearest.rounds, nearest.roundSec) - 1;
+  const intensityHint = diff > FORMAT_INTENSITY_THRESHOLD ? 'laenger' : diff < -FORMAT_INTENSITY_THRESHOLD ? 'kuerzer' : null;
+  return { rounds: own.rounds, roundSec, restSec, nearest, custom, conditioning, intensityHint };
+}
+
+const fmtMin = (m: number) => String(m).replace('.', ',');
+
+/** Kurzbeschreibung eines Formats, z. B. „3 × 3 Min., 1 Min. Pause“. */
+export function formatLabel(rounds: number, roundSec: number, restSec: number): string {
+  const min = fmtMin(roundSec / 60);
+  if (rounds <= 1) return `1 Kampf × ${min} Min.`;
+  const rest = restSec >= 60 ? `${fmtMin(restSec / 60)} Min.` : `${restSec} s`;
+  return `${rounds} × ${min} Min., ${rest} Pause`;
+}

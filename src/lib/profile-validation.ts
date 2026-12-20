@@ -193,6 +193,20 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
     }
   }
 
+  // Eigenes Kampfformat (freiwillig): beide Felder leer = Standard laut Regelwerk.
+  const roundsText = (draft.fightRounds ?? '').trim();
+  const minutesText = (draft.roundMinutes ?? '').trim();
+  let fightFormat: FighterProfile['fightFormat'] = null;
+  if (roundsText || minutesText) {
+    if (!roundsText) errors.fightRounds = 'Bitte auch die Anzahl der Runden eintragen – oder beide Felder leer lassen.';
+    if (!minutesText) errors.roundMinutes = 'Bitte auch die Minuten pro Runde eintragen – oder beide Felder leer lassen.';
+    const rounds = roundsText ? checkRange(errors, 'fightRounds', roundsText, L.fightRounds.min, L.fightRounds.max, 'die Runden', 'Runden') : null;
+    if (rounds !== null && !Number.isInteger(rounds)) errors.fightRounds = 'Bitte die Runden als ganze Zahl eingeben.';
+    const roundMin = minutesText ? checkRange(errors, 'roundMinutes', minutesText, L.roundMinutes.min, L.roundMinutes.max, 'die Minuten', 'Minuten') : null;
+    if (roundMin !== null && Math.round(roundMin * 2) !== roundMin * 2) errors.roundMinutes = 'Bitte in halben Minuten eingeben, z. B. 3 oder 1,5.';
+    if (rounds !== null && roundMin !== null && !errors.fightRounds && !errors.roundMinutes) fightFormat = { rounds, roundMin };
+  }
+
   // Wünsche
   const wishes = draft.wishes ?? '';
   if (charCount(wishes.trim()) > L.wishes) errors.wishes = `Bitte höchstens ${L.wishes} Zeichen (jetzt ${charCount(wishes.trim())}).`;
@@ -227,6 +241,7 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
       comeback,
       cutSupervised: draft.experience === 'anfaenger' && !noFight && draft.weightCutWanted === true ? draft.cutSupervised === true : false,
       wishes: sanitizeFreeText(wishes, L.wishes),
+      fightFormat,
     },
   };
 }
@@ -289,6 +304,8 @@ export function profileToDraft(p: FighterProfile): ProfileDraft {
     age: String(p.age),
     sex: p.sex,
     weighInHours: p.weighInHoursBeforeFight === null ? '' : fmtNum(p.weighInHoursBeforeFight),
+    fightRounds: p.fightFormat ? String(p.fightFormat.rounds) : '',
+    roundMinutes: p.fightFormat ? fmtNum(p.fightFormat.roundMin) : '',
     sessions: p.trainingSessions.map((s) => ({
       id: s.id,
       day: s.day,

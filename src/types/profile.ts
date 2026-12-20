@@ -127,6 +127,14 @@ export interface FighterProfile {
   cutSupervised?: boolean;
   /** „Deine Wünsche & Hinweise“ (Freitext, höchstens 500 Zeichen). */
   wishes?: string;
+  /** Eigenes Kampfformat (21.12.2026). null/fehlt = Standard laut Regelwerk des Verbands. */
+  fightFormat?: FightFormat | null;
+}
+
+/** Selbst eingegebenes Kampfformat: Runden und Minuten pro Runde. */
+export interface FightFormat {
+  rounds: number;
+  roundMin: number;
 }
 
 /** Eine Trainingseinheit, so wie sie gerade im Formular steht (noch ungeprüft). */
@@ -175,6 +183,9 @@ export interface ProfileDraft {
   comebackClearance?: boolean | null;
   cutSupervised?: boolean;
   wishes?: string;
+  /** Eigenes Kampfformat (leer = Standard). */
+  fightRounds?: string;
+  roundMinutes?: string;
 }
 
 export function newId(): string {
@@ -218,5 +229,7 @@ export function emptyDraft(): ProfileDraft {
     comebackClearance: null,
     cutSupervised: false,
     wishes: '',
+    fightRounds: '',
+    roundMinutes: '',
   };
 }

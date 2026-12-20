@@ -35,6 +35,13 @@ export const FighterProfileSchema = z.object({
   age: z.number().int().min(12).max(80),
   sex: z.enum(['male', 'female']),
   weighInHoursBeforeFight: z.number().min(0).max(72).nullable(),
+  fightFormat: z
+    .object({
+      rounds: z.number().int().min(L.fightRounds.min).max(L.fightRounds.max),
+      roundMin: z.number().min(L.roundMinutes.min).max(L.roundMinutes.max).multipleOf(0.5),
+    })
+    .nullable()
+    .optional(),
   trainingSessions: z
     .array(
       z.object({

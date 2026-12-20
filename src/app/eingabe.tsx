@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Disclaimer } from '@/components/disclaimer';
 import { Button, Checkbox, ChoiceChips, MultiChips, Section, TextField, YesNo } from '@/components/form';
 import { DateField } from '@/components/picker-field';
+import { FightFormatFields } from '@/components/fight-format-fields';
 import { SessionEditor } from '@/components/session-editor';
 import { fightChanged, isOutdated } from '@/lib/plan-store';
 import {
@@ -137,6 +138,7 @@ export default function InputScreen() {
             maxLength={INPUT_LIMITS.sport}
           />
         ) : null}
+        <FightFormatFields draft={draft} errors={errors} set={set} />
         {fightLocked && savedProfile ? (
           <View style={styles.lockedBox}>
             <Text style={styles.lockedText}>

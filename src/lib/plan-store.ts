@@ -29,6 +29,8 @@ export function planKey(p: FighterProfile): string {
     p.experience ?? 'fortgeschritten',
     p.comeback ?? null,
     p.wishes ?? '',
+    // Nur anhängen, wenn gesetzt – sonst würden alle älteren Pläne als „veraltet“ gelten.
+    ...(p.fightFormat ? [p.fightFormat] : []),
   ]);
 }
 

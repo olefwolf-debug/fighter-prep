@@ -16,4 +16,7 @@ export const INPUT_LIMITS = {
   note: 300,
   /** Höchstens so viele Zeilenumbrüche in einem Freitext. */
   maxLineBreaks: 10,
+  /** Eigenes Kampfformat: Runden und Minuten pro Runde (App-Standard, deckt alle bekannten Formate ab). */
+  fightRounds: { min: 1, max: 15 },
+  roundMinutes: { min: 0.5, max: 15 },
 } as const;

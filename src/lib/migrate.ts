@@ -33,6 +33,10 @@ export function migrateProfile(raw: unknown): FighterProfile | null {
     comeback: p.comeback ?? null,
     cutSupervised: p.cutSupervised ?? false,
     wishes: p.wishes ?? '',
+    fightFormat:
+      isObject(p.fightFormat) && typeof p.fightFormat.rounds === 'number' && typeof p.fightFormat.roundMin === 'number'
+        ? { rounds: p.fightFormat.rounds, roundMin: p.fightFormat.roundMin }
+        : null,
   };
 }
 
