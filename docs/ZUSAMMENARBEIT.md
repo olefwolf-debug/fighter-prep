@@ -31,6 +31,7 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 | Wer | Was | Dateien | Seit |
 |-----|-----|---------|------|
+| PC-Chat | Trainingsqualität Paket 1: Quellen + Sportprofile | `docs/sources.md`, `src/config/sport-profiles.ts`, Tests | 20.12.2026 |
 
 ## Verlauf
 
