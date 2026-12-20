@@ -198,15 +198,17 @@ export function calcPhases(profile: FighterProfile, todayIso: string): TrainingP
   // Blöcke rückwärts: Block 0 = letzte 7 Tage bis einschließlich Kampftag.
   // Wiedereinstieg: die ersten Wochen werden zur Phase "einstieg" (nie die Taper-Woche).
   const einstiegBlocks = Math.min(comebackWeeks(profile), blocks - 1);
-  const { taper, peak, spezifik } = TRAINING.phaseWeeks;
+  const { taper, vortaper, peak, spezifik } = TRAINING.phaseWeeks;
   const keyForBlock = (b: number): PhaseKey =>
     b >= blocks - einstiegBlocks
       ? 'einstieg'
       : b < taper
         ? 'taper'
-        : b < taper + peak
-          ? 'peak'
-          : b < taper + peak + spezifik
+        : b < taper + vortaper
+          ? 'vortaper'
+          : b < taper + vortaper + peak
+            ? 'peak'
+            : b < taper + vortaper + peak + spezifik
             ? 'spezifik'
             : 'aufbau';
 

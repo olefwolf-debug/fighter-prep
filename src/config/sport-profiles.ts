@@ -68,7 +68,7 @@ export interface InjuryFocus {
   ref: Ref;
 }
 
-/** Phasen mit Kampfdatum. Ohne Kampfdatum gelten belastung ≈ aufbau/spezifik, entlastung ≈ taper. */
+/** Phasen mit Kampfdatum. Ohne Kampfdatum gelten belastung ≈ aufbau/spezifik, entlastung ≈ taper; vortaper nutzt den Taper-Schwerpunkt. */
 export type FightPhase = 'aufbau' | 'spezifik' | 'peak' | 'taper';
 export const FIGHT_PHASES: readonly FightPhase[] = ['aufbau', 'spezifik', 'peak', 'taper'];
 

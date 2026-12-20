@@ -99,6 +99,14 @@ const TEMPLATES: Record<TrainingPhase['key'], { focus: string; explanation: stri
       { title: 'Mobilität & Atmung', kind: 'mobilitaet', durationMin: 20, intensity: 2, equipment: [BODYWEIGHT], exercises: [{ name: 'Mobilitätsroutine', dose: '15 min' }, { name: 'Atemübung', dose: '5 min' }], note: '' },
     ],
   },
+  vortaper: {
+    focus: 'Weniger Umfang, gleiche Schärfe',
+    explanation: 'Du trainierst deutlich weniger, aber die kurzen Reize bleiben schnell und hart. So wirst du frisch, ohne an Form zu verlieren.',
+    sessions: [
+      { title: 'Kurze Sprints', kind: 'intervalle', durationMin: 25, intensity: 8, equipment: [BODYWEIGHT], exercises: [{ name: 'Kurze Sprints', dose: '5 × 10 s, 90 s Pause' }], note: '' },
+      { title: 'Mobilität', kind: 'mobilitaet', durationMin: 20, intensity: 2, equipment: [BODYWEIGHT], exercises: [{ name: 'Mobilitätsroutine', dose: '20 min' }], note: '' },
+    ],
+  },
   taper: {
     focus: 'Frisch in den Kampf gehen',
     explanation: 'Nur noch leichte Aktivierung. Dein Körper erholt sich und lädt die Energie für den Kampftag auf.',

@@ -102,9 +102,17 @@ describe('Belastungsregeln mit Quellen', () => {
     expect(TAPER_EVIDENCE.volumeReductionPct.value).toEqual([41, 60]);
   });
 
-  it('Taper der App ist (noch) unverändert – Entscheidung offen', () => {
-    expect(TRAINING.phaseWeeks.taper).toBe(1);
-    expect(TRAINING.phaseLimits.taper.maxIntensity).toBe(5);
+  it('Taper wie in den Studien: 2 Wochen, Intensität im Vortaper gehalten', () => {
+    expect(TRAINING.phaseWeeks.taper + TRAINING.phaseWeeks.vortaper).toBe(TAPER_EVIDENCE.weeks.value);
+    expect(TRAINING.phaseLimits.vortaper.maxIntensity).toBe(TRAINING.phaseLimits.peak.maxIntensity);
+    expect(TRAINING.phaseLimits.taper.maxIntensity).toBeLessThanOrEqual(5);
+  });
+
+  it('im Vortaper keine Volumen-Methoden (Zirkel, lange Intervalle)', () => {
+    const ids = methodsForPhase(METHOD_IDS, 'vortaper', 'wettkampf', 25).map((m) => m.id);
+    expect(ids).not.toContain('kraftausdauer_zirkel');
+    expect(ids).not.toContain('tempo_intervalle');
+    expect(ids).toContain('schnellkraft_kontrast');
   });
 });
 

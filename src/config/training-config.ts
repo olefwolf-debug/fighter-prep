@@ -5,12 +5,12 @@ import { APP_STANDARD, type Ref } from '@/config/sources';
 // WICHTIG: Vor echten Nutzern von einer Fachperson (Trainer:in / Sportwissenschaft) prüfen lassen.
 
 /**
- * Phasen mit Kampfdatum: aufbau → spezifik → peak → taper.
+ * Phasen mit Kampfdatum: aufbau → spezifik → peak → vortaper → taper (Kampfwoche).
  * Ohne Kampfdatum: belastung (3 Wochen) → entlastung (1 Woche), wiederholt sich.
  * Davor optional "einstieg" (Wiedereinstieg nach einer Pause).
  */
-export type PhaseKey = 'einstieg' | 'aufbau' | 'spezifik' | 'peak' | 'taper' | 'belastung' | 'entlastung';
-export const PHASE_KEYS = ['einstieg', 'aufbau', 'spezifik', 'peak', 'taper', 'belastung', 'entlastung'] as const;
+export type PhaseKey = 'einstieg' | 'aufbau' | 'spezifik' | 'peak' | 'vortaper' | 'taper' | 'belastung' | 'entlastung';
+export const PHASE_KEYS = ['einstieg', 'aufbau', 'spezifik', 'peak', 'vortaper', 'taper', 'belastung', 'entlastung'] as const;
 
 export interface PhaseLimits {
   /** Höchstens so viele Zusatzeinheiten pro Woche. */
@@ -24,7 +24,10 @@ export interface PhaseLimits {
 export const TRAINING = {
   /** Phasen, rückwärts vom Kampf aus gezählt (in Wochen). */
   phaseWeeks: {
-    taper: 1, // letzte Woche vor dem Kampf
+    // Taper insgesamt 2 Wochen (bosquet2007): vortaper = vorletzte Woche (Umfang runter, Intensität gehalten),
+    // taper = Kampfwoche (leicht, wie bisher).
+    taper: 1, // letzte Woche vor dem Kampf (Kampfwoche)
+    vortaper: 1, // die Woche davor
     peak: 2, // die 2 Wochen davor
     spezifik: 4, // die 4 Wochen davor
     // alles davor: Aufbau
@@ -33,6 +36,10 @@ export const TRAINING = {
     aufbau: { maxExtraSessionsPerWeek: 3, maxIntensity: 7, maxDurationMin: 60 },
     spezifik: { maxExtraSessionsPerWeek: 3, maxIntensity: 8, maxDurationMin: 60 },
     peak: { maxExtraSessionsPerWeek: 2, maxIntensity: 8, maxDurationMin: 45 },
+    // Vortaper: Häufigkeit wie Peak (mujika2003: höchstens ~20 % weniger), Intensität gehalten (bosquet2007),
+    // Umfang über kürzere Einheiten gesenkt (45 → 30 Min.). Die KI soll zusätzlich weniger Sätze planen.
+    vortaper: { maxExtraSessionsPerWeek: 2, maxIntensity: 8, maxDurationMin: 30 },
+    // Kampfwoche: bewusst leicht (Wiegen, Rehydrierung, Erholung) – App-Standard.
     taper: { maxExtraSessionsPerWeek: 2, maxIntensity: 5, maxDurationMin: 30 },
     // Ohne Kampfdatum (allgemeiner 4-Wochen-Zyklus)
     belastung: { maxExtraSessionsPerWeek: 3, maxIntensity: 7, maxDurationMin: 60 },
@@ -129,9 +136,13 @@ export const PHASE_INFO: Record<PhaseKey, { name: string; purpose: string }> = {
     name: 'Peak',
     purpose: 'Höchste Form: kurze, intensive Reize, Schnelligkeit, Umfang schon leicht senken.',
   },
-  taper: {
+  vortaper: {
     name: 'Taper',
-    purpose: 'Erholen und frisch werden: Umfang stark senken, nur leichte Aktivierung und Mobilität.',
+    purpose: 'Frisch werden, ohne Form zu verlieren: Umfang deutlich senken (weniger Sätze, kürzere Einheiten), aber die Intensität halten – kurze, harte, schnelle Reize.',
+  },
+  taper: {
+    name: 'Kampfwoche',
+    purpose: 'Erholen und frisch in den Kampf: nur leichte Aktivierung und Mobilität, nichts Neues, Rücksicht auf Wiegen und Gewicht.',
   },
   belastung: {
     name: 'Belastung',
@@ -198,8 +209,8 @@ export const LOAD_RULES = {
 } satisfies Record<string, SourcedRule<unknown>>;
 
 /**
- * Was die Studien zum Taper sagen. NOCH NICHT angewendet: Die App nutzt weiter TRAINING.phaseWeeks.taper (1 Woche)
- * und senkt in der Taper-Phase die Intensität. Änderung erst nach Entscheidung von Ole (siehe docs/sources.md).
+ * Was die Studien zum Taper sagen. Umgesetzt (Ole, 21.12.2026): Taper = 2 Wochen (vortaper + taper).
+ * Vortaper hält die Intensität und senkt den Umfang; die Kampfwoche bleibt bewusst leicht (App-Standard).
  */
 export const TAPER_EVIDENCE = {
   weeks: { value: 2, ref: ['bosquet2007'], note: 'Meta-Analyse: ca. 2 Wochen am wirksamsten.' },

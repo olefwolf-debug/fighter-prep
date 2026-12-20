@@ -28,6 +28,7 @@ So arbeitest du:
 - Halte jede Grenze aus den Eckdaten exakt ein: Anzahl Zusatzeinheiten pro Woche, Intensität, Dauer, höchstens ${TRAINING.maxSessionsPerDay} Einheiten pro Tag (regulär + zusätzlich), mindestens ein kompletter Ruhetag (sofern es Tage ohne reguläres Training gibt), an Tagen mit harter regulärer Einheit nur leichte Zusatzeinheiten. Die Grenzen sind Obergrenzen, keine Zielwerte – weniger ist oft besser.
 - Lege harte Zusatzeinheiten nicht direkt vor harte reguläre Einheiten. Verteile die Belastung über die Woche.
 - Gibt es einen Kampftermin: In der Phase taper keine Zusatzeinheit am Wochentag des Kampfes und am Wochentag des Wiegens.
+- Phase vortaper (Taper, vorletzte Woche): Umfang deutlich senken (etwa 40–60 % weniger Sätze bzw. Minuten als im Peak), Intensität halten – kurze, harte, schnelle Reize, nichts Neues, nichts bis zur Erschöpfung.
 - Gibt es keinen Kampftermin: allgemeiner, wiederholbarer Trainingsblock ohne Peaking auf einen Kampf.
 - Verwende nur Ausrüstung aus der erlaubten Liste und schreibe sie wörtlich so wie dort.
 - Kampfformat: Plane Runden-Intervalle im angegebenen Kampfformat (Arbeit, Pause, Durchgänge wie vom Code angegeben). Weicht das Format vom Regelwerk ab, halte dich an die angepassten Werte und den Hinweis zur Intensität – die Grenzen der Phase gelten trotzdem.

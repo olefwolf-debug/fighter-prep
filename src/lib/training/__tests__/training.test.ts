@@ -62,9 +62,9 @@ function goodPlan(p: FighterProfile = profile()): TrainingPlan {
 }
 
 describe('Phasen rückwärts vom Kampf', () => {
-  it('langes Camp: Aufbau, Spezifik, Peak, Taper in dieser Reihenfolge', () => {
+  it('langes Camp: Aufbau, Spezifik, Peak, Taper, Kampfwoche in dieser Reihenfolge', () => {
     const phases = calcPhases(profile(), TODAY);
-    expect(phases.map((p) => p.key)).toEqual(['aufbau', 'spezifik', 'peak', 'taper']);
+    expect(phases.map((p) => p.key)).toEqual(['aufbau', 'spezifik', 'peak', 'vortaper', 'taper']);
   });
 
   it('Taper endet am Kampftag und dauert 7 Tage', () => {
@@ -89,9 +89,28 @@ describe('Phasen rückwärts vom Kampf', () => {
     expect(phases.find((p) => p.key === 'spezifik')!.weeks).toBe(4);
   });
 
-  it('kurzes Camp (10 Tage): nur Peak und Taper', () => {
+  it('kurzes Camp (10 Tage): nur Taper und Kampfwoche', () => {
     const phases = calcPhases(profile({ fightDate: '2027-01-10' }), TODAY);
-    expect(phases.map((p) => p.key)).toEqual(['peak', 'taper']);
+    expect(phases.map((p) => p.key)).toEqual(['vortaper', 'taper']);
+  });
+
+  it('Taper insgesamt 2 Wochen: Vortaper 7 Tage direkt vor der Kampfwoche', () => {
+    const phases = calcPhases(profile(), TODAY);
+    const v = phases.find((p) => p.key === 'vortaper')!;
+    expect(v.startIso).toBe('2027-03-20');
+    expect(v.endIso).toBe('2027-03-26');
+    expect(v.days).toBe(7);
+  });
+
+  it('Vortaper hält die Intensität des Peaks, Kampfwoche bleibt leicht, Umfang sinkt', () => {
+    const phases = calcPhases(profile(), TODAY);
+    const peak = phases.find((p) => p.key === 'peak')!.limits;
+    const v = phases.find((p) => p.key === 'vortaper')!.limits;
+    const t = phases.find((p) => p.key === 'taper')!.limits;
+    expect(v.maxIntensity).toBe(peak.maxIntensity);
+    expect(v.maxExtraSessionsPerWeek).toBe(peak.maxExtraSessionsPerWeek);
+    expect(v.maxDurationMin).toBeLessThan(peak.maxDurationMin);
+    expect(t.maxIntensity).toBeLessThanOrEqual(5);
   });
 
   it('Kampf morgen: nur Taper', () => {
@@ -227,7 +246,7 @@ describe('Ablauf mit nachgebauter KI', () => {
     const call = jest.fn<ReturnType<CallModel>, Parameters<CallModel>>().mockResolvedValue(reply(goodPlan()));
     const result = await generateTrainingPlan(profile(), TODAY, call);
     expect(call).toHaveBeenCalledTimes(1);
-    expect(result.phases.map((ph) => ph.key)).toEqual(['aufbau', 'spezifik', 'peak', 'taper']);
+    expect(result.phases.map((ph) => ph.key)).toEqual(['aufbau', 'spezifik', 'peak', 'vortaper', 'taper']);
   });
 
   it('ungültiger Plan → KI bekommt die Fehler und bessert nach', async () => {

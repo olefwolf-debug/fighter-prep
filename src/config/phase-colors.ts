@@ -10,6 +10,7 @@ export const PHASE_COLORS: Record<PhaseKey, string> = {
   aufbau: '#2563eb', // Blau – Grundlagen aufbauen
   spezifik: '#7c3aed', // Violett – kampfspezifisch
   peak: '#d97706', // Orange – höchste Spezifität
+  vortaper: '#65a30d', // Olivgrün – Taper, Umfang runter
   taper: '#16a34a', // Grün – Frische für den Kampf
   belastung: '#4f46e5', // Indigo – Belastungswochen ohne Kampfdatum
   entlastung: '#0d9488', // Petrol – Entlastungswoche

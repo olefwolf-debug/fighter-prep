@@ -132,7 +132,7 @@ In PubMed gibt es **keinen** Review zu Muay Thai (Suche vom 20.12.2026). Deshalb
 | `foster2001` | Foster C et al. (2001) A new approach to monitoring exercise training. JSCR 15(1):109–15 (kein DOI, PMID 11708692) | – | Session-RPE (RPE × Minuten) ist ein gültiges Maß der Trainingsbelastung. → Datenmodell `src/lib/training/monitoring.ts`. | ES |
 | `haddad2017` | Haddad M et al. (2017) Session-RPE method for training load monitoring: validity, ecological usefulness. Front Neurosci 11:612 | [10.3389/fnins.2017.00612](https://doi.org/10.3389/fnins.2017.00612) | 36 Studien bestätigen Gültigkeit und Zuverlässigkeit in vielen Sportarten, Altersgruppen und Niveaus. | NR |
 
-**Taper – Studien vs. App (Entscheidung offen):** Die App hat 1 Woche Taper und senkt dort die Intensität (höchstens 5/10). Die Studien empfehlen ca. 2 Wochen, Umfang senken, Intensität halten (`bosquet2007`, `mujika2003`). Die Werte stehen in `TAPER_EVIDENCE`; sie werden erst nach Ole's Entscheidung angewendet. Hinweis: Die Studien stammen überwiegend aus Ausdauer- und Kraftsportarten, nicht aus dem Kampfsport; beim Kampfsport kommt das Gewichtmachen in der letzten Woche dazu.
+**Taper – umgesetzt (Entscheidung Ole, 21.12.2026):** Der Taper dauert jetzt 2 Wochen (`bosquet2007`). Vorletzte Woche = Phase `vortaper` („Taper“): gleich viele Zusatzeinheiten wie im Peak (`mujika2003`: Häufigkeit höchstens ~20 % senken), Intensität gehalten (höchstens 8), Einheiten kürzer (höchstens 30 statt 45 Min.); die KI soll den Umfang um etwa 40–60 % senken. Letzte Woche = Phase `taper` („Kampfwoche“): bleibt bewusst leicht (höchstens Intensität 5) – das ist App-Standard, weil in dieser Woche Wiegen, Gewicht und Rehydrierung Vorrang haben. Hinweis: Die Taper-Studien stammen überwiegend aus Ausdauer- und Kraftsportarten, nicht aus dem Kampfsport.
 
 
 ---
@@ -159,4 +159,4 @@ In PubMed gibt es **keinen** Review zu Muay Thai (Suche vom 20.12.2026). Deshalb
 3. Muay Thai: Hier ist am meisten `APP_STANDARD` (Clinch, Nacken).
 4. Prehab-Schwerpunkte und die Übungen, die vorsichtig dosiert werden.
 5. Die Parameter der Methoden in `training-methods.ts`, besonders „Wie oft pro Woche“ und die Methoden ohne Review.
-6. Die Taper-Frage (1 oder 2 Wochen, Intensität halten oder senken).
+6. Der Taper: 2 Wochen, Intensität im Vortaper gehalten, Kampfwoche leicht (App-Standard).
