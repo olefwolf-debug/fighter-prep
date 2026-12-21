@@ -32,6 +32,14 @@ export const TRAINING = {
     spezifik: 4, // die 4 Wochen davor
     // alles davor: Aufbau
   },
+  /**
+   * Kurzes Camp (bis zu so vielen Wochen bis zum Kampf): nur die Kampfwoche als Taper, 1 Woche Peak, der Rest Spezifik.
+   * Grund: Ein Taper wirkt nach vorheriger hoher Belastung (vachon2021, pyne2009); 2–4 Wochen weniger Training kosten
+   * Form (sousa2019). Die Schwelle 4 ist App-Standard. Entscheidung Ole, 21.12.2026 (docs/entscheidung-phasen-kurze-camps.md).
+   */
+  shortCampMaxWeeks: 4,
+  /** Aufbau und Spezifik nie als einzelne Woche (zu kurz für eine Anpassung, issurin2008). App-Standard. */
+  minBuildPhaseWeeks: 2,
   phaseLimits: {
     aufbau: { maxExtraSessionsPerWeek: 3, maxIntensity: 7, maxDurationMin: 60 },
     spezifik: { maxExtraSessionsPerWeek: 3, maxIntensity: 8, maxDurationMin: 60 },

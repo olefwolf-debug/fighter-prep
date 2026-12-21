@@ -34,6 +34,7 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 ## Verlauf
 
+- 21.12.2026 – PC-Chat: Phasen bei kurzen Camps umgesetzt (Oles OK): ≤ 4 Wochen nur Kampfwoche als Taper, 1 Woche Peak, Rest Spezifik; keine einzelne Aufbau-/Spezifik-Woche (`phaseSplit` in `phases.ts`). Quellen vachon2021, pyne2009, sousa2019, issurin2008.
 - 21.12.2026 – PC-Chat: Schritt 5.2 – Lebensmittel-Liste (165 Lebensmittel, Nährwerte aus USDA FoodData Central SR Legacy, Generator `scripts/lebensmittel.mjs`), Filter nach Ernährungsform, Unverträglichkeiten und Abneigungen (`src/data/foods/index.ts`). Nächstes: 5.3 KI-Ernährungsplan.
 - 21.12.2026 – PC-Chat: Schritt 5.1 – Mahlzeiten pro Tag (4–6, Mindestzahl aus der Eiweißverteilung) im Formular; Ernährungsziele je Wochentag inkl. Zusatztraining (`src/lib/nutrition/day-targets.ts`), Energieverfügbarkeit pro Tag geprüft. Oles Entscheidungen im Plan-Dokument. Nächstes: Lebensmittel-Liste (USDA-Download braucht Oles OK).
 - 21.12.2026 – PC-Chat: Recherche Phasen bei kurzen Camps (`docs/entscheidung-phasen-kurze-camps.md`, Vorschlag: bei ≤ 4 Wochen nur 1 Woche Taper, keine Einzel-Wochen – wartet auf Oles OK, Code unverändert). Plan für Schritt 5 Ernährung (`docs/plan-schritt5-ernaehrung.md`) – wartet auf Oles Antworten.

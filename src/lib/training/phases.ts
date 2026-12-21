@@ -182,6 +182,32 @@ export function calcCyclePhases(profile: FighterProfile, todayIso: string): Trai
   return phases;
 }
 
+/** Wochen je Phase für ein Camp mit `blocks` Wochen (rückwärts vom Kampf). Aufbau = der Rest. */
+export function phaseSplit(blocks: number): { taper: number; vortaper: number; peak: number; spezifik: number; aufbau: number } {
+  const w = TRAINING.phaseWeeks;
+  if (blocks <= TRAINING.shortCampMaxWeeks) {
+    // Kurzes Camp: nur die Kampfwoche als Taper, 1 Woche Peak, Rest Spezifik.
+    const peak = Math.min(1, Math.max(0, blocks - 1));
+    return { taper: Math.min(1, blocks), vortaper: 0, peak, spezifik: Math.max(0, blocks - 1 - peak), aufbau: 0 };
+  }
+  let peak = w.peak;
+  let spezifik = Math.min(w.spezifik, blocks - w.taper - w.vortaper - w.peak);
+  let aufbau = blocks - w.taper - w.vortaper - peak - spezifik;
+  const min = TRAINING.minBuildPhaseWeeks;
+  // Einzelne Spezifik-Woche: eine Peak-Woche wird Spezifik (Peak bleibt mindestens 1 Woche).
+  if (spezifik > 0 && spezifik < min) {
+    const move = Math.min(min - spezifik, peak - 1);
+    peak -= move;
+    spezifik += move;
+  }
+  // Einzelne Aufbau-Woche: wird der Spezifik zugeschlagen.
+  if (aufbau > 0 && aufbau < min) {
+    spezifik += aufbau;
+    aufbau = 0;
+  }
+  return { taper: w.taper, vortaper: w.vortaper, peak, spezifik, aufbau };
+}
+
 /** Phasen von heute bis zum Kampftag (bzw. ein Zyklus ohne Kampfdatum), frühste zuerst. */
 export function calcPhases(profile: FighterProfile, todayIso: string): TrainingPhase[] {
   if (!hasFight(profile)) return calcCyclePhases(profile, todayIso);
@@ -198,7 +224,7 @@ export function calcPhases(profile: FighterProfile, todayIso: string): TrainingP
   // Blöcke rückwärts: Block 0 = letzte 7 Tage bis einschließlich Kampftag.
   // Wiedereinstieg: die ersten Wochen werden zur Phase "einstieg" (nie die Taper-Woche).
   const einstiegBlocks = Math.min(comebackWeeks(profile), blocks - 1);
-  const { taper, vortaper, peak, spezifik } = TRAINING.phaseWeeks;
+  const { taper, vortaper, peak, spezifik } = phaseSplit(blocks);
   const keyForBlock = (b: number): PhaseKey =>
     b >= blocks - einstiegBlocks
       ? 'einstieg'

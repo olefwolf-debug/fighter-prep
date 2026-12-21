@@ -1,6 +1,6 @@
-# Offene Entscheidung: Phasen bei kurzfristigen Kämpfen
+# Entscheidung: Phasen bei kurzfristigen Kämpfen
 
-Stand: 21.12.2026. Noch nichts geändert, Ole entscheidet.
+Stand: 21.12.2026. **Von Ole freigegeben und umgesetzt** (`phaseSplit` in `src/lib/training/phases.ts`, Werte in `TRAINING` in `src/config/training-config.ts`).
 
 ## So rechnet die App heute (rückwärts vom Kampftag)
 
@@ -29,10 +29,25 @@ Der Aufbau fällt also schon heute bei 8 Wochen oder weniger weg. Das Problem li
 - Bei **2–4 Wochen** besteht der Plan heute zur Hälfte oder mehr aus Taper, und es gibt keine Spezifik. Wer 3 Wochen Zeit hat, trainiert 2 davon reduziert. Das passt nicht zur Studienlage (Punkt 1 und 2).
 - Bei **5 und 9 Wochen** entstehen Einzel-Wochen (1 Woche Spezifik bzw. 1 Woche Aufbau). Das ist zu kurz für eine eigene Phase (Punkt 3).
 
-## Vorschlag (braucht Oles OK)
+## Umgesetzt (Oles OK am 21.12.2026)
 
 1. **Kurzes Camp, 4 Wochen oder weniger: nur 1 Woche Taper.** Also nur die Kampfwoche, ohne die „Taper“-Woche davor. Beispiel 3 Wochen: Spezifik › Peak › Kampfwoche.
 2. **Keine Phase kürzer als 2 Wochen** (außer Peak und Taper). Eine einzelne Aufbau- oder Spezifik-Woche wird der Nachbarphase zugeschlagen.
 3. **Ab 5 Wochen bleibt alles wie heute** (2 Wochen Taper, wie von Ole am 21.12. entschieden).
 
 Die Sicherheitsgrenzen ändern sich dadurch nicht. Nur in kurzen Camps fällt die reduzierte Taper-Woche weg, dort gelten dann die Grenzen von Peak bzw. Spezifik. Die Schwelle „4 Wochen“ ist App-Standard, eine Studie dazu gibt es nicht.
+
+## Neue Aufteilung
+
+| Wochen bis zum Kampf | Phasen |
+|---|---|
+| 1 | Kampfwoche |
+| 2 | Peak › Kampfwoche |
+| 3 | Spezifik (1) › Peak › Kampfwoche |
+| 4 | Spezifik (2) › Peak › Kampfwoche |
+| 5 | Spezifik (2) › Peak (1) › Taper › Kampfwoche |
+| 6–8 | Spezifik (2–4) › Peak (2) › Taper › Kampfwoche |
+| 9 | Spezifik (5) › Peak (2) › Taper › Kampfwoche |
+| ab 10 | Aufbau (ab 2) › Spezifik (4) › Peak (2) › Taper › Kampfwoche |
+
+Bei 5 Wochen wird eine Peak-Woche zur Spezifik, damit es keine einzelne Spezifik-Woche gibt. Bei 3 Wochen bleibt die eine Spezifik-Woche, wie im Beispiel oben.

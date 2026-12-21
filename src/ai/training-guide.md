@@ -116,7 +116,7 @@ Für Kämpfer unter 18 Jahren gelten besondere Regeln:
 
 ## 10. Kampfwoche und Taper
 
-Der Taper dauert insgesamt etwa zwei Wochen. Die Studien dazu stammen überwiegend aus Ausdauer- und Kraftsportarten, nicht aus dem Kampfsport, deshalb ist die Kampfwoche in der App bewusst vorsichtig.
+Der Taper dauert insgesamt etwa zwei Wochen. Bei kurzen Camps (höchstens vier Wochen bis zum Kampf) gibt es nur die Kampfwoche als Taper, weil ein langer Taper vor allem nach längerer hoher Belastung wirkt und mehrere Wochen reduziertes Training Form kosten. Welche Phasen es gibt, steht immer in den Eckdaten. Die Studien dazu stammen überwiegend aus Ausdauer- und Kraftsportarten, nicht aus dem Kampfsport, deshalb ist die Kampfwoche in der App bewusst vorsichtig.
 
 **Vorletzte Woche (Phase vortaper):**
 - Die Häufigkeit bleibt etwa wie im Peak.

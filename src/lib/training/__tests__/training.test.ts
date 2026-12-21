@@ -4,7 +4,7 @@ import type { FighterProfile } from '@/types/profile';
 
 import { examplePlan, exampleParams } from '../example-plan';
 import { generateTrainingPlan, type CallModel, type ModelReply } from '../generate';
-import { calcPhases, fightDays, phaseDurationLabel, weekLoad } from '../phases';
+import { calcPhases, fightDays, phaseDurationLabel, phaseSplit, weekLoad } from '../phases';
 import type { TrainingPlan } from '../plan-schema';
 import { buildTrainingUserPrompt } from '../prompt';
 import { validatePlan } from '../validate-plan';
@@ -67,9 +67,33 @@ describe('Phasen rückwärts vom Kampf', () => {
     expect(phases.find((p) => p.key === 'spezifik')!.weeks).toBe(4);
   });
 
-  it('kurzes Camp (10 Tage): nur Taper und Kampfwoche', () => {
+  it('kurzes Camp (10 Tage): Peak und Kampfwoche, kein zweiwöchiger Taper', () => {
     const phases = calcPhases(profile({ fightDate: '2027-01-10' }), TODAY);
-    expect(phases.map((p) => p.key)).toEqual(['vortaper', 'taper']);
+    expect(phases.map((p) => p.key)).toEqual(['peak', 'taper']);
+  });
+
+  it('Phasen je Camp-Länge (Entscheidung Ole 21.12.2026)', () => {
+    const keys = (w: number) => {
+      const s = phaseSplit(w);
+      return [s.aufbau, s.spezifik, s.peak, s.vortaper, s.taper];
+    };
+    //           Aufbau Spez Peak Taper Kampfwoche
+    expect(keys(1)).toEqual([0, 0, 0, 0, 1]);
+    expect(keys(2)).toEqual([0, 0, 1, 0, 1]);
+    expect(keys(3)).toEqual([0, 1, 1, 0, 1]);
+    expect(keys(4)).toEqual([0, 2, 1, 0, 1]);
+    expect(keys(5)).toEqual([0, 2, 1, 1, 1]);
+    expect(keys(6)).toEqual([0, 2, 2, 1, 1]);
+    expect(keys(8)).toEqual([0, 4, 2, 1, 1]);
+    expect(keys(9)).toEqual([0, 5, 2, 1, 1]);
+    expect(keys(10)).toEqual([2, 4, 2, 1, 1]);
+    expect(keys(12)).toEqual([4, 4, 2, 1, 1]);
+    for (let w = 1; w <= 30; w++) {
+      const s = phaseSplit(w);
+      expect(s.aufbau + s.spezifik + s.peak + s.vortaper + s.taper).toBe(w);
+      expect(s.aufbau === 0 || s.aufbau >= 2).toBe(true);
+      if (w >= 5) expect(s.spezifik).toBeGreaterThanOrEqual(2);
+    }
   });
 
   it('Taper insgesamt 2 Wochen: Vortaper 7 Tage direkt vor der Kampfwoche', () => {
