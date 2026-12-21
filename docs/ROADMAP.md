@@ -10,9 +10,18 @@ Grundsatz: Der Code rechnet, die KI plant. Stand: 21.12.2026.
 | 4 | Trainingsplan (Phasen, Grenzen, KI-Plan, Kalender, Trainingsqualität) | erledigt |
 | 5 | Ernährungsplan (Ziele je Tag, Lebensmittel-Liste, KI-Plan, Einkaufszettel, Bildschirme, Prüfung) | erledigt (21.12.2026) – offene Fachfragen in `docs/pruefbericht-ernaehrung-5-6.md` |
 | 5b | Zeitfenster fürs Zusatztraining (Tage + Uhrzeiten, Prüfung im Code, Kalender, Essenszeiten) | erledigt (21.12.2026) – siehe `docs/plan-zeitfenster.md` |
-| 6 | Weightcut, dazu Gewichts-Tagebuch („keine Resultate“ passt der Code an, nie die KI) | Plan und Anleitungs-Entwurf fertig, wartet auf Ole – siehe `docs/plan-schritt6-weightcut.md` |
+| 6 | Weightcut, dazu Gewichts-Tagebuch („keine Resultate“ passt der Code an, nie die KI) | in Arbeit (6.1 Gewichts-Tagebuch) – siehe `docs/plan-schritt6-weightcut.md` |
+| 6b | Design: Stilrichtung wählen, Farben/Schrift/Knöpfe/Karten zentral festlegen, alle Bildschirme umstellen (hell und dunkel) | offen |
 | 7 | Plan-Ansicht, PDF/Teilen, Veröffentlichen (Hosting, damit Tester-Handys den Server erreichen) | offen |
 | 8 | Erinnerungen aufs Handy | offen |
+
+## Schritt 6b: Design (Entscheidung Ole, 21.12.2026)
+
+Kommt nach dem Weightcut, weil Schritt 6 noch neue Bildschirme bringt, und vor Schritt 7, damit Plan-Ansicht, PDF und Test-Version gleich im fertigen Design entstehen.
+
+1. 2–3 Stilrichtungen an einem echten Bildschirm in Handygröße zeigen, Ole wählt aus.
+2. Farben, Schrift, Knöpfe und Karten zentral festlegen.
+3. Alle Bildschirme umstellen und in Handygröße prüfen, hell und dunkel.
 
 ## Schritt 8: Erinnerungen aufs Handy (Entscheidung Ole, 21.12.2026)
 

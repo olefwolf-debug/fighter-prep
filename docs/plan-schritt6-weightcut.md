@@ -1,6 +1,6 @@
 # Schritt 6: Weightcut und Gewichts-Tagebuch – Recherche, Plan und Entwurf der Anleitung
 
-Stand 21.12.2026. **Nur ein Plan. Am App-Code wurde nichts geändert.** Er wartet auf die Entscheidungen von Ole (Abschnitt 7). Nicht von einer Fachperson geprüft.
+Stand 21.12.2026. **Ole hat den Vorschlägen in Abschnitt 7 am 21.12.2026 zugestimmt.** Zu Punkt 1 (Dauer der strengen Kohlenhydrat-Phase) hat er nachgefragt; bis zu einer anderen Entscheidung gilt der Vorschlag. Nicht von einer Fachperson geprüft.
 
 ## 1. Das Wichtigste in Kürze
 
@@ -150,7 +150,7 @@ Folge: Bei 80 kg wären höchstens 4,4 statt 6,4 kg Cut möglich. Mehr Ziele wü
 
 **Reihenfolge:** 6.1 Tagebuch → 6.2 neue Grenzen und Rechnung → 6.3 Ernährung in der Kampfwoche → 6.4 Auffüllen → 6.5 Anleitung und Bildschirme → 6.6 Prüfen mit Testpersonen und Prüfer.
 
-## 7. Entscheidungen für Ole
+## 7. Entscheidungen von Ole (Vorschläge angenommen, 21.12.2026)
 
 | Nr. | Frage | Mein Vorschlag |
 |---|---|---|

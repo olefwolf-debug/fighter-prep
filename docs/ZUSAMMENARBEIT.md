@@ -31,6 +31,7 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 | Wer | Was | Dateien | Seit |
 |-----|-----|---------|------|
+| PC-Chat | Schritt 6.1 Gewichts-Tagebuch | `src/lib/weight/`, `src/lib/storage.ts`, `src/lib/calc/plan-basis.ts`, `src/lib/nutrition/`, neuer Bildschirm | 21.12.2026 |
 
 ## Verlauf
 
