@@ -201,3 +201,63 @@ describe('Filter', () => {
     expect(Object.keys(short[0]).sort()).toEqual(['id', 'methoden', 'name', 'relevanz']);
   });
 });
+
+describe('Schwach belegte Übungen nur ohne bessere Alternative (Entscheidung Ole)', () => {
+  const ids = (input: ExerciseFilterInput) => filterExercises(input).map((f) => f.exercise.id);
+  const weak = (id: string) => EVIDENCE[exerciseById(id)!.evidenz].staerke === 'schwach';
+  const gym: ExerciseFilterInput = { ...base, equipment: ['Komplettes Fitnessstudio', 'Sandsack'] };
+  const STRIKE = ['Boxen', 'Kickboxen', 'Muay Thai'] as const;
+  const GRAPPLE = ['MMA', 'Ringen', 'Judo', 'BJJ'] as const;
+
+  it('mit voller Ausrüstung: kein isoliertes Hüftstrecken, kein Kettlebell, kein Tragen/Strongman', () => {
+    for (const sport of SPORTS) {
+      const list = filterExercises({ ...gym, sport });
+      for (const f of list) expect(['hueftstreckung_isoliert', 'kettlebell', 'tragen']).not.toContain(f.exercise.evidenz);
+    }
+  });
+
+  it('Griff-Übungen bleiben bei Sportarten mit Ringen oder Bodenkampf', () => {
+    for (const sport of GRAPPLE) expect(filterExercises({ ...gym, sport }).some((f) => f.exercise.evidenz === 'griff')).toBe(true);
+  });
+
+  it('keine Griff-Übungen und kein Griff-Grund bei reinen Schlag-/Trittsportarten', () => {
+    for (const sport of STRIKE) {
+      for (const equipment of [['Komplettes Fitnessstudio', 'Sandsack'], ['Nur Körpergewicht'], ['Kurzhanteln']]) {
+        const list = filterExercises({ ...base, sport, equipment });
+        expect(list.some((f) => f.exercise.evidenz === 'griff')).toBe(false);
+        expect(list.some((f) => weak(f.exercise.id) && f.methods.includes('griff_training'))).toBe(false);
+      }
+    }
+  });
+
+  it('jede verbleibende schwach belegte Methode hat wirklich keine besser belegte Alternative', () => {
+    const equipments = [['Nur Körpergewicht'], ['Kurzhanteln'], ['Kettlebell'], ['Komplettes Fitnessstudio', 'Sandsack'], ['Sandsack', 'Klimmzugstange']];
+    const injuries: BodyRegion[][] = [[], ['knie'], ['knie', 'ruecken'], ['schulter']];
+    for (const sport of SPORTS) {
+      for (const equipment of equipments) {
+        for (const inj of injuries) {
+          const input: ExerciseFilterInput = { ...base, sport, equipment, injuries: inj };
+          const all = filterExercises({ ...input, preferEvidence: false });
+          const kept = filterExercises(input);
+          const better = kept.filter((f) => !weak(f.exercise.id) || f.exercise.evidenz === 'griff');
+          for (const f of kept.filter((k) => weak(k.exercise.id) && k.exercise.evidenz !== 'griff')) {
+            for (const m of f.methods) {
+              const alt = better.filter(
+                (o) => o.methods.includes(m) && (m === 'griff_training' || o.exercise.belastete_regionen.some((r) => f.exercise.belastete_regionen.includes(r))),
+              );
+              expect(alt.map((a) => a.exercise.id)).toEqual([]);
+            }
+          }
+          // Alles Nicht-Schwache bleibt unverändert erhalten.
+          const strongAll = all.filter((f) => !weak(f.exercise.id)).map((f) => f.exercise.id);
+          expect(strongAll.every((id) => kept.some((k) => k.exercise.id === id))).toBe(true);
+        }
+      }
+    }
+  });
+
+  it('Hüftheben nur, wenn es nicht anders geht: mit Kurzhanteln und gesundem Knie nicht dabei', () => {
+    expect(ids({ ...base, equipment: ['Kurzhanteln'] })).not.toContain('einbeiniges_hueftheben');
+    expect(ids({ ...base, equipment: ['Komplettes Fitnessstudio'] })).not.toContain('hip_thrust_langhantel');
+  });
+});

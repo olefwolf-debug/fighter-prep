@@ -7,14 +7,18 @@ import { QUALITY_LABELS, SPORT_PROFILES, type Quality } from '@/config/sport-pro
 import { findTerms } from '@/lib/safety';
 import { isKnownSport, type FighterProfile } from '@/types/profile';
 
-import { filterForProfile, type FilteredExercise } from './exercise-filter';
+import { filterForProfile, preferBetterEvidence, type FilteredExercise } from './exercise-filter';
 import type { TrainingPhase } from './phases';
 import { avoidedExercises } from './rules';
 
-/** Gefilterte Übungen für diesen Kämpfer (Sportart, Ausrüstung, Beschwerden, Erfahrung, Alter) – ohne Namen mit gesperrten Begriffen. */
+/**
+ * Gefilterte Übungen für diesen Kämpfer (Sportart, Ausrüstung, Beschwerden, Erfahrung, Alter) – ohne Namen mit gesperrten Begriffen.
+ * Schwach belegte Übungen nur ohne besser belegte Alternative – erst NACH der Namenssperre geprüft, damit die Alternative wirklich verfügbar ist.
+ */
 export function planExercises(profile: FighterProfile): FilteredExercise[] {
   const avoidTerms = avoidedExercises(profile).flatMap((a) => a.terms);
-  return filterForProfile(profile).filter((f) => findTerms(f.exercise.name_de, avoidTerms).length === 0);
+  const allowed = filterForProfile(profile, 1, false).filter((f) => findTerms(f.exercise.name_de, avoidTerms).length === 0);
+  return isKnownSport(profile.sport) ? preferBetterEvidence(allowed, profile.sport) : allowed;
 }
 
 const experienceOf = (p: FighterProfile) => p.experience ?? 'fortgeschritten';

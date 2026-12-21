@@ -2,8 +2,9 @@
 // Die KI bekommt später (Paket 4) nur diese gefilterte, gekürzte Liste.
 
 import type { BodyRegion } from '@/config/injury-regions';
+import { SPORT_PROFILES } from '@/config/sport-profiles';
 import { methodFor, type MethodId } from '@/config/training-methods';
-import { EXERCISES, type Ausruestung, type Exercise, type Relevanz, type Schwierigkeit } from '@/data/exercises';
+import { EVIDENCE, EXERCISES, type Ausruestung, type Exercise, type Relevanz, type Schwierigkeit } from '@/data/exercises';
 import type { Comeback, Experience, FighterProfile, Sport } from '@/types/profile';
 
 import { injuredRegions } from './rules';
@@ -46,6 +47,8 @@ export interface ExerciseFilterInput {
   comeback?: Comeback | null;
   /** Mindest-Relevanz für die Sportart (Standard 1). */
   minRelevance?: Relevanz;
+  /** Schwach belegte Übungen nur ohne besser belegte Alternative (Standard: ja, siehe preferBetterEvidence). */
+  preferEvidence?: boolean;
 }
 
 export const YOUTH_AGE = 18;
@@ -89,11 +92,53 @@ export function filterExercises(f: ExerciseFilterInput): FilteredExercise[] {
     if (methods.length === 0) continue;
     out.push({ exercise: e, methods });
   }
+  return f.preferEvidence === false ? out : preferBetterEvidence(out, f.sport);
+}
+
+/** Sportarten mit Ringen oder Bodenkampf (Sportprofil ist kein reiner Schlag-/Trittsport). */
+export function hasGrappling(sport: Sport): boolean {
+  return SPORT_PROFILES[sport]?.style !== 'schlag';
+}
+
+const isWeak = (e: Exercise) => EVIDENCE[e.evidenz].staerke === 'schwach';
+
+/**
+ * Entscheidung Ole (21.12.2026): Schwach belegte Übungen (Hüftheben/Hip Thrust, Kettlebell, Tragen/Strongman, Griff)
+ * nur vorschlagen, wenn es keine besser belegte Übung für denselben Zweck gibt.
+ * - Gleicher Zweck = dieselbe erlaubte Methode UND mindestens eine gemeinsame belastete Körperregion
+ *   (bei Griffkraft zählt nur die Methode – Griff ist Griff).
+ * - Griff-Übungen: In Sportarten mit Ringen/Bodenkampf gelten sie als bester verfügbarer Weg und bleiben.
+ *   In reinen Schlag-/Trittsportarten (Boxen, Kickboxen, Muay Thai) werden sie nicht vorgeschlagen,
+ *   und Griffkraft ist dort auch kein Grund, eine andere schwach belegte Übung zu behalten.
+ * - Eine schwach belegte Übung behält nur die Methoden, für die es keine Alternative gibt; bleibt keine, fällt sie weg.
+ */
+export function preferBetterEvidence(list: readonly FilteredExercise[], sport: Sport): FilteredExercise[] {
+  const grappling = hasGrappling(sport);
+  const gripExempt = (e: Exercise) => e.evidenz === 'griff' && grappling;
+  const usable = list.filter(({ exercise: e }) => !(e.evidenz === 'griff' && !grappling));
+  const strong = usable.filter(({ exercise: e }) => !isWeak(e) || gripExempt(e));
+  const hasAlternative = (e: Exercise, m: MethodId) =>
+    strong.some(
+      (o) =>
+        o.exercise.id !== e.id &&
+        o.methods.includes(m) &&
+        (m === 'griff_training' || o.exercise.belastete_regionen.some((r) => e.belastete_regionen.includes(r))),
+    );
+  const out: FilteredExercise[] = [];
+  for (const f of usable) {
+    const e = f.exercise;
+    if (!isWeak(e) || gripExempt(e)) {
+      out.push(f);
+      continue;
+    }
+    const methods = f.methods.filter((m) => !(m === 'griff_training' && !grappling) && !hasAlternative(e, m));
+    if (methods.length > 0) out.push({ exercise: e, methods });
+  }
   return out;
 }
 
 /** Filter direkt aus dem Profil. Unbekannte Sportart → leere Liste. */
-export function filterForProfile(profile: FighterProfile, minRelevance: Relevanz = 1): FilteredExercise[] {
+export function filterForProfile(profile: FighterProfile, minRelevance: Relevanz = 1, preferEvidence = true): FilteredExercise[] {
   const sport = profile.sport as Sport;
   if (!EXERCISES[0] || EXERCISES[0].sport_relevanz[sport] === undefined) return [];
   return filterExercises({
@@ -104,6 +149,7 @@ export function filterForProfile(profile: FighterProfile, minRelevance: Relevanz
     age: profile.age,
     comeback: profile.comeback ?? null,
     minRelevance,
+    preferEvidence,
   });
 }
 
