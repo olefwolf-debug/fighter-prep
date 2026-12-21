@@ -90,3 +90,14 @@ Der Grundaufbau ist fachlich solide. Der Code rechnet die Ziele selbst und rechn
 - Herrmann SD et al. (2024): 2024 Adult Compendium of Physical Activities. doi:10.1016/j.jshs.2023.10.010
 - Deurenberg P et al. (1991): BMI as a measure of body fatness. Br J Nutr 65(2):105–114. doi:10.1079/BJN19910073
 - Verordnung (EU) 1169/2011, Anhang II (14 Hauptallergene)
+
+## Nachtest Calcium/Eisen mit der echten KI (21.12.2026)
+
+Gleiche Person wie oben (Kickboxen, halal, ohne Laktose), jetzt mit Calcium- und Eisenprüfung. Bericht: `docs/eval/ernaehrungsplan-2026-12-21-kickboxen-wettkampf-10w-halal-laktose-mit-calciumpruefung.md`.
+
+| | Calcium (Wochenschnitt) | Eisen (Wochenschnitt) |
+|---|---|---|
+| vorher | etwa 880 mg | etwa 23 mg |
+| jetzt | etwa 1.270 mg (Ziel 950) | etwa 23 mg (Ziel 11) |
+
+Kalorien weiter auf etwa 1–2 % genau. Hinweis: Die Tage sind ungleich (734 bis 2.134 mg). Die hohen Tage kommen vor allem von Tofu. Die Nährwerte stammen von USDA-Tofu „mit Calciumsulfat“; Tofu mit Nigari hat deutlich weniger Calcium. Die Tageshöchstmenge der EFSA (2.500 mg) wird nicht erreicht.
