@@ -1,3 +1,4 @@
+import { MEALS, NUTRITION, validMeals } from '@/config/safety-config';
 // Tests für die neuen Formular- und Speicher-Funktionen:
 // Einkaufszettel-Schalter (1), Wunschfeld (2), ohne Kampfdatum (6), Daten ändern (4), Kampf verschoben (5),
 // Erfahrungsstand/Wiedereinstieg (7), Migration alter Daten.
@@ -261,7 +262,7 @@ describe('Meine Daten bearbeiten', () => {
     sport: 'Judo',
     equipment: ['Kurzhanteln', 'Gymnastikball'],
     bodyFatPercent: 14.5,
-    nutrition: { wanted: true, diet: 'andere', dietCustom: 'koscher', intolerances: ['Laktose', 'Sellerie'], dislikes: 'Pilze', shoppingList: true },
+    nutrition: { wanted: true, diet: 'andere', dietCustom: 'koscher', intolerances: ['Laktose', 'Sellerie'], dislikes: 'Pilze', shoppingList: true, mealsPerDay: 5 },
     experience: 'anfaenger',
     comeback: { reason: 'verletzung', pause: '1bis3m', note: 'Schulter', clearance: false },
     wishes: 'Training morgens',
@@ -451,5 +452,20 @@ describe('Migration', () => {
       expect(migrateStoredPlan(bad)).toBeNull();
     }
     expect(migrateDraft(null)).toBeNull();
+  });
+});
+
+describe('Mahlzeiten pro Tag', () => {
+  it('Grenzen 4 bis 6, sonst Standard 4', () => {
+    expect(validMeals(4)).toBe(4);
+    expect(validMeals(6)).toBe(6);
+    expect(validMeals(3)).toBe(4);
+    expect(validMeals(7)).toBe(4);
+    expect(validMeals(4.5)).toBe(4);
+    expect(validMeals(undefined)).toBe(4);
+  });
+  it('Mindestens 4 passt zur Proteinverteilung (≤ 0,55 g/kg pro Mahlzeit)', () => {
+    expect(NUTRITION.proteinPerKgDeficit / MEALS.min).toBeLessThanOrEqual(0.55);
+    expect(NUTRITION.proteinPerKgDeficit / (MEALS.min - 1)).toBeGreaterThan(0.55);
   });
 });

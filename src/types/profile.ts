@@ -127,6 +127,8 @@ export interface FighterProfile {
     dislikes: string;
     /** Wöchentlicher Einkaufszettel (nur bei Ernährungsplan). Fehlt in alten Profilen → false. */
     shoppingList?: boolean;
+    /** Mahlzeiten pro Tag (4–6, siehe MEALS). Fehlt in alten Profilen → 4. */
+    mealsPerDay?: number;
   };
   weightCutWanted: boolean;
   // ----- Neu (20.12.2026). Fehlen in alten Profilen → Standardwerte siehe migrate.ts -----
@@ -183,6 +185,8 @@ export interface ProfileDraft {
   intolerancesOther: string;
   dislikes: string;
   shoppingList?: boolean;
+  /** '4' bis '6'. Fehlt in älteren Entwürfen. */
+  mealsPerDay?: string;
   weightCutWanted: boolean | null;
   // Neu (fehlen in älteren Entwürfen)
   experience?: Experience | '';
@@ -228,6 +232,7 @@ export function emptyDraft(): ProfileDraft {
     intolerancesOther: '',
     dislikes: '',
     shoppingList: false,
+    mealsPerDay: '4',
     weightCutWanted: null,
     noFightDate: false,
     experience: '',

@@ -236,3 +236,13 @@ Testpersonen: `tests/fixtures/personas.ts` (2 je Sportart). Kennzahlen: `src/lib
 - **Grappling-Anteil** = Übungen mit Methode Griff oder Halten bzw. aus den Gruppen Griff, Zug, Tragen, Isometrie. **Schlag/Tritt-Anteil** = Methode Rotation oder Medizinball bzw. Gruppen Rotationswürfe, Oberkörper explosiv, Oberkörper-Druck.
 - **Unterscheidbarkeit:** Für dieselbe Person dürfen sich die Übungen eines Schlag- und eines Grappling-Plans höchstens zu 50 % überschneiden (Jaccard ≤ 0,5); der Grappler-Plan hat den höheren Grappling-Anteil, der Schlag-Plan den höheren Schlag/Tritt-Anteil; der Plan der einen Sportart wird für die andere abgelehnt.
 - Echte Testpläne: `npm run eval:plans -- --bestaetigt` (kostet Guthaben, nur manuell), Bewertung mit `docs/plan-review-rubric.md`.
+
+## 13. Ernährung (Schritt 5)
+
+| Kürzel | Quelle | DOI | Was wir daraus nehmen |
+|---|---|---|---|
+| `jaeger2017` | Jäger R et al. (2017) ISSN Position Stand: protein and exercise. J Int Soc Sports Nutr 14:20 | [10.1186/s12970-017-0177-8](https://doi.org/10.1186/s12970-017-0177-8) | 1,4–2,0 g/kg Protein am Tag; im Defizit eher mehr; pro Mahlzeit ca. 0,25 g/kg bzw. 20–40 g, gleichmäßig alle 3–4 Stunden. |
+| `schoenfeld2018` | Schoenfeld BJ, Aragon AA (2018) How much protein can the body use in a single meal for muscle-building? J Int Soc Sports Nutr 15:10 | [10.1186/s12970-018-0215-1](https://doi.org/10.1186/s12970-018-0215-1) | Ca. 0,4 g/kg pro Mahlzeit über mindestens 4 Mahlzeiten, höchstens ca. 0,55 g/kg. → Mindestens 4 Mahlzeiten (`MEALS` in `safety-config.ts`). |
+| `ricci2025` | Ricci A et al. (2025) ISSN Position Stand: nutrition and weight cut strategies for MMA and other combat sports. J Int Soc Sports Nutr 22:2467909 | siehe `docs/GEWICHTSLIMIT.md` | Untergrenzen: Kohlenhydrate 3–4 g/kg, Protein 1,2–2,0 g/kg, Fett 0,5–1,0 g/kg; Bedarf nach Mifflin-St-Jeor oder Cunningham. |
+
+**Mahlzeiten pro Tag:** 4–6, im Formular wählbar (Ole, 21.12.2026). Mindestens 4 nach `schoenfeld2018`/`jaeger2017`: Bei 1,8–2,0 g/kg Protein ergäben 3 Mahlzeiten 0,6–0,67 g/kg pro Mahlzeit. Höchstens 6 ist App-Standard. Mikronährstoffe hängen von der Vielfalt ab, nicht von der Zahl der Mahlzeiten.

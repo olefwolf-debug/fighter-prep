@@ -1,0 +1,118 @@
+// Ernährungsziele je Wochentag – reiner Code, keine KI (Schritt 5.1).
+// Grundlage ist die Planbasis aus Schritt 3 (Bedarf, Defizit, Untergrenzen).
+// Neu: Der Verbrauch der Zusatzeinheiten aus dem Trainingsplan zählt mit, und die Energieverfügbarkeit
+// (Zufuhr minus Trainingsverbrauch) wird pro Tag geprüft.
+
+import { MEALS, NUTRITION, validMeals } from '@/config/safety-config';
+import { TRAINING } from '@/config/training-config';
+import { WEIGHT_LOSS } from '@/config/weight-loss-config';
+import { sessionKcal } from '@/lib/calc/energy';
+import { calcMacros, type DayTargets } from '@/lib/calc/macros';
+import type { PlanBasis } from '@/lib/calc/plan-basis';
+import type { TrainingPhase } from '@/lib/training/phases';
+import type { DisplayPlan } from '@/lib/training/plan-schema';
+import type { FighterProfile, TrainingSession, Weekday } from '@/types/profile';
+
+const ALL_DAYS: Weekday[] = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'];
+
+/** Ruhetag, Trainingstag, Tag mit harter Einheit (Intensität ≥ TRAINING.hardSessionIntensity). */
+export type DayType = 'ruhe' | 'training' | 'hart';
+
+export const DAY_TYPE_LABEL: Record<DayType, string> = {
+  ruhe: 'Ruhetag',
+  training: 'Trainingstag',
+  hart: 'Harter Trainingstag',
+};
+
+/** Eine Einheit mit Tag, Dauer und Intensität – aus dem Vereinstraining oder dem Zusatzplan. */
+export type DaySession = Pick<TrainingSession, 'day' | 'durationMin' | 'intensity'>;
+
+export interface NutritionDay {
+  day: Weekday;
+  type: DayType;
+  /** Zusätzlicher Verbrauch durch Training an diesem Tag (Verein + Zusatz), kcal. */
+  exerciseKcal: number;
+  targets: DayTargets;
+  /** Kohlenhydrate in g pro kg Körpergewicht. */
+  carbsPerKg: number;
+  /** true = die Zufuhr wurde angehoben, damit die Energieverfügbarkeit nicht unter die Grenze fällt. */
+  raisedForEnergyAvailability: boolean;
+}
+
+export interface NutritionWeek {
+  days: NutritionDay[];
+  mealsPerDay: number;
+  /** Eiweiß pro Mahlzeit (g), gleichmäßig verteilt – für den Tag mit dem höchsten Eiweißziel. */
+  proteinPerMealG: number;
+  /** Hinweise für die Anzeige. */
+  warnings: string[];
+}
+
+/** Zusatzeinheiten der Phase, in der das Datum liegt (leer ohne Plan oder außerhalb der Phasen). */
+export function extraSessionsOn(plan: DisplayPlan | null | undefined, phases: TrainingPhase[], dateIso: string): DaySession[] {
+  if (!plan) return [];
+  const idx = phases.findIndex((p) => p.startIso <= dateIso && dateIso <= p.endIso);
+  if (idx < 0) return [];
+  const planPhase = plan.phases.find((p) => p.phase === phases[idx].key);
+  return (planPhase?.sessions ?? []).map((s) => ({ day: s.day, durationMin: s.durationMin, intensity: s.intensity }));
+}
+
+/**
+ * Ziele für jeden Wochentag.
+ * kcal = Alltag + Trainingsverbrauch des Tages − tägliches Defizit,
+ * mindestens die Untergrenze aus der Planbasis UND Energieverfügbarkeit ≥ 30 kcal/kg Magermasse
+ * nach Abzug des Trainingsverbrauchs (IOC REDs 2023).
+ * null, wenn die Planbasis keinen Plan erlaubt (abgelehnt).
+ */
+export function nutritionWeek(
+  profile: FighterProfile,
+  basis: PlanBasis,
+  extraSessions: DaySession[] = [],
+): NutritionWeek | null {
+  if (!basis.targets) return null;
+  const weight = basis.weight.currentKg;
+  const ffm = basis.limit.fatFreeMassKg;
+  const deficit = basis.targets.dailyDeficitKcal;
+  const inDeficit = deficit > 0;
+  const sessions: DaySession[] = [...profile.trainingSessions, ...extraSessions];
+  const warnings: string[] = [];
+
+  const days = ALL_DAYS.map((day): NutritionDay => {
+    const today = sessions.filter((s) => s.day === day);
+    const exerciseKcal = today.reduce((sum, s) => sum + sessionKcal(s, weight), 0);
+    const type: DayType = today.some((s) => s.intensity >= TRAINING.hardSessionIntensity)
+      ? 'hart'
+      : today.length
+        ? 'training'
+        : 'ruhe';
+    const planned = basis.energy.restDayTdee + exerciseKcal - deficit;
+    const eaFloor = Math.round(WEIGHT_LOSS.minEnergyAvailabilityKcalPerKgFfm * ffm + exerciseKcal);
+    const floor = Math.max(basis.targets!.kcalFloor, eaFloor);
+    const kcal = Math.max(planned, floor);
+    const targets = calcMacros(kcal, weight, inDeficit);
+    return {
+      day,
+      type,
+      exerciseKcal,
+      targets,
+      carbsPerKg: Math.round((targets.carbsG / weight) * 10) / 10,
+      raisedForEnergyAvailability: eaFloor > planned && eaFloor > basis.targets!.kcalFloor,
+    };
+  });
+
+  if (days.some((d) => d.raisedForEnergyAvailability)) {
+    warnings.push(
+      'An Tagen mit viel Training planen wir mehr Essen ein, damit dein Körper genug Energie für Training und Erholung hat. Das Abnehmen geht dadurch etwas langsamer.',
+    );
+  }
+  const lowCarb = days.filter((d) => d.type !== 'ruhe' && d.carbsPerKg < NUTRITION.carbsWarnPerKgTrainingDay);
+  if (lowCarb.length) {
+    warnings.push(
+      `An ${lowCarb.length} Trainingstag(en) liegen die Kohlenhydrate unter ${NUTRITION.carbsWarnPerKgTrainingDay} g pro kg Körpergewicht. Das kann die Leistung im Training senken.`,
+    );
+  }
+
+  const mealsPerDay = validMeals(profile.nutrition.mealsPerDay ?? MEALS.default);
+  const maxProtein = Math.max(...days.map((d) => d.targets.proteinG));
+  return { days, mealsPerDay, proteinPerMealG: Math.round(maxProtein / mealsPerDay), warnings };
+}

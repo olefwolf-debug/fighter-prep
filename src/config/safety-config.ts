@@ -81,6 +81,26 @@ export const NUTRITION = {
 };
 
 /**
+ * Mahlzeiten pro Tag (im Formular wählbar).
+ * Mindestens 4: Protein auf mindestens 4 Mahlzeiten mit je ca. 0,4 g/kg (höchstens ca. 0,55 g/kg) verteilen,
+ * alle 3–4 Stunden (schoenfeld2018, jaeger2017). Bei 1,8–2,0 g/kg Protein am Tag ergeben 3 Mahlzeiten
+ * 0,6–0,67 g/kg pro Mahlzeit – über der sinnvollen Menge. 4 Mahlzeiten lassen an Trainingstagen auch eine
+ * Mahlzeit vor und eine nach dem Training zu. Höchstens 6 (Entscheidung Ole, 21.12.2026).
+ * Mikronährstoffe hängen von der Vielfalt der Lebensmittel ab, nicht von der Zahl der Mahlzeiten.
+ */
+export const MEALS = {
+  min: 4,
+  max: 6,
+  default: 4,
+  ref: ['schoenfeld2018', 'jaeger2017'],
+} as const;
+
+/** Gültige Mahlzeitenzahl, sonst der Standard (für alte Profile und fremde Eingaben). */
+export function validMeals(n: unknown): number {
+  return typeof n === 'number' && Number.isInteger(n) && n >= MEALS.min && n <= MEALS.max ? n : MEALS.default;
+}
+
+/**
  * Annahmen für den Energiebedarf.
  */
 export const ENERGY = {

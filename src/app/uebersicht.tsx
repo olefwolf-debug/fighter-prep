@@ -139,6 +139,7 @@ export default function SummaryScreen() {
             <Row label="Ernährungsform" value={dietLabel(profile.nutrition)} />
             <Row label="Unverträglichkeiten" value={profile.nutrition.intolerances.join(', ') || '–'} />
             <Row label="Abneigungen" value={profile.nutrition.dislikes || '–'} />
+            <Row label="Mahlzeiten pro Tag" value={String(profile.nutrition.mealsPerDay ?? 4)} />
             <Row label="Einkaufszettel" value={profile.nutrition.shoppingList ? 'Ja (kommt mit dem Ernährungsplan)' : 'Nein'} />
           </>
         ) : null}

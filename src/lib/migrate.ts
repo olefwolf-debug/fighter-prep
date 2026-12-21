@@ -1,6 +1,7 @@
 // Bringt gespeicherte Daten älterer App-Versionen auf den aktuellen Stand.
 // Fehlende neue Felder bekommen Standardwerte, damit nichts kaputtgeht. Unbrauchbares → null.
 
+import { validMeals } from '@/config/safety-config';
 import type { StoredTrainingPlan } from '@/lib/storage';
 import type { DisplayPlan, DisplaySession } from '@/lib/training/plan-schema';
 import { emptyDraft, type FighterProfile, type ProfileDraft } from '@/types/profile';
@@ -28,6 +29,7 @@ export function migrateProfile(raw: unknown): FighterProfile | null {
       intolerances: nutrition?.intolerances ?? [],
       dislikes: nutrition?.dislikes ?? '',
       shoppingList: nutrition?.wanted ? (nutrition.shoppingList ?? false) : false,
+      mealsPerDay: validMeals(nutrition?.mealsPerDay),
     },
     weightCutWanted: p.fightDate ? !!p.weightCutWanted : false,
     experience: p.experience ?? 'fortgeschritten',

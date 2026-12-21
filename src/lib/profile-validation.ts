@@ -2,6 +2,7 @@
 // Ob ein Ziel *sicher* erreichbar ist, prüft später das Berechnungsmodul (Schritt 3).
 
 import { INPUT_LIMITS as L } from '@/config/input-limits';
+import { MEALS, validMeals } from '@/config/safety-config';
 import { WEIGHT_LOSS } from '@/config/weight-loss-config';
 import { MAX_YEARS_AHEAD, fightDateBounds } from '@/lib/calendar';
 import { charCount, sanitizeFreeText } from '@/lib/free-text';
@@ -231,6 +232,7 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
         intolerances: draft.nutritionWanted ? intolerances : [],
         dislikes: draft.nutritionWanted ? draft.dislikes.trim() : '',
         shoppingList: draft.nutritionWanted ? draft.shoppingList === true : false,
+        mealsPerDay: draft.nutritionWanted ? validMeals(Number(draft.mealsPerDay)) : MEALS.default,
       },
       weightCutWanted: noFight ? false : draft.weightCutWanted!,
       experience: draft.experience as NonNullable<FighterProfile['experience']>,
@@ -319,6 +321,7 @@ export function profileToDraft(p: FighterProfile): ProfileDraft {
     intolerancesOther: otherIntol.join(', '),
     dislikes: p.nutrition.dislikes,
     shoppingList: p.nutrition.shoppingList ?? false,
+    mealsPerDay: String(p.nutrition.mealsPerDay ?? MEALS.default),
     weightCutWanted: p.fightDate === null ? null : p.weightCutWanted,
     experience: p.experience ?? 'fortgeschritten',
     comebackWanted: !!p.comeback,

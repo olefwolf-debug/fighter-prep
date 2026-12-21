@@ -4,6 +4,7 @@
 import { z } from 'zod';
 
 import { INPUT_LIMITS as L } from '@/config/input-limits';
+import { MEALS } from '@/config/safety-config';
 import { WEIGHT_LOSS } from '@/config/weight-loss-config';
 import { MAX_YEARS_AHEAD } from '@/lib/calendar';
 import { sanitizeFreeText } from '@/lib/free-text';
@@ -64,6 +65,7 @@ export const FighterProfileSchema = z.object({
     intolerances: z.array(shortText).max(L.listItems),
     dislikes: longText,
     shoppingList: z.boolean().default(false),
+    mealsPerDay: z.number().int().min(MEALS.min).max(MEALS.max).default(MEALS.default),
   }),
   weightCutWanted: z.boolean(),
   // Neu – ältere Apps schicken sie nicht mit → Standardwerte (wie migrate.ts).

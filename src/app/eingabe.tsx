@@ -1,4 +1,5 @@
 import { INPUT_LIMITS } from '@/config/input-limits';
+import { MEALS } from '@/config/safety-config';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -40,6 +41,11 @@ const WEIGH_IN_PRESETS = [
   { value: '24', label: 'Am Vortag (ca. 24 Std.)' },
   { value: '30', label: 'Vortag morgens (ca. 30 Std.)' },
 ];
+
+const MEAL_OPTIONS = Array.from({ length: MEALS.max - MEALS.min + 1 }, (_, i) => {
+  const n = String(MEALS.min + i);
+  return { value: n, label: n };
+});
 
 export default function InputScreen() {
   const { bearbeiten } = useLocalSearchParams<{ bearbeiten?: string }>();
@@ -372,6 +378,13 @@ export default function InputScreen() {
         ) : null}
         {draft.nutritionWanted ? (
           <>
+            <ChoiceChips
+              label="Mahlzeiten pro Tag"
+              options={MEAL_OPTIONS}
+              value={draft.mealsPerDay ?? String(MEALS.default)}
+              onChange={(mealsPerDay) => set({ mealsPerDay })}
+            />
+            <Text style={styles.note}>Mindestens 4, damit sich das Eiweiß gut über den Tag verteilt und an Trainingstagen eine Mahlzeit vor und eine nach dem Training passt.</Text>
             <ChoiceChips
               label="Ernährungsform"
               options={DIETS}

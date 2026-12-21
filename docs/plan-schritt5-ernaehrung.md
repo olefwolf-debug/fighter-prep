@@ -43,9 +43,14 @@ Stand: 21.12.2026. Entwurf, wartet auf Oles OK. Grundsatz wie beim Training: **D
 - Danach den Ernährungs-Prüfer-Agenten drüberschauen lassen.
 - Echte KI-Pläne nur aus Oles Freikontingent (aktuell 24 frei).
 
-## Fragen an Ole
+## Entscheidungen von Ole (21.12.2026)
 
-1. **Lebensmittel-Liste mit Nährwerten (Empfehlung)** oder die KI schätzt die Nährwerte selbst? Mit Liste stimmen die Zahlen sicher und Allergene sind zuverlässig ausgeschlossen. Dafür sind Gerichte auf die Lebensmittel der Liste beschränkt.
-2. **Jugendliche (unter 18):** Ernährungsplan zum Gewicht halten anbieten (Empfehlung: ja, mit Hinweis „Wachstum hat Vorrang“) oder gar keinen Ernährungsplan?
-3. **Nahrungsergänzung** (z. B. Kreatin, Koffein): weglassen (Empfehlung für den Prototyp) oder nur gut belegte mit Hinweis auf geprüfte Produkte (Kölner Liste)?
-4. **Wie viele Mahlzeiten pro Tag:** fest 4 (3 Mahlzeiten + 1 Snack) oder im Formular wählbar (3–6)?
+1. Lebensmittel-Liste mit festen Nährwerten: ja.
+2. Unter 18: Ernährungsplan zum Gewicht halten, Hinweis „Wachstum hat Vorrang“.
+3. Nahrungsergänzung: vorerst weglassen.
+4. Mahlzeiten pro Tag im Formular wählbar: 4–6. Die Mindestzahl 4 folgt aus der Eiweißverteilung (`schoenfeld2018`, `jaeger2017`, siehe `docs/sources.md` Abschnitt 13).
+
+## Stand
+
+- **5.1 erledigt:** Mahlzeiten-Auswahl im Formular; Ziele je Wochentag (`src/lib/nutrition/day-targets.ts`) mit Vereins- und Zusatztraining; Energieverfügbarkeit ≥ 30 kcal/kg Magermasse wird jetzt pro Tag nach Abzug des Trainingsverbrauchs geprüft (strenger als vorher).
+- **Nächster Schritt 5.2:** Lebensmittel-Liste. Für die Nährwerte soll die Datei „FoodData Central – SR Legacy“ (CSV) des US-Landwirtschaftsministeriums (USDA) heruntergeladen werden. Die Daten sind frei nutzbar (gemeinfrei). Dafür braucht es Oles OK.
