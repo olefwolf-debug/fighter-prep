@@ -15,6 +15,7 @@ import type { FighterProfile, Weekday } from '@/types/profile';
 
 import { extraSessionsOn, nutritionWeek, type DaySession, type NutritionDay, type NutritionWeek } from './day-targets';
 import { examplePlan } from './example-plan';
+import { refuelFor, type Refuel } from './refuel';
 import { scaledDayErrors } from './validate-plan';
 
 const F = WL.fightWeekFood;
@@ -26,8 +27,8 @@ const fmt = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 
 export type FightWeekState =
   /** Kein Kampf oder noch nicht Kampfwoche. */
   | { kind: 'keine' }
-  /** Wiegetag oder danach – Auffüllen kommt mit Schritt 6.4. */
-  | { kind: 'wiegen' }
+  /** Wiegetag oder danach: Auffüllen bis zum Kampf (refuel.ts). */
+  | { kind: 'wiegen'; refuel: Refuel }
   /** Aktuelles Gewicht fehlt im Tagebuch. */
   | { kind: 'gewicht-fehlt' }
   /** Gesundheitsfragen noch nicht beantwortet. */
@@ -58,7 +59,13 @@ export function fightWeek(
   const dates = fightDates(profile);
   if (!dates || todayIso < dates.fightWeekStart) return { kind: 'keine' };
   if (weighInDayOpen(profile)) return { kind: 'wiegetag-fehlt' };
-  if (todayIso >= dates.weighIn) return { kind: 'wiegen' };
+  if (todayIso >= dates.weighIn) {
+    if (todayIso > profile.fightDate!) return { kind: 'wiegen', refuel: { kind: 'vorbei' } };
+    // Der Stand am letzten Tag vor dem Wiegen entscheidet, ob und wie groß der Cut war.
+    const latest = progress?.latest && progress.latest.iso < dates.weighIn ? progress.latest : null;
+    const before = fightWeek(profile, shiftIso(dates.weighIn, -1), trainingPlan, progress ? { ...progress, latest } : progress);
+    return { kind: 'wiegen', refuel: refuelFor(profile, before) };
+  }
 
   const adult = profile.age >= WL.minAgeForWeightLoss;
   const a = progress?.fightWeek;

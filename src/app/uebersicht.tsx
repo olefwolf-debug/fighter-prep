@@ -89,7 +89,7 @@ export default function SummaryScreen() {
         <Button title="Trainingsplan" onPress={() => router.push('/trainingsplan')} />
         {profile.nutrition.wanted ? <Button title="Ernährungsplan" onPress={() => router.push('/ernaehrungsplan')} /> : null}
         {profile.age >= 18 ? <Button title="Gewichts-Tagebuch" onPress={() => router.push('/gewicht')} /> : null}
-        <Text style={styles.next}>In der Kampfwoche zeigt der Ernährungsplan auch Trinken und Salz. Auffüllen nach dem Wiegen und die Weightcut-Anleitung folgen.</Text>
+        <Text style={styles.next}>In der Kampfwoche zeigt der Ernährungsplan auch Trinken und Salz, ab dem Wiegetag den Plan bis zum Kampf.</Text>
       </Section>
 
       <Text style={styles.heading}>Deine Angaben</Text>

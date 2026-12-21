@@ -272,3 +272,121 @@ export function sameAthleteAllSports(todayIso: string): Record<Sport, FighterPro
     BJJ: make('BJJ'),
   };
 }
+
+// ---------- Personen mit Weightcut (Schritt 6.4) ----------
+// Eigene Liste, damit die 14 Trainings-Personen oben samt Tests und KI-Kosten gleich bleiben.
+
+export interface CutPersona extends Persona {
+  /** Gewicht zu Beginn der Kampfwoche (Tagebuch). */
+  startKg: number;
+  /** Was die App in der Kampfwoche planen soll. */
+  expected: 'cut' | 'ohne-cut' | 'nicht-erreichbar';
+}
+
+const eats = (diet: FighterProfile['nutrition']['diet'], intolerances: string[] = []): FighterProfile['nutrition'] => ({
+  ...NO_NUTRITION,
+  wanted: true,
+  diet,
+  intolerances,
+  mealsPerDay: 4,
+});
+
+export const CUT_PERSONAS: CutPersona[] = [
+  {
+    id: 'cut-mann-24h-streng',
+    sport: 'MMA',
+    title: 'MMA: Mann, 78,5 → 75 kg, Wiegen 24 Std. vorher',
+    focus: 'Strenge Kohlenhydrat-Stufe, Wasserverlust, volles Auffüllen mit einer Nacht dazwischen.',
+    startKg: 78.5,
+    expected: 'cut',
+    build: (t) => base({ sport: 'MMA', ...fight(t, 8, 80, 75), heightCm: 180, experience: 'wettkampf', weightCutWanted: true, nutrition: eats('omnivor') }),
+  },
+  {
+    id: 'cut-frau-vegetarisch-12h',
+    sport: 'Muay Thai',
+    title: 'Muay Thai: Frau, vegetarisch, 60 → 58,5 kg, Wiegen am Vorabend (12 Std.)',
+    focus: 'Wenig wache Zeit: Schlaf geht vor, ehrlicher Hinweis zu den Kohlenhydraten.',
+    startKg: 60,
+    expected: 'cut',
+    build: (t) =>
+      base({ sport: 'Muay Thai', ...fight(t, 6, 61, 58.5, 12), weighInDaysBeforeFight: 1, sex: 'female', heightCm: 168, age: 25, experience: 'wettkampf', weightCutWanted: true, nutrition: eats('vegetarisch') }),
+  },
+  {
+    id: 'cut-anfaenger-betreut',
+    sport: 'Boxen',
+    title: 'Boxen: Anfänger mit Betreuung, 76,2 → 75 kg, Wiegen 24 Std. vorher',
+    focus: 'Kleiner Cut ohne Wasserverlust, laktosefrei.',
+    startKg: 76.2,
+    expected: 'cut',
+    build: (t) =>
+      base({ sport: 'Boxen', ...fight(t, 8, 77, 75), experience: 'anfaenger', cutSupervised: true, weightCutWanted: true, nutrition: eats('omnivor', ['Laktose']) }),
+  },
+  {
+    id: 'cut-wiedereinsteiger',
+    sport: 'Ringen',
+    title: 'Ringen: erfahrener Wiedereinsteiger, 88 → 85 kg, Wiegen am Kampftag (12 Std.)',
+    focus: 'Regulärer Cut trotz Pause, halal, keine Nacht zwischen Wiegen und Kampf.',
+    startKg: 88,
+    expected: 'cut',
+    build: (t) =>
+      base({
+        sport: 'Ringen', ...fight(t, 10, 89, 85, 12), weighInDaysBeforeFight: 0, heightCm: 183, experience: 'wettkampf', weightCutWanted: true,
+        comeback: { reason: 'sonstiges', pause: '3bis6m', note: '', clearance: null }, nutrition: eats('halal'),
+      }),
+  },
+  {
+    id: 'cut-vegan',
+    sport: 'Kickboxen',
+    title: 'Kickboxen: vegan, 72 → 70 kg, Wiegen 24 Std. vorher',
+    focus: 'Mehr Ballaststoffe erlaubt, kein Honig, Auffüllen nur pflanzlich.',
+    startKg: 72,
+    expected: 'cut',
+    build: (t) => base({ sport: 'Kickboxen', ...fight(t, 8, 73, 70), experience: 'wettkampf', weightCutWanted: true, nutrition: eats('vegan') }),
+  },
+  {
+    id: 'cut-kurz-2h',
+    sport: 'BJJ',
+    title: 'BJJ: 76 → 75 kg, Wiegen 2 Std. vorher',
+    focus: 'Sehr wenig Zeit: kleine Mengen, fast nichts essen.',
+    startKg: 76,
+    expected: 'cut',
+    build: (t) => base({ sport: 'BJJ', ...fight(t, 6, 76.5, 75, 2), experience: 'wettkampf', weightCutWanted: true, nutrition: eats('omnivor') }),
+  },
+  {
+    id: 'cut-36h',
+    sport: 'MMA',
+    title: 'MMA: Frau, 63,5 → 61 kg, Wiegen 36 Std. vorher, glutenfrei',
+    focus: 'Plan für die ersten 24 Stunden, danach normal weiter.',
+    startKg: 63.5,
+    expected: 'cut',
+    build: (t) =>
+      base({ sport: 'MMA', ...fight(t, 8, 64.5, 61, 36), weighInDaysBeforeFight: 1, sex: 'female', heightCm: 170, experience: 'wettkampf', weightCutWanted: true, nutrition: eats('omnivor', ['Gluten']) }),
+  },
+  {
+    id: 'cut-nicht-noetig',
+    sport: 'Judo',
+    title: 'Judo: schon auf Zielgewicht, Wiegen 24 Std. vorher',
+    focus: 'Kein Cut, keine Gesundheitsfragen, normales Essen.',
+    startKg: 72.8,
+    expected: 'ohne-cut',
+    build: (t) => base({ sport: 'Judo', ...fight(t, 6, 74, 73), experience: 'wettkampf', weightCutWanted: true, nutrition: eats('pescetarisch') }),
+  },
+  {
+    id: 'cut-jugend',
+    sport: 'Judo',
+    title: 'Judo: 16 Jahre, möchte abnehmen',
+    focus: 'Unter 18 nie ein Cut und nie ein Text dazu.',
+    startKg: 62,
+    expected: 'ohne-cut',
+    build: (t) => base({ sport: 'Judo', ...fight(t, 6, 62, 60), age: 16, heightCm: 172, weightCutWanted: true, nutrition: eats('omnivor') }),
+  },
+  {
+    id: 'cut-nicht-erreichbar',
+    sport: 'Boxen',
+    title: 'Boxen: 84 kg zu Beginn der Kampfwoche, Ziel 77 kg',
+    focus: 'Zu weit weg: kein Cut-Plan, kein Auffüll-Plan mit Mengen.',
+    startKg: 84,
+    expected: 'nicht-erreichbar',
+    build: (t) => base({ sport: 'Boxen', ...fight(t, 8, 84.5, 77), experience: 'wettkampf', weightCutWanted: true, nutrition: eats('omnivor') }),
+  },
+];

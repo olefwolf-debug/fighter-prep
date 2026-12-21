@@ -121,7 +121,9 @@ export function progressOf(diary: WeightDiary, profile: FighterProfile, todayIso
   if (!d.start) return null;
   const avg = stableAverage(d.entries, todayIso);
   const fight = fightWeekStart(d.entries, profile, todayIso);
-  const last = d.entries.filter((e) => e.date <= todayIso).at(-1);
+  // Ab dem Wiegen zählt der letzte Wert davor: Danach steigt das Gewicht durch Essen und Trinken.
+  const weighIn = fightDates(profile)?.weighIn;
+  const last = d.entries.filter((e) => e.date <= todayIso && (!weighIn || e.date < weighIn)).at(-1);
   return {
     startIso: d.start.iso,
     startKg: d.start.kg,
