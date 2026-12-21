@@ -34,6 +34,7 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 ## Verlauf
 
+- 21.12.2026 – PC-Chat: `docs/ROADMAP.md` angelegt (Schritte 1–8). Neu: Schritt 8 „Erinnerungen aufs Handy“ (Entscheidung Ole), ganz am Ende.
 - 21.12.2026 – PC-Chat: Schritt 5.5 Ernährungsplan-Bildschirme (Plan, Einkaufszettel, Anpassen), Speichern, Aufruf vom Handy, Mengen-Anpassung für Folgewochen ohne KI, Beispielplan für die Vorschau.
 - 21.12.2026 – PC-Chat: Schritt 5.4 Einkaufszettel (Technik): `shopping-list.ts` – Summen je Abteilung, Aufrunden, Allergen-/Ernährungsform-Nachprüfung als Konflikte, Halal-/Lab-/Zutatenliste-Hinweise, Abhaken in `storage.ts`.
 - 21.12.2026 – PC-Chat: Entscheidung Ole: „Keine Resultate“ beim Abnehmen passt der Code über eingetragenes Gewicht an (nie die KI); „Ernährungsplan anpassen“ als eigener Knopf in 5.5. Notiert in `docs/plan-schritt5-ernaehrung.md`.
