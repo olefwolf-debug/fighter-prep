@@ -4,7 +4,7 @@ import type { NutritionWeek } from '@/lib/nutrition/day-targets';
 import { generateNutritionPlan, weekTargets, type CallNutritionModel } from '@/lib/nutrition/generate';
 import { WEEKDAYS, type NutritionPlan } from '@/lib/nutrition/plan-schema';
 import { buildNutritionSystem, buildNutritionUserPrompt } from '@/lib/nutrition/prompt';
-import { checkNutritionPlan, dayTotals } from '@/lib/nutrition/validate-plan';
+import { checkNutritionPlan, dayTotals, microShortfalls, microTargets } from '@/lib/nutrition/validate-plan';
 import { PlanGenerationError } from '@/lib/training/generate';
 import type { FighterProfile } from '@/types/profile';
 import { PERSONAS } from '../../../../tests/fixtures/personas';
@@ -167,6 +167,30 @@ describe('Ernährungsplan erstellen (KI simuliert)', () => {
     expect(calls[1]).toContain('kcal statt');
     expect(result.plan.tage).toHaveLength(7);
     expect(Object.keys(result.totals).sort()).toEqual([...WEEKDAYS].sort());
+  });
+
+  it('Calcium/Eisen zu niedrig: KI bessert nach; klappt es nicht, gilt der Plan trotzdem (Hinweis auf der Plan-Seite)', async () => {
+    expect(microShortfalls(good, profile).join(' ')).toContain('Calcium');
+    const calls: string[] = [];
+    const caller: CallNutritionModel = async (messages) => {
+      calls.push(String(messages[messages.length - 1].content));
+      return reply(good);
+    };
+    const result = await generateNutritionPlan(profile, TODAY, caller);
+    expect(calls).toHaveLength(2);
+    expect(calls[1]).toContain('Calcium im Wochenschnitt');
+    expect(result.plan.tage).toHaveLength(7);
+  });
+
+  it('Ziele für Calcium und Eisen nach Alter und Geschlecht (EFSA)', () => {
+    expect(microTargets({ age: 16, sex: 'male' })).toEqual({ calciumMg: 1150, ironMg: 11 });
+    expect(microTargets({ age: 16, sex: 'female' })).toEqual({ calciumMg: 1150, ironMg: 13 });
+    expect(microTargets({ age: 22, sex: 'female' })).toEqual({ calciumMg: 1000, ironMg: 16 });
+    expect(microTargets({ age: 30, sex: 'male' })).toEqual({ calciumMg: 950, ironMg: 11 });
+    expect(microTargets({ age: 55, sex: 'female' })).toEqual({ calciumMg: 950, ironMg: 11 });
+    const sys = buildNutritionSystem(profile, week, foodsForProfile(profile.nutrition).foods, weight)[1].text;
+    expect(sys).toContain('Calcium: mindestens 950 mg');
+    expect(sys).toMatch(/Ca \d+(\.\d+)? mg, Fe/);
   });
 
   it('zweimal fehlerhaft → Fehlermeldung, kein Plan', async () => {

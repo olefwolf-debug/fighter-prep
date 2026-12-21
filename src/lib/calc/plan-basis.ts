@@ -161,7 +161,7 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
   const energy = calcEnergy(current, profile.heightCm, profile.age, profile.sex, profile.trainingSessions);
   const input = limitInputFor(profile, Math.max(0, daysToWeighIn));
   const limit = calcWeightLossLimit(input);
-  const ffm = limit.fatFreeMassKg;
+  const ffm = limit.floorFatFreeMassKg;
   // Untergrenze der Zufuhr: Grundumsatz (Mifflin oder Cunningham) und Energieverfügbarkeit ≥ 30 kcal/kg FFM.
   const kcalFloor = Math.round(
     Math.max(energy.bmr, calcBmr(current, profile.heightCm, profile.age, profile.sex), 500 + 22 * ffm, WL.minEnergyAvailabilityKcalPerKgFfm * ffm),
@@ -504,7 +504,7 @@ export function calcPlanBasisNoFight(profile: FighterProfile, today: Date = new 
   // Horizont + Kampfwoche, damit die Diät-Simulation genug Wochen hat (akuter Teil wird nicht verwendet).
   const input = limitInputFor(profile, (NO_FIGHT_HORIZON_WEEKS + 1) * 7 + WL.fightWeekDays);
   const limit = calcWeightLossLimit(input);
-  const ffm = limit.fatFreeMassKg;
+  const ffm = limit.floorFatFreeMassKg;
   const kcalFloor = Math.round(
     Math.max(energy.bmr, calcBmr(current, profile.heightCm, profile.age, profile.sex), 500 + 22 * ffm, WL.minEnergyAvailabilityKcalPerKgFfm * ffm),
   );

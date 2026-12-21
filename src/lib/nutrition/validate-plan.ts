@@ -5,7 +5,7 @@
 import { NUTRITION_PLAN as R } from '@/config/safety-config';
 import { FOOD_BY_ID, nutrientsFor, type Food } from '@/data/foods';
 import { findForbiddenTerms } from '@/lib/safety';
-import type { Weekday } from '@/types/profile';
+import type { FighterProfile, Weekday } from '@/types/profile';
 
 import type { NutritionWeek } from './day-targets';
 import { WEEKDAYS, type NutritionMeal, type NutritionPlan } from './plan-schema';
@@ -182,4 +182,59 @@ export function checkNutritionPlan(plan: NutritionPlan, week: NutritionWeek, all
   if (forbidden.length) errors.push(`Verbotene Inhalte gefunden (${forbidden.join(', ')}). Solche Methoden dürfen nie vorkommen.`);
 
   return { plan: { ...plan, tage: scaledDays }, errors: [...new Set(errors)], totals };
+}
+
+// ---------- Calcium und Eisen (Wochenschnitt) ----------
+
+export interface MicroTargets {
+  calciumMg: number;
+  ironMg: number;
+}
+
+/** Tagesziele für Calcium und Eisen nach Alter und Geschlecht (EFSA). */
+export function microTargets(profile: Pick<FighterProfile, 'age' | 'sex'>): MicroTargets {
+  const c = R.calciumMg;
+  const i = R.ironMg;
+  const calciumMg = profile.age < 18 ? c.under18 : profile.age < 25 ? c.under25 : c.adult;
+  const ironMg =
+    profile.sex === 'male'
+      ? profile.age < 18
+        ? i.maleUnder18
+        : i.male
+      : profile.age < 18
+        ? i.femaleUnder18
+        : profile.age < 50
+          ? i.femaleUnder50
+          : i.female50plus;
+  return { calciumMg, ironMg };
+}
+
+/** Durchschnitt pro Tag über die Woche (mg). Fehlende Werte in der Lebensmittel-Liste zählen als 0. */
+export function microAverage(plan: NutritionPlan): MicroTargets {
+  let calcium = 0;
+  let iron = 0;
+  for (const t of plan.tage)
+    for (const m of t.mahlzeiten)
+      for (const it of m.zutaten) {
+        const f = FOOD_BY_ID.get(it.food_id);
+        if (!f) continue;
+        calcium += ((f.pro100g.calcium_mg ?? 0) * it.gramm) / 100;
+        iron += ((f.pro100g.eisen_mg ?? 0) * it.gramm) / 100;
+      }
+  const days = Math.max(1, plan.tage.length);
+  return { calciumMg: calcium / days, ironMg: iron / days };
+}
+
+/** Sätze, wenn Calcium oder Eisen im Wochenschnitt zu niedrig sind (leer = in Ordnung). */
+export function microShortfalls(plan: NutritionPlan, profile: Pick<FighterProfile, 'age' | 'sex'>): string[] {
+  const target = microTargets(profile);
+  const avg = microAverage(plan);
+  const out: string[] = [];
+  if (avg.calciumMg < target.calciumMg * R.microMinShare) {
+    out.push(`Calcium im Wochenschnitt nur ${Math.round(avg.calciumMg)} mg pro Tag, Ziel ${target.calciumMg} mg.`);
+  }
+  if (avg.ironMg < target.ironMg * R.microMinShare) {
+    out.push(`Eisen im Wochenschnitt nur ${Math.round(avg.ironMg * 10) / 10} mg pro Tag, Ziel ${target.ironMg} mg.`);
+  }
+  return out;
 }

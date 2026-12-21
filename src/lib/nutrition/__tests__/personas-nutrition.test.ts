@@ -2,6 +2,7 @@
 
 import { FOOD_BY_ID, foodsForProfile } from '@/data/foods';
 import { currentWeekPlan } from '@/lib/nutrition/current-week';
+import { dietHints } from '@/lib/nutrition/diet-hints';
 import { examplePlan } from '@/lib/nutrition/example-plan';
 import { buildNutritionUserPrompt } from '@/lib/nutrition/prompt';
 import { buildShoppingList } from '@/lib/nutrition/shopping-list';
@@ -135,6 +136,20 @@ describe('Prüfbericht 5.6', () => {
     const vegan = foodsForProfile({ ...base, diet: 'vegan' }).foods;
     expect(vegan.some((f) => f.id === 'eiernudeln')).toBe(false);
     expect(vegan.some((f) => f.allergene.some((a) => ['ei', 'milch', 'fisch', 'krebstiere', 'weichtiere'].includes(a)))).toBe(false);
+  });
+
+  it('vegan: fester Hinweis auf Vitamin B12 (vom Code, nicht von der KI)', () => {
+    expect(dietHints(build('mma-profi-8w', VARIANTS[1])).join(' ')).toContain('B12');
+    expect(dietHints(build('mma-profi-8w', VARIANTS[2]))).toEqual([]);
+  });
+
+  it('Magermasse ohne Messung vorsichtig: Untergrenze rechnet mit höchstens 18 % (Männer) bzw. 26 % (Frauen) Körperfett', () => {
+    const p = build('mma-profi-8w', VARIANTS[0]);
+    const basis = calcPlanBasis(p, new Date(`${TODAY}T12:00:00`));
+    expect(basis.limit.floorFatFreeMassKg).toBeCloseTo(p.currentWeightKg * 0.82, 1);
+    expect(basis.limit.floorFatFreeMassKg).toBeGreaterThan(basis.limit.fatFreeMassKg);
+    const measured = calcPlanBasis({ ...p, bodyFatPercent: 25 }, new Date(`${TODAY}T12:00:00`));
+    expect(measured.limit.floorFatFreeMassKg).toBe(measured.limit.fatFreeMassKg);
   });
 
   it('Paranüsse höchstens 10 g', () => {

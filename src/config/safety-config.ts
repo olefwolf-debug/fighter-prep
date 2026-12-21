@@ -142,4 +142,13 @@ export const NUTRITION_PLAN = {
   minDifferentFoodsPerWeek: 20,
   /** Mengen werden auf diese Schritte gerundet (g). */
   roundToGrams: 5,
+  /**
+   * Calcium und Eisen im Wochenschnitt (mg/Tag), Referenzwerte der EFSA (efsa2015calcium, efsa2015iron).
+   * Entscheidung Ole 21.12.2026: vom Code prüfen. Liegt der Schnitt darunter, muss die KI nachbessern;
+   * gelingt das auch im letzten Versuch nicht, gilt der Plan mit einem Hinweis (kein Abbruch).
+   */
+  calciumMg: { under18: 1150, under25: 1000, adult: 950 },
+  ironMg: { male: 11, maleUnder18: 11, femaleUnder18: 13, femaleUnder50: 16, female50plus: 11 },
+  /** Toleranz wegen ungenauer Nährwertdaten (USDA, ohne Salz und Gewürze): Schnitt ≥ 90 % des Ziels. */
+  microMinShare: 0.9,
 } as const;

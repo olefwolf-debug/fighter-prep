@@ -13,8 +13,9 @@ import { requestNutritionPlan } from '@/lib/api';
 import { localIsoDate } from '@/lib/calendar';
 import { currentWeekPlan } from '@/lib/nutrition/current-week';
 import { DAY_TYPE_LABEL } from '@/lib/nutrition/day-targets';
+import { dietHints } from '@/lib/nutrition/diet-hints';
 import type { NutritionMeal } from '@/lib/nutrition/plan-schema';
-import { dayTotals as sumDay, mealTotals } from '@/lib/nutrition/validate-plan';
+import { microShortfalls, dayTotals as sumDay, mealTotals } from '@/lib/nutrition/validate-plan';
 import { inFightWeek, weekTargets } from '@/lib/nutrition/week-targets';
 import { isNutritionOutdated } from '@/lib/plan-store';
 import { loadNutritionPlan, loadProfile, loadTrainingPlan, saveNutritionPlan, type StoredNutritionPlan, type StoredTrainingPlan } from '@/lib/storage';
@@ -153,6 +154,22 @@ export default function NutritionPlanScreen() {
           </Text>
         </View>
       ) : null}
+
+      {shown && microShortfalls(shown, profile).length > 0 ? (
+        <View style={styles.warnBox}>
+          <Text style={styles.boxTitle}>Calcium/Eisen knapp</Text>
+          <Text style={styles.warnText}>
+            {microShortfalls(shown, profile).join(' ')} Lass den Plan über „Anpassen“ neu erstellen oder klär das mit einer
+            Ernährungsfachkraft.
+          </Text>
+        </View>
+      ) : null}
+
+      {dietHints(profile).map((h) => (
+        <View key={h} style={styles.infoBox}>
+          <Text style={styles.infoText}>{h}</Text>
+        </View>
+      ))}
 
       {loading ? (
         <View style={styles.infoBox}>

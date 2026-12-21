@@ -13,6 +13,7 @@ import { dietLabel, type FighterProfile, type Weekday } from '@/types/profile';
 import { DAY_TYPE_LABEL, type NutritionWeek } from './day-targets';
 import { NUTRITION_FEEDBACK, nutritionFeedbackIsEmpty, type NutritionFeedback } from './feedback';
 import type { NutritionPlan } from './plan-schema';
+import { microTargets } from './validate-plan';
 
 export const NUTRITION_SYSTEM_STABLE = `Du bist eine erfahrene Sporternährungsberaterin für Kampfsportler. Du erstellst einen Wochenplan mit Mahlzeiten (Montag bis Sonntag) für die aktuelle Trainingswoche.
 
@@ -41,7 +42,7 @@ const ZUSTAND: Record<Food['zustand'], string> = { roh: 'roh', trocken: 'trocken
 export function foodListBlock(foods: Food[]): string {
   const lines = foods.map((f) => {
     const p = f.pro100g;
-    return `${f.id} | ${f.name} | ${f.gruppe} | ${ZUSTAND[f.zustand]} | ${p.kcal} kcal, E ${p.protein} g, KH ${p.kh} g, F ${p.fett} g, Ballastst. ${p.ballaststoffe} g`;
+    return `${f.id} | ${f.name} | ${f.gruppe} | ${ZUSTAND[f.zustand]} | ${p.kcal} kcal, E ${p.protein} g, KH ${p.kh} g, F ${p.fett} g, Ballastst. ${p.ballaststoffe} g, Ca ${p.calcium_mg ?? 0} mg, Fe ${p.eisen_mg ?? 0} mg`;
   });
   return `<lebensmittel>\nid | Name | Gruppe | gewogen | pro 100 g\n${lines.join('\n')}\n</lebensmittel>`;
 }
@@ -60,7 +61,8 @@ export function targetsBlock(profile: FighterProfile, week: NutritionWeek, weigh
     const t = d.targets;
     return `${DAY_NAMES[d.day]} (${d.day}): ${DAY_TYPE_LABEL[d.type]}${times ? `, Vereinstraining ${times}` : ''}${extra ? `, Zusatztraining ${extra}` : ''} – ${t.kcal} kcal, Eiweiß ${t.proteinG} g, Kohlenhydrate ${t.carbsG} g, Fett ${t.fatG} g`;
   });
-  return `<tagesziele>\nMahlzeiten pro Tag: ${week.mealsPerDay}\nEiweiß pro Mahlzeit: mindestens ${minMeal} g, ideal etwa ${week.proteinPerMealG} g\nKörpergewicht: ${weightKg} kg\n${lines.join('\n')}\n</tagesziele>`;
+  const micro = microTargets(profile);
+  return `<tagesziele>\nMahlzeiten pro Tag: ${week.mealsPerDay}\nEiweiß pro Mahlzeit: mindestens ${minMeal} g, ideal etwa ${week.proteinPerMealG} g\nCalcium: mindestens ${micro.calciumMg} mg pro Tag, Eisen: mindestens ${micro.ironMg} mg pro Tag (jeweils im Wochenschnitt)\nKörpergewicht: ${weightKg} kg\n${lines.join('\n')}\n</tagesziele>`;
 }
 
 export function buildNutritionSystem(profile: FighterProfile, week: NutritionWeek, foods: Food[], weightKg: number): Anthropic.Beta.BetaTextBlockParam[] {

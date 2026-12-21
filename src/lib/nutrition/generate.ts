@@ -13,7 +13,7 @@ import type { NutritionWeek } from './day-targets';
 import type { NutritionFeedback } from './feedback';
 import { NutritionPlanSchema, type NutritionPlan } from './plan-schema';
 import { buildNutritionSystem, buildNutritionUserPrompt } from './prompt';
-import { checkNutritionPlan, type Totals } from './validate-plan';
+import { checkNutritionPlan, microShortfalls, type Totals } from './validate-plan';
 import { weekTargets } from './week-targets';
 
 export { weekTargets };
@@ -83,8 +83,13 @@ export async function generateNutritionPlan(
     }
     if (reply.plan) {
       const result = checkNutritionPlan(reply.plan, week, allowed, weightKg);
-      lastErrors = result.errors;
-      if (lastErrors.length === 0) return { plan: result.plan, week, totals: result.totals };
+      // Calcium/Eisen: erst nachbessern lassen; klappt es im letzten Versuch nicht, gilt der Plan trotzdem
+      // (die Plan-Seite zeigt dann einen Hinweis). Alle anderen Regeln bleiben hart.
+      const micro = microShortfalls(result.plan, profile);
+      if (result.errors.length === 0 && (micro.length === 0 || attempt === MAX_ATTEMPTS)) {
+        return { plan: result.plan, week, totals: result.totals };
+      }
+      lastErrors = [...result.errors, ...micro.map((m) => `${m} Mehr calcium- bzw. eisenreiche Lebensmittel aus <lebensmittel> einplanen.`)];
     } else {
       lastErrors = ['Die Antwort war unvollständig oder kein gültiges JSON.'];
     }

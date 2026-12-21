@@ -40,6 +40,13 @@ export const WEIGHT_LOSS = {
   minBodyFat: { male: 0.05, female: 0.12 },
   /** Energieverfügbarkeit (Zufuhr − Trainingsverbrauch) / FFM nie darunter (IOC REDs 2023). */
   minEnergyAvailabilityKcalPerKgFfm: 30,
+  /**
+   * Ohne gemessenes Körperfett: Für die Energie-Untergrenzen (Energieverfügbarkeit, Cunningham) mindestens
+   * diese Magermasse annehmen = Gewicht × (1 − Wert). Die BMI-Schätzung (Deurenberg) überschätzt das Körperfett
+   * muskulöser Athleten und macht die Untergrenzen sonst zu locker (Prüfbericht 5.6, F3).
+   * Entscheidung Ole 21.12.2026: „ein bisschen“ vorsichtiger – Prüfer schlug 15 %/22 % vor, wir nehmen 18 %/26 %.
+   */
+  cautiousBodyFatForFloors: { male: 0.18, female: 0.26 },
   /** Erlaubter Bereich für eingegebenes Körperfett in %. */
   bodyFatInputRange: { min: 2, max: 75 },
 

@@ -13,15 +13,15 @@ Der Grundaufbau ist fachlich solide. Der Code rechnet die Ziele selbst und rechn
 |---|---|---|---|
 | F1 | hoch | Allergien im Freitext oft nicht erkannt: „Erdnuss“, „Haselnuss“, „Nussallergie“, „Laktoseintoleranz“, „Zöliakie“, „Schalentiere“, „Eier“ (`src/data/foods/index.ts`) | **Behoben:** Umlaute werden angeglichen, Stichwortliste je Allergen, „Ei“ nur als eigenes Wort. Tests für alle genannten Schreibweisen. |
 | F2 | hoch | Eiernudeln galten als pflanzlich, also auch für Veganer erlaubt | **Behoben:** Herkunft jetzt „ei“. Zusätzlich gilt: vegan nie mit Ei, Milch, Fisch oder Meeresfrüchten, vegetarisch nie mit Fisch oder Meeresfrüchten. |
-| F3 | hoch | Magermasse aus BMI geschätzt (Deurenberg): Bei muskulösen Kämpfern zu niedrig, die Untergrenze für die Energieverfügbarkeit (30 kcal/kg Magermasse) wird dadurch zu locker. Im Beispiel liegt sie mit realistischer Magermasse eher bei 28. | **Offen – Frage an Ole (1, 2)** |
-| F4 | hoch | Vegan ohne Hinweis auf Vitamin B12 (Nahrungsergänzung ist ausgeschlossen) | **Offen – Frage an Ole (3)** |
+| F3 | hoch | Magermasse aus BMI geschätzt (Deurenberg): Bei muskulösen Kämpfern zu niedrig, die Untergrenze für die Energieverfügbarkeit (30 kcal/kg Magermasse) wird dadurch zu locker. Im Beispiel liegt sie mit realistischer Magermasse eher bei 28. | **Umgesetzt (Ole: „ja, ein bisschen“):** Ohne gemessenes Körperfett rechnen die Untergrenzen mit mindestens Gewicht × 0,82 (Männer) bzw. × 0,74 (Frauen) Magermasse (`WEIGHT_LOSS.cautiousBodyFatForFloors`). Der Prüfer hatte 15 %/22 % vorgeschlagen. Folge: Im Beispiel (80 kg, 8 Wochen) sind jetzt höchstens 2,7 kg sicher statt 2,9 kg. Frage 2 bleibt offen. |
+| F4 | hoch | Vegan ohne Hinweis auf Vitamin B12 (Nahrungsergänzung ist ausgeschlossen) | **Umgesetzt (Ole: ja):** fester Hinweis vom Code auf der Plan-Seite, B12 mit Ärztin/Arzt oder Ernährungsfachkraft abzuklären (`src/lib/nutrition/diet-hints.ts`). |
 | F5 | mittel | In der Kampfwoche oder wenn kein Plan mehr möglich ist, wurde der alte Diätplan weiter angezeigt | **Behoben:** Ab Beginn der Kampfwoche erscheint der Hinweis „Kampfwoche“. Ohne gültige Ziele werden alter Plan, Einkaufszettel und „Anpassen“ ausgeblendet. |
 | F6 | mittel | In Folgewochen werden die Mengen ohne KI angeglichen und danach nicht neu geprüft. Das Eiweiß kann dabei bis 23 % unter das Ziel fallen. | **Behoben:** Nach dem Angleichen prüft der Code wieder Eiweiß pro Mahlzeit, Makros und Höchstmengen. Bei einem Verstoß heißt es „neu erstellen“. |
 | F7 | mittel | „Kohlenhydrate“ aus USDA enthalten Ballaststoffe | **Offen – Frage an Ole (6)** |
 | F8 | mittel | Die Untergrenze von 3 g/kg Kohlenhydraten an Trainingstagen ist nur eine Warnung, weil Fett auf mindestens 25 % festgelegt ist | **Offen – Frage an Ole (5)**, das wäre eine Lockerung beim Fett |
 | F9 | mittel | Trainingsverbrauch (MET-Formel) wahrscheinlich zu hoch, weil Pausen und Technik nicht berücksichtigt sind | **Offen – Frage an Ole (6)** |
 | F10 | mittel | Tage, die wegen der Energieverfügbarkeit angehoben werden, fließen nicht in die Gewichtskurve ein | Offen, gehört zum Gewichts-Tagebuch in Schritt 6 |
-| F11 | mittel | Calcium und Eisen werden nicht geprüft. Der echte Halal-Plan ohne Laktose hat nur etwa 880 mg Calcium pro Tag. | **Offen – Frage an Ole (7)** |
+| F11 | mittel | Calcium und Eisen werden nicht geprüft. Der echte Halal-Plan ohne Laktose hat nur etwa 880 mg Calcium pro Tag. | **Umgesetzt (Ole: ja):** Die KI bekommt Calcium- und Eisenwerte jedes Lebensmittels und die Ziele (EFSA). Der Code prüft den Wochenschnitt (mindestens 90 % des Ziels). Liegt er darunter, muss die KI nachbessern. Klappt das auch im letzten Versuch nicht, gilt der Plan trotzdem, und die Plan-Seite zeigt einen Hinweis. |
 | F12 | mittel | Eiweiß pro kg Körpergewicht ist bei hohem Körperfett zu viel | **Offen – Frage an Ole (8)** |
 | F13 | mittel | Die Gemüse-Regel ist schon mit 1 g Knoblauch erfüllt | **Offen – Frage an Ole (9)** |
 | F14 | niedrig | Höchstmengen werden vor dem Angleichen geprüft, so werden aus 60 g Öl bis zu 69 g | **Behoben:** Die Mengen werden auch nach dem Angleichen geprüft. |
@@ -45,13 +45,13 @@ Der Grundaufbau ist fachlich solide. Der Code rechnet die Ziele selbst und rechn
 
 ## Fragen an Ole
 
-1. **Magermasse für die Untergrenzen (F3):** Ohne gemessenes Körperfett vorsichtiger rechnen? Dann wird schneller abgenommen und trotzdem sicher, im Beispiel etwa 130 kcal mehr am Ruhetag. Oder Körperfett als Pflichtangabe beim Abnehmen?
+1. ✅ *Ole 21.12.: ja, ein bisschen – umgesetzt.* **Magermasse für die Untergrenzen (F3):** Ohne gemessenes Körperfett vorsichtiger rechnen? Dann wird schneller abgenommen und trotzdem sicher, im Beispiel etwa 130 kcal mehr am Ruhetag. Oder Körperfett als Pflichtangabe beim Abnehmen?
 2. **Energieverfügbarkeit bei langen Diäten:** Bei mehr als 4 Wochen über 30 anheben, z. B. auf 35? Für Frauen eventuell grundsätzlich höher? Das sollte eine Fachperson festlegen.
-3. **Vitamin B12 bei veganer Ernährung (F4):** Darf trotz „keine Nahrungsergänzung“ ein fester Hinweis kommen, das mit Ärztin/Arzt abzuklären? Empfehlung: ja.
+3. ✅ *Ole 21.12.: ja – umgesetzt.* **Vitamin B12 bei veganer Ernährung (F4):** Darf trotz „keine Nahrungsergänzung“ ein fester Hinweis kommen, das mit Ärztin/Arzt abzuklären? Empfehlung: ja.
 4. **Mindesteiweiß pro Mahlzeit:** von 0,2 auf 0,25 g/kg anheben (ISSN)? Das ist strenger, die KI muss dann häufiger nachbessern.
 5. **Fettanteil (F8):** Darf er von mindestens 25 % auf mindestens 20 % sinken, wenn sonst die Kohlenhydrate an Trainingstagen unter 3 g/kg fallen? Das ist eine Lockerung, deshalb nur mit deinem OK.
 6. **Kohlenhydrate ohne Ballaststoffe zählen (F7) und Trainingsverbrauch flacher rechnen (F9):** Beides ändert die Ziele aller Nutzer. Am besten von einer Fachperson festlegen lassen.
-7. **Calcium und Eisen prüfen (F11):** nur warnen, oder die KI zur Korrektur zwingen?
+7. ✅ *Ole 21.12.: ja – umgesetzt (KI muss nachbessern, sonst Hinweis).* **Calcium und Eisen prüfen (F11):** nur warnen, oder die KI zur Korrektur zwingen?
 8. **Eiweiß nach Magermasse statt Körpergewicht (F12)?**
 9. **Gemüse-Regel (F13):** z. B. mindestens 200 g Gemüse pro Tag?
 10. **Fachliche Gesamtprüfung:** Alle Ernährungswerte sind App-Standard und sollten vor echten Nutzern von einer Sporternährungsfachkraft geprüft werden (`SAFETY.reviewedByExpert` steht auf `false`).

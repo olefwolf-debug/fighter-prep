@@ -70,4 +70,5 @@ Stand: 21.12.2026. Entwurf, wartet auf Oles OK. Grundsatz wie beim Training: **D
   - Vorschau-Seite (ohne Server): Beispielplan vom Code (`example-plan.ts`).
   - Gründe „Vorlieben/Allergien geändert“ und „Andere Anzahl Mahlzeiten“ laufen über „Meine Daten bearbeiten“, nicht über die KI.
 - **5.6 Prüfen – erledigt (21.12.2026):** Tests mit allen Testpersonen × 13 Varianten, Prüfbericht `docs/pruefbericht-ernaehrung-5-6.md`, 3 echte KI-Pläne (vegan, halal + Laktose, 16 Jahre). Behoben: Allergien im Freitext, Eiernudeln vegan, Kampfwoche blendet alten Plan aus, Folgewochen neu geprüft, Höchstmengen nach dem Angleichen, Paranüsse ≤ 10 g, Lab/Gelatine-Hinweise. Offene Fachfragen an Ole stehen im Prüfbericht.
+- **Entscheidungen Ole zum Prüfbericht (21.12.2026):** Magermasse ohne Messung „ein bisschen“ vorsichtiger (18 %/26 % Körperfett als Obergrenze für die Untergrenzen); fester B12-Hinweis bei vegan; Calcium und Eisen vom Code prüfen (nachbessern lassen, sonst Hinweis).
 - **Schritt 5 ist damit fertig.** Weiter mit dem Paket „Zeitfenster fürs Training“, danach Schritt 6.

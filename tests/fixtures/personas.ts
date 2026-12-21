@@ -92,7 +92,7 @@ export const PERSONAS: Persona[] = [
     build: (t) =>
       base({
         sport: 'MMA',
-        ...fight(t, 8, 80, 77.1),
+        ...fight(t, 8, 80, 77.4), // seit Prüfbericht 5.6 (vorsichtigere Magermasse) sind höchstens 2,7 kg sicher
         experience: 'wettkampf',
         equipment: ['Komplettes Fitnessstudio', 'Sandsack', 'Assault Bike'],
         trainingSessions: [

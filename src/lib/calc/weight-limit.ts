@@ -84,6 +84,8 @@ export interface WeightLossLimit {
   bodyFat: { fraction: number; measured: boolean };
   fatMassKg: number;
   fatFreeMassKg: number;
+  /** Magermasse für die Energie-Untergrenzen (ohne Messung vorsichtiger, siehe WL.cautiousBodyFatForFloors). */
+  floorFatFreeMassKg: number;
   /** Harte Untergrenze für das Gewicht nach der chronischen Phase. */
   minWeightKg: number;
   chronic: ChronicLimit;
@@ -165,6 +167,7 @@ export function chronicWeeks(daysToWeighIn: number): number {
 interface SimContext {
   input: LimitInput;
   fatFreeMassKg: number;
+  floorFatFreeMassKg: number;
   minWeightKg: number;
   maxWeeklyPercent: number;
   energyLimits: boolean;
@@ -172,7 +175,7 @@ interface SimContext {
 
 /** Energiegrenzen einer Woche: höchstes Tagesdefizit und Untergrenze der Zufuhr. */
 function energyCaps(ctx: SimContext, bm: number) {
-  const { input, fatFreeMassKg: ffm } = ctx;
+  const { input, floorFatFreeMassKg: ffm } = ctx;
   const energy = calcEnergy(bm, input.heightCm, input.age, input.sex, input.trainingSessions);
   // Grundumsatz: Mifflin-St Jeor oder Cunningham (500 + 22·FFM) – der höhere Wert gilt.
   const bmr = Math.max(calcBmr(bm, input.heightCm, input.age, input.sex), 500 + 22 * ffm);
@@ -209,7 +212,7 @@ function makeRow(ctx: SimContext, week: number, bm: number, fm: number, lossKg: 
     deficitKcal: deficit,
     intakeRestDayKcal: intake,
     intakeFloorKcal: caps.intakeFloor,
-    energyAvailability: intake / ctx.fatFreeMassKg,
+    energyAvailability: intake / ctx.floorFatFreeMassKg,
     limitedBy: reason,
   };
 }
@@ -248,6 +251,7 @@ function emptyLimit(errors: string[], input: LimitInput): WeightLossLimit {
     bodyFat: { fraction: 0, measured: false },
     fatMassKg: 0,
     fatFreeMassKg: 0,
+    floorFatFreeMassKg: 0,
     minWeightKg: 0,
     chronic: { weeks: 0, maxWeeklyPercent: 0, recommendedKg: 0, maxKg: 0, recommendedWeeks: [], maxWeeks: [] },
     acute: {
@@ -279,6 +283,7 @@ export function calcWeightLossLimit(input: LimitInput, options: LimitOptions = {
   const kf = measured ? input.bodyFatPercent! / 100 : estimateBodyFatDeurenberg(bm0, input.heightCm, input.age, input.sex);
   const fm0 = bm0 * kf;
   const ffm = bm0 - fm0;
+  const floorFfm = measured ? ffm : Math.max(ffm, bm0 * (1 - WL.cautiousBodyFatForFloors[input.sex]));
   const minBodyFat = WL.minBodyFat[input.sex];
   const minWeightKg = ffm / (1 - minBodyFat);
 
@@ -296,6 +301,7 @@ export function calcWeightLossLimit(input: LimitInput, options: LimitOptions = {
   const ctx: SimContext = {
     input,
     fatFreeMassKg: ffm,
+    floorFatFreeMassKg: floorFfm,
     minWeightKg,
     maxWeeklyPercent: measured ? WL.maxWeeklyPercentMeasured : WL.maxWeeklyPercentEstimated,
     energyLimits,
@@ -325,6 +331,7 @@ export function calcWeightLossLimit(input: LimitInput, options: LimitOptions = {
     bodyFat: { fraction: kf, measured },
     fatMassKg: fm0,
     fatFreeMassKg: ffm,
+    floorFatFreeMassKg: floorFfm,
     minWeightKg,
     chronic: {
       weeks,
@@ -364,6 +371,7 @@ export function planChronic(input: LimitInput, lossKg: number, options: LimitOpt
   const ctx: SimContext = {
     input,
     fatFreeMassKg: limit.fatFreeMassKg,
+    floorFatFreeMassKg: limit.floorFatFreeMassKg,
     minWeightKg: limit.minWeightKg,
     maxWeeklyPercent: limit.chronic.maxWeeklyPercent,
     energyLimits: options.energyLimits ?? true,
@@ -424,6 +432,7 @@ export function checkPlannedLoss(planned: PlannedLoss, input: LimitInput, option
   const ctx: SimContext = {
     input,
     fatFreeMassKg: limit.fatFreeMassKg,
+    floorFatFreeMassKg: limit.floorFatFreeMassKg,
     minWeightKg: limit.minWeightKg,
     maxWeeklyPercent: limit.chronic.maxWeeklyPercent,
     energyLimits: options.energyLimits ?? true,

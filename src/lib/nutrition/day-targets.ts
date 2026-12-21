@@ -76,7 +76,7 @@ export function nutritionWeek(
 ): NutritionWeek | null {
   if (!basis.targets) return null;
   const weight = basis.weight.currentKg;
-  const ffm = basis.limit.fatFreeMassKg;
+  const ffm = basis.limit.floorFatFreeMassKg;
   const deficit = basis.targets.dailyDeficitKcal;
   const inDeficit = deficit > 0;
   const sessions: DaySession[] = [...profile.trainingSessions, ...extraSessions];
