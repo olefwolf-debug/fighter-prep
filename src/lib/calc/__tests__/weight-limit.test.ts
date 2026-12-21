@@ -39,13 +39,13 @@ const input = (o: Partial<LimitInput> = {}): LimitInput => ({ ...base, ...o });
 
 describe('Referenzfälle', () => {
   it.each([
-    ['Mann 75 kg, 12 % KF, R 30 h', {}, 3.28, 5.74, 9.02, 12.0],
-    ['Mann 80 kg, 15 % KF, R 30 h', { weightKg: 80, bodyFatPercent: 15 }, 4.37, 6.05, 10.42, 13.0],
-    ['Mann 90 kg, 20 % KF, D 84', { weightKg: 90, bodyFatPercent: 20, daysToWeighIn: 84 }, 9.17, 6.47, 15.64, 17.4],
-    ['Frau 60 kg, 20 % KF', { sex: 'female' as const, weightKg: 60, bodyFatPercent: 20, heightCm: 165 }, 4.37, 4.45, 8.82, 14.7],
-    ['Mann 70 kg, 12 % KF, R 2 h', { weightKg: 70, recoveryHours: 2 }, 3.06, 2.01, 5.07, 7.2],
-    ['Mann 75 kg, D 3', { daysToWeighIn: 3 }, 0, 5.03, 5.03, 6.7],
-    ['Mann 75 kg, D 2', { daysToWeighIn: 2 }, 0, 4.28, 4.28, 5.7],
+    ['Mann 75 kg, 12 % KF, R 30 h', {}, 3.28, 3.94, 7.22, 9.6],
+    ['Mann 80 kg, 15 % KF, R 30 h', { weightKg: 80, bodyFatPercent: 15 }, 4.37, 4.16, 8.53, 10.7],
+    ['Mann 90 kg, 20 % KF, D 84', { weightKg: 90, bodyFatPercent: 20, daysToWeighIn: 84 }, 9.17, 4.45, 13.62, 15.1],
+    ['Frau 60 kg, 20 % KF', { sex: 'female' as const, weightKg: 60, bodyFatPercent: 20, heightCm: 165 }, 4.37, 3.06, 7.43, 12.4],
+    ['Mann 70 kg, 12 % KF, R 2 h', { weightKg: 70, recoveryHours: 2 }, 3.06, 1.0, 4.06, 5.8],
+    ['Mann 75 kg, D 3', { daysToWeighIn: 3 }, 0, 4.09, 4.09, 5.45],
+    ['Mann 75 kg, D 2', { daysToWeighIn: 2 }, 0, 3.48, 3.48, 4.63],
   ])('%s', (_name, o, chronic, acute, total, percent) => {
     const l = calcWeightLossLimit(input(o), NO_ENERGY);
     expect(l.errors).toEqual([]);
@@ -62,10 +62,10 @@ describe('Referenzfälle', () => {
     expect(l.acute.maxKg).toBe(0);
   });
 
-  it('Gegenprobe ISSN: 8 Wochen Camp ergeben ca. 12–15 % über der Gewichtsklasse', () => {
+  it('Gegenprobe ISSN: 8 Wochen Camp ergeben ca. 12–15 % – die App bleibt seit den strengeren Cut-Grenzen (21.12.2026) darunter', () => {
     const l = calcWeightLossLimit(input({ weightKg: 80, bodyFatPercent: 15 }), NO_ENERGY);
-    expect(l.total.maxPercent).toBeGreaterThanOrEqual(11.5);
-    expect(l.total.maxPercent).toBeLessThanOrEqual(15.5);
+    expect(l.total.maxPercent).toBeGreaterThanOrEqual(10);
+    expect(l.total.maxPercent).toBeLessThanOrEqual(12);
   });
 });
 
@@ -73,16 +73,16 @@ describe('Referenzfälle', () => {
 
 describe('Stunden zwischen Wiegen und Kampf (R)', () => {
   it.each([
-    [0, 3, 3, 2],
-    [3.99, 3, 3, 2],
-    [4, 4, 5, 3],
-    [11.99, 4, 5, 3],
-    [12, 5, 8, 4],
-    [23.99, 5, 8, 4],
-    [24, 6, 8, 4],
-    [36, 6, 8, 4],
-    [72, 6, 8, 4],
-    [1000, 6, 8, 4],
+    [0, 0.6, 1.5, 1],
+    [3.99, 0.6, 1.5, 1],
+    [4, 1.6, 3.5, 2],
+    [11.99, 1.6, 3.5, 2],
+    [12, 1.6, 4.5, 3],
+    [23.99, 1.6, 4.5, 3],
+    [24, 2.6, 5.5, 3],
+    [36, 2.6, 5.5, 3],
+    [72, 2.6, 5.5, 3],
+    [1000, 2.6, 5.5, 3],
   ])('R = %p h → empfohlen bis %p %, maximal %p %, Dehydrierung %p %', (r, rec, max, dehyd) => {
     const p = acutePercents(r, 56);
     expect(p.recommended).toBe(rec);
@@ -107,18 +107,18 @@ describe('Stunden zwischen Wiegen und Kampf (R)', () => {
 describe('Tage bis zum Wiegen (D)', () => {
   it.each([
     [0, 0, 0],
-    [1, 0, 4.4],
-    [2, 0, 5.7],
-    [3, 0, 6.7],
-    [6, 0, 6.7],
-    [7, 0, 8],
-    [8, 0, 8],
-    [13, 0, 8],
-    [14, 1, 8],
-    [15, 1, 8],
-    [20, 1, 8],
-    [21, 2, 8],
-    [365, 51, 8],
+    [1, 0, 0.15 + 2 / 3 + 3],
+    [2, 0, 0.3 + 4 / 3 + 3],
+    [3, 0, 5.45],
+    [6, 0, 5.5],
+    [7, 0, 5.5],
+    [8, 0, 5.5],
+    [13, 0, 5.5],
+    [14, 1, 5.5],
+    [15, 1, 5.5],
+    [20, 1, 5.5],
+    [21, 2, 5.5],
+    [365, 51, 5.5],
   ])('D = %p → %p Diätwochen, akut max. %p %', (d, weeks, acutePct) => {
     expect(chronicWeeks(d)).toBe(weeks);
     const l = calcWeightLossLimit(input({ daysToWeighIn: d }), NO_ENERGY);
@@ -137,8 +137,8 @@ describe('Tage bis zum Wiegen (D)', () => {
   });
 
   it('wenig Zeit und kurzes R: es gilt die kleinere Grenze', () => {
-    expect(acutePercents(2, 3).max).toBe(3); // R < 4 h: 3 % < 6,7 %
-    expect(acutePercents(30, 1).max).toBeCloseTo(4.4, 9);
+    expect(acutePercents(2, 3).max).toBeCloseTo(1.45, 9); // R < 4 h: Darm 3/4 von 0,6 % + 1 % Wasser
+    expect(acutePercents(30, 1).max).toBeCloseTo(0.15 + 2 / 3 + 3, 9);
   });
 
   it('mehr Tage → Maximum wird nie kleiner (mit und ohne Energiegrenzen)', () => {
@@ -215,7 +215,7 @@ describe('Gewicht, Größe, Alter, Geschlecht – Extremwerte', () => {
     expect(Number.isFinite(l.total.maxKg)).toBe(true);
     expect(l.total.maxKg).toBeGreaterThanOrEqual(0);
     expect(l.total.recommendedKg).toBeLessThanOrEqual(l.total.maxKg + 1e-9);
-    expect(l.acute.maxPercent).toBeLessThanOrEqual(8);
+    expect(l.acute.maxPercent).toBeLessThanOrEqual(5.5);
     if (c.age! < 18) {
       expect(l.total.maxKg).toBe(0);
       expect(l.acute.maxKg).toBe(0);
@@ -316,8 +316,8 @@ describe('Invarianten (5000 Zufallseingaben)', () => {
       const l = calcWeightLossLimit(inp);
       const ctx = JSON.stringify(inp);
       expect(l.errors).toEqual([]);
-      expect(l.acute.maxPercent).toBeLessThanOrEqual(8);
-      expect(l.acute.dehydrationMaxPercent).toBeLessThanOrEqual(4);
+      expect(l.acute.maxPercent).toBeLessThanOrEqual(5.5);
+      expect(l.acute.dehydrationMaxPercent).toBeLessThanOrEqual(3);
       expect(l.acute.recommendedPercent).toBeLessThanOrEqual(l.acute.maxPercent);
       if (inp.age < 18) {
         expect(l.total.maxKg).toBe(0);

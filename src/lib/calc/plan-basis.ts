@@ -5,11 +5,13 @@
 import { NUTRITION, SAFETY } from '@/config/safety-config';
 import { WEIGHT_LOSS as WL } from '@/config/weight-loss-config';
 import { calcBmr, calcEnergy, type EnergyResult } from '@/lib/calc/energy';
+import { cutStages, type CutStages } from '@/lib/calc/cut-stages';
 import { calcMacros, type DayTargets } from '@/lib/calc/macros';
 import {
   calcWeightLossLimit,
   classifyLoss,
   daysNeeded,
+  firstDay,
   planChronic,
   type LimitInput,
   type TargetLevel,
@@ -63,6 +65,8 @@ export interface PlanBasis {
     cutPercent: number;
     /** Davon voraussichtlich über Wasser (Dehydrierung), in %. */
     dehydrationPercent: number;
+    /** Bausteine des Cuts, mildeste zuerst (null = kein Cut). */
+    cutStages: CutStages | null;
     /** Abnahme in der ersten Diätwoche (kg). */
     weeklyRateKg: number;
     dietWeeks: number;
@@ -125,17 +129,10 @@ export function limitInputFor(profile: FighterProfile, daysToWeighIn: number): L
 
 /** Wie daysNeeded, aber nur bis zur Stufe „empfohlen“ (Anfänger, Wiedereinstieg). */
 function daysNeededRecommended(input: LimitInput, lossKg: number, cutAllowed: boolean): number | null {
-  for (let d = input.daysToWeighIn; d <= 731; d++) {
+  return firstDay(input.daysToWeighIn, (d) => {
     const l = calcWeightLossLimit({ ...input, daysToWeighIn: d });
-    if (l.chronic.recommendedKg + (cutAllowed ? l.acute.recommendedKg : 0) >= lossKg - 1e-9) return d;
-  }
-  return null;
-}
-
-/** Akuter Cut: Anteil, der voraussichtlich über Wasser laufen muss (Rest: Darminhalt, Glykogen, Water Loading). */
-function dehydrationShare(cutPercent: number): number {
-  const c = WL.acuteComponents;
-  return Math.max(0, cutPercent - (c.gut.max + c.glycogen.max + c.waterLoading));
+    return l.chronic.recommendedKg + (cutAllowed ? l.acute.recommendedKg : 0) >= lossKg - 1e-9;
+  });
 }
 
 // ---------- Hauptfunktion ----------
@@ -198,6 +195,7 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
     cutKg: 0,
     cutPercent: 0,
     dehydrationPercent: 0,
+    cutStages: null,
     weeklyRateKg: 0,
     dietWeeks: 0,
     cutVoluntary: false,
@@ -354,9 +352,9 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
       if (needed > 0) {
         cutKg = Math.min(needed, limit.acute.recommendedKg);
       } else {
-        // Freiwilliger Cut: Ziel wäre allein über die Ernährung erreichbar. Dann nur die UNTERE Grenze
-        // des empfohlenen Bereichs (so wenig Cut wie nötig) – den Rest macht die Ernährung.
-        const p = limit.acute.recommendedMinPercent / 100;
+        // Freiwilliger Cut: Ziel wäre allein über die Ernährung erreichbar. Dann nur die
+        // milden Stufen 1–2 – den Rest macht die Ernährung.
+        const p = limit.acute.voluntaryPercent / 100;
         cutKg = Math.min(totalLossKg, (p * (current - totalLossKg)) / (1 - p));
         cutVoluntary = cutKg > 0;
       }
@@ -379,14 +377,14 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
   const weeklyRateKg = firstWeek ? Math.round(firstWeek.lossKg * 100) / 100 : 0;
   const fightWeekStartKg = current - dietLossKg;
   const cutPercent = fightWeekStartKg > 0 ? (cutKg / fightWeekStartKg) * 100 : 0;
-  const dehydrationPercent = dehydrationShare(cutPercent);
+  const stages = cutKg > 0 ? cutStages(cutPercent, input.recoveryHours, input.daysToWeighIn) : null;
+  const dehydrationPercent = stages?.waterPercent ?? 0;
 
   const trainingDay = calcMacros(Math.max(kcalFloor, energy.trainingDayTdee - dailyDeficitKcal), current, dailyDeficitKcal > 0);
   const restDay = calcMacros(Math.max(kcalFloor, energy.restDayTdee - dailyDeficitKcal), current, dailyDeficitKcal > 0);
 
   // 7) Hinweise
   const dietAboveRecommended = dietLossKg > limit.chronic.recommendedKg + 1e-9;
-  const cutAboveRecommended = cutPercent > limit.acute.recommendedPercent + 1e-9;
   if (level === 'maximal') {
     messages.push({
       level: 'warning',
@@ -405,9 +403,13 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
       text: 'An Trainingstagen bleiben wenig Kohlenhydrate übrig – deine Leistung im Training kann leiden.',
     });
   }
-  if (cutKg > 0) {
-    const c = WL.acuteComponents;
-    const cutText = `${fmt(round1(cutKg))} kg (${fmt(round1(cutPercent))} %) über einen akuten Cut in der Kampfwoche: Darminhalt ca. ${fmt(c.gut.min)}–${fmt(c.gut.max)} %, Glykogen ca. ${fmt(c.glycogen.min)}–${fmt(c.glycogen.max)} %${dehydrationPercent > 0 ? `, Wasser ca. ${fmt(round1(dehydrationPercent))} %` : ''}.`;
+  if (stages) {
+    const parts = [
+      stages.gutPercent > 0 ? `Darminhalt ca. ${fmt(round1(stages.gutPercent))} %` : '',
+      stages.carbsPercent > 0 ? `Kohlenhydratspeicher ca. ${fmt(round1(stages.carbsPercent))} %` : '',
+      stages.waterPercent > 0 ? `Wasser ca. ${fmt(round1(stages.waterPercent))} %` : '',
+    ].filter(Boolean);
+    const cutText = `${fmt(round1(cutKg))} kg (${fmt(round1(cutPercent))} %) über einen akuten Cut in der Kampfwoche: ${parts.join(', ')}.`;
     if (cutVoluntary) {
       messages.push({
         level: 'info',
@@ -420,21 +422,15 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
     } else {
       messages.push({ level: 'info', text: `${fmt(round1(dietLossKg))} kg nimmst du über die Ernährung ab, ${cutText}` });
     }
-    if (dehydrationPercent > WL.dehydrationWarnPercent) {
+    if (stages.waterPercent > 0) {
       messages.push({
         level: 'warning',
-        text: `Über ${WL.dehydrationWarnPercent} % Wasserverlust kann die Leistung deutlich leiden (ACSM). Nur mit Betreuung.`,
-      });
-    }
-    if (cutAboveRecommended) {
-      messages.push({
-        level: 'warning',
-        text: `Der akute Cut liegt über dem empfohlenen Bereich (bis ${fmt(limit.acute.recommendedPercent)} %, Grenze ${fmt(limit.acute.maxPercent)} %).`,
+        text: `Ohne Wasserverlust sind bis zu ${fmt(limit.acute.recommendedPercent)} % möglich. Dein Cut liegt darüber: Du müsstest vor dem Wiegen weniger trinken${stages.sweatPercent > 0 ? ' und leicht schwitzen' : ''}. Das kann deiner Leistung und Gesundheit schaden. Mach das nie allein – eine zweite Person muss dabei sein.`,
       });
     }
     messages.push({
       level: 'info',
-      text: `Nach dem Wiegen: Wer mehr als ${WL.regainWarnPercent} % wieder zunimmt, sollte eine Klasse höher antreten; ab ${WL.regainCancelPercent} % kann der Kampf abgesagt werden (Regel der CSAC, Kalifornien).`,
+      text: `Nach dem Wiegen füllst du höchstens bis zu deinem Gewicht vom Beginn der Kampfwoche auf (etwa ${fmt(round1(fightWeekStartKg))} kg), nicht darüber.`,
     });
   } else {
     messages.push({ level: 'info', text: `Du erreichst dein Ziel allein über die Ernährung (ca. ${fmt2(weeklyRateKg)} kg in der ersten Woche).` });
@@ -474,6 +470,7 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
       cutKg: round1(cutKg),
       cutPercent,
       dehydrationPercent,
+      cutStages: stages,
       weeklyRateKg,
       dietWeeks,
       cutVoluntary,
@@ -529,6 +526,7 @@ export function calcPlanBasisNoFight(profile: FighterProfile, today: Date = new 
     cutKg: 0,
     cutPercent: 0,
     dehydrationPercent: 0,
+    cutStages: null,
     weeklyRateKg: 0,
     dietWeeks: 0,
     cutVoluntary: false,

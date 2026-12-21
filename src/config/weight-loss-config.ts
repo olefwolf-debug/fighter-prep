@@ -15,7 +15,6 @@
  *  - Alpert 2005 (max. Energiefluss aus dem Fettspeicher, 69 kcal/kg Fett/Tag)
  *  - IOC-Konsens REDs 2023 (Energieverfügbarkeit < 30 kcal/kg FFM = niedrig)
  *  - NCAA/NFHS/AAP (1,5 %/Woche; Mindest-Körperfett)
- *  - CSAC (Zunahme nach dem Wiegen > 10 % / 15 %)
  */
 export const WEIGHT_LOSS = {
   /** Abnehm- und Weightcut-Pläne erst ab diesem Alter (Entscheidung Ole, 20.12.2026). */
@@ -52,25 +51,24 @@ export const WEIGHT_LOSS = {
 
   // ---------- B) akute Phase (in % vom Gewicht zu Beginn der Kampfwoche) ----------
   /**
-   * Gesamtgrenze akut nach Stunden zwischen Wiegen und Kampf (R).
-   * Erste Zeile mit R >= minHours gilt (von oben nach unten).
-   * recommended = obere Grenze der empfohlenen Spanne (ISSN, Ricci 2025),
-   * max = Grenze nach GSSI/Reale (nie über 8 %).
+   * Gesamtgrenze akut nach Stunden zwischen Wiegen und Kampf (R). Erste Zeile mit R >= minHours gilt.
+   * max = Darm + Kohlenhydrate + Wassergrenze, abgerundet (Entscheidung Ole 21.12.2026, strenger als vorher
+   * 8/8/5/3 %; docs/plan-schritt6-weightcut.md, Abschnitt 4). Innerhalb der ISSN-Spannen (Ricci 2025).
+   * recommended = nur Bausteine OHNE Wasserverlust (Stufe 1–3).
+   * voluntary = Cut, der nicht nötig wäre: nur Stufe 1–2.
    */
   acuteByRecovery: [
-    { minHours: 24, recommendedMin: 4, recommended: 6, max: 8 },
-    { minHours: 12, recommendedMin: 3, recommended: 5, max: 8 },
-    { minHours: 4, recommendedMin: 2, recommended: 4, max: 5 },
-    { minHours: 0, recommendedMin: 0, recommended: 3, max: 3 },
+    { minHours: 24, voluntary: 1.6, recommended: 2.6, max: 5.5 },
+    { minHours: 12, voluntary: 1.6, recommended: 1.6, max: 4.5 },
+    { minHours: 4, voluntary: 1.6, recommended: 1.6, max: 3.5 },
+    { minHours: 0, voluntary: 0, recommended: 0.6, max: 1.5 },
   ],
-  /** Obergrenze nur für Dehydrierung nach R (Teil des akuten Anteils). */
+  /** Obergrenze nur für Dehydrierung nach R (Teil des akuten Anteils). Vorher 4/4/3/2 %. */
   dehydrationByRecovery: [
-    { minHours: 12, max: 4 },
-    { minHours: 4, max: 3 },
-    { minHours: 0, max: 2 },
+    { minHours: 12, max: 3 },
+    { minHours: 4, max: 2 },
+    { minHours: 0, max: 1 },
   ],
-  /** Ab so viel % Dehydrierung deutlicher Warnhinweis (ACSM). */
-  dehydrationWarnPercent: 3,
   /**
    * Wenn bis zum Wiegen weniger als 7 Tage bleiben: Grenze nach verbleibender Zeit (ISSN).
    * Zwischenwerte linear interpoliert.
@@ -81,17 +79,25 @@ export const WEIGHT_LOSS = {
     { hours: 48, percent: 5.7 },
     { hours: 72, percent: 6.7 },
   ],
-  /** Bausteine des akuten Anteils (nur zur Aufschlüsselung; Summe wird gedeckelt). */
-  acuteComponents: {
-    gut: { min: 1, max: 1.5 },
-    glycogen: { min: 1, max: 2 },
-    waterLoading: 0.6,
+  /**
+   * Bausteine des akuten Anteils, vorsichtig gerechnet (lieber zu wenig Wirkung ohne Wasser annehmen,
+   * sonst wird der Wasserverlust unterschätzt). Ohne Water Loading (Entscheidung Ole 21.12.2026).
+   */
+  cutSteps: {
+    /** Stufe 1: ballaststoffarm. Gemessen 0,5–0,7 % (foo2022); volle Wirkung nach etwa 4 Tagen. */
+    gutPercent: 0.6,
+    gutDays: 4,
+    /** Stufe 2: Kohlenhydrate 2–3 g/kg. Nur ab 4 h zum Auffüllen. */
+    carbsModeratePercent: 1,
+    carbsModerateMinHours: 4,
+    /** Stufe 3: unter 50 g/Tag, höchstens 3 Tage. Nur ab 24 h zum Auffüllen. */
+    carbsStrictPercent: 2,
+    carbsStrictMinHours: 24,
+    carbDays: 3,
+    /** Stufe 4: am letzten Tag 15–20 ml/kg trinken. APP_STANDARD (unter 300 ml wären es 1,5–2 %, reale2018). */
+    drinkLessPercent: 1,
+    // Stufe 5: Rest über leichtes Schwitzen, höchstens bis dehydrationByRecovery.
   },
-
-  /** CSAC: Empfehlung höhere Klasse ab so viel % Zunahme nach dem Wiegen … */
-  regainWarnPercent: 10,
-  /** … ab so viel % kann der Kampf abgesagt werden. */
-  regainCancelPercent: 15,
 } as const;
 
 /** Hinweis zu allen Werten im Bereich "maximal". */

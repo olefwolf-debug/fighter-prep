@@ -4,6 +4,7 @@
 
 import { WEIGHT_LOSS as WL } from '@/config/weight-loss-config';
 import { calcBmr, calcEnergy } from '@/lib/calc/energy';
+import { dryCapacity } from '@/lib/calc/cut-stages';
 import { findForbiddenTerms } from '@/lib/safety';
 import type { Sex, TrainingSession } from '@/types/profile';
 
@@ -63,7 +64,9 @@ export interface ChronicLimit {
 }
 
 export interface AcuteLimit {
-  recommendedMinPercent: number;
+  /** Höchster Cut, wenn er nicht nötig, aber gewünscht ist. */
+  voluntaryPercent: number;
+  /** Höchster Cut ohne Wasserverlust. */
   recommendedPercent: number;
   maxPercent: number;
   dehydrationMaxPercent: number;
@@ -145,14 +148,18 @@ export function acutePercents(recoveryHours: number, daysToWeighIn: number) {
   const byR = rowFor(WL.acuteByRecovery, recoveryHours);
   const dehydration = rowFor(WL.dehydrationByRecovery, recoveryHours).max;
   if (daysToWeighIn >= WL.fightWeekDays) {
-    return { recommendedMin: byR.recommendedMin, recommended: byR.recommended, max: byR.max, dehydration, limitedByTimeLeft: false };
+    return { voluntary: byR.voluntary, recommended: byR.recommended, max: byR.max, dehydration, limitedByTimeLeft: false };
   }
   const cap = acuteTimeLeftPercent(Math.max(0, daysToWeighIn) * 24);
+  // In wenigen Tagen wirken Ballaststoffe und Kohlenhydrate nur teilweise – das darf nicht über Wasser ausgeglichen werden.
+  const steps = dryCapacity(recoveryHours, daysToWeighIn);
+  const dry = steps.gut + steps.strict;
+  const water = Math.min(dehydration, cap);
   return {
-    recommendedMin: Math.min(byR.recommendedMin, cap),
-    recommended: Math.min(byR.recommended, cap),
-    max: Math.min(byR.max, cap),
-    dehydration: Math.min(dehydration, cap),
+    voluntary: Math.min(byR.voluntary, cap, dry),
+    recommended: Math.min(byR.recommended, cap, dry),
+    max: Math.min(byR.max, cap, dry + water),
+    dehydration: water,
     limitedByTimeLeft: true,
   };
 }
@@ -255,7 +262,7 @@ function emptyLimit(errors: string[], input: LimitInput): WeightLossLimit {
     minWeightKg: 0,
     chronic: { weeks: 0, maxWeeklyPercent: 0, recommendedKg: 0, maxKg: 0, recommendedWeeks: [], maxWeeks: [] },
     acute: {
-      recommendedMinPercent: 0,
+      voluntaryPercent: 0,
       recommendedPercent: 0,
       maxPercent: 0,
       dehydrationMaxPercent: 0,
@@ -315,7 +322,7 @@ export function calcWeightLossLimit(input: LimitInput, options: LimitOptions = {
   const chronicRec = sumLoss(recommendedWeeks);
 
   const p = minor
-    ? { recommendedMin: 0, recommended: 0, max: 0, dehydration: 0, limitedByTimeLeft: false }
+    ? { voluntary: 0, recommended: 0, max: 0, dehydration: 0, limitedByTimeLeft: false }
     : acutePercents(input.recoveryHours, input.daysToWeighIn);
   const acuteRecKg = ((bm0 - chronicRec) * p.recommended) / 100;
   const acuteMaxKg = ((bm0 - chronicMax) * p.max) / 100;
@@ -342,7 +349,7 @@ export function calcWeightLossLimit(input: LimitInput, options: LimitOptions = {
       maxWeeks,
     },
     acute: {
-      recommendedMinPercent: p.recommendedMin,
+      voluntaryPercent: p.voluntary,
       recommendedPercent: p.recommended,
       maxPercent: p.max,
       dehydrationMaxPercent: p.dehydration,
@@ -400,14 +407,31 @@ export function classifyLoss(limit: WeightLossLimit, lossKg: number, cutAllowed:
   return 'over';
 }
 
+/** So weit im Voraus wird gesucht (2 Jahre). */
+const MAX_SEARCH_DAYS = 731;
+
+/**
+ * Erster Tag ab `from`, an dem ok(d) gilt; null = auch in 2 Jahren nicht. Suche durch Halbieren – möglich,
+ * weil mehr Tage die Grenze nie kleiner machen (geprüft in den Tests). Tag für Tag wäre auf dem Handy zu langsam.
+ */
+export function firstDay(from: number, ok: (day: number) => boolean): number | null {
+  let lo = Math.max(0, from);
+  let hi = MAX_SEARCH_DAYS;
+  if (lo > hi || !ok(hi)) return null;
+  while (lo < hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    if (ok(mid)) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}
+
 /** Wie viele Tage bis zum Wiegen wären mindestens nötig? null = auch in 2 Jahren nicht. */
 export function daysNeeded(input: LimitInput, lossKg: number, cutAllowed: boolean, options: LimitOptions = {}): number | null {
-  for (let d = Math.max(0, input.daysToWeighIn); d <= 731; d++) {
+  return firstDay(input.daysToWeighIn, (d) => {
     const l = calcWeightLossLimit({ ...input, daysToWeighIn: d }, options);
-    if (l.errors.length > 0) return null;
-    if (classifyLoss(l, lossKg, cutAllowed) !== 'over') return d;
-  }
-  return null;
+    return l.errors.length === 0 && classifyLoss(l, lossKg, cutAllowed) !== 'over';
+  });
 }
 
 // ---------- Prüfung einer geplanten Abnahme (z. B. KI-Antwort) ----------

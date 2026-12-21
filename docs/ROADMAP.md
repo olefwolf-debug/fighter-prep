@@ -10,7 +10,7 @@ Grundsatz: Der Code rechnet, die KI plant. Stand: 21.12.2026.
 | 4 | Trainingsplan (Phasen, Grenzen, KI-Plan, Kalender, Trainingsqualität) | erledigt |
 | 5 | Ernährungsplan (Ziele je Tag, Lebensmittel-Liste, KI-Plan, Einkaufszettel, Bildschirme, Prüfung) | erledigt (21.12.2026) – offene Fachfragen in `docs/pruefbericht-ernaehrung-5-6.md` |
 | 5b | Zeitfenster fürs Zusatztraining (Tage + Uhrzeiten, Prüfung im Code, Kalender, Essenszeiten) | erledigt (21.12.2026) – siehe `docs/plan-zeitfenster.md` |
-| 6 | Weightcut, dazu Gewichts-Tagebuch („keine Resultate“ passt der Code an, nie die KI) | in Arbeit (6.1 Gewichts-Tagebuch fertig, als Nächstes 6.2 neue Grenzen) – siehe `docs/plan-schritt6-weightcut.md` |
+| 6 | Weightcut, dazu Gewichts-Tagebuch („keine Resultate“ passt der Code an, nie die KI) | in Arbeit (6.1 Gewichts-Tagebuch und 6.2 neue Grenzen fertig, als Nächstes 6.3 Ernährung in der Kampfwoche) – siehe `docs/plan-schritt6-weightcut.md` |
 | 6b | Design: Stilrichtung wählen, Farben/Schrift/Knöpfe/Karten zentral festlegen, alle Bildschirme umstellen (hell und dunkel) | offen |
 | 7 | Plan-Ansicht, PDF/Teilen, Veröffentlichen (Hosting, damit Tester-Handys den Server erreichen) | offen |
 | 8 | Erinnerungen aufs Handy | offen |

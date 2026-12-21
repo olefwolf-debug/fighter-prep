@@ -114,6 +114,9 @@ export function PlanBasisView({ basis }: { basis: PlanBasis }) {
                 {!basis.noFight ? (
                   <Row label="Akuter Cut (Kampfwoche)" value={w.cutKg > 0 ? `${fmt(w.cutKg)} kg (${fmt(w.cutPercent)} %)` : '–'} />
                 ) : null}
+                {w.cutStages ? (
+                  <Row label="Davon Wasser" value={w.dehydrationPercent > 0 ? `${fmt(w.dehydrationPercent)} %` : 'keins'} />
+                ) : null}
               </>
             ) : null}
             {!basis.noFight && !basis.limit.minor && basis.limit.errors.length === 0 ? (

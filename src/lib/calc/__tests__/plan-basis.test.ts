@@ -86,13 +86,14 @@ describe('Ziel allein über die Ernährung', () => {
 
 describe('Akuter Cut in der Kampfwoche', () => {
   it('nutzt den Cut, wenn die Ernährung allein nicht reicht – so wenig wie nötig', () => {
-    const b = calcPlanBasis(profile({ targetWeightKg: 75, fightDate: '2027-02-12' }), TODAY);
+    const b = calcPlanBasis(profile({ targetWeightKg: 76.5, fightDate: '2027-02-12' }), TODAY);
     expect(b.status).not.toBe('rejected');
     expect(b.level).toBe('recommended');
     expect(b.weight.cutKg).toBeGreaterThan(0);
     expect(b.weight.cutPercent).toBeLessThanOrEqual(b.limit.acute.maxPercent + 1e-9);
-    expect(b.weight.dietLossKg + b.weight.cutKg).toBeCloseTo(5, 1);
-    expect(allText(b)).toContain('CSAC');
+    expect(b.weight.dietLossKg + b.weight.cutKg).toBeCloseTo(3.5, 1);
+    expect(b.weight.dehydrationPercent).toBe(0);
+    expect(allText(b)).toContain('nicht darüber');
     expect(b.showMaxDisclaimer).toBe(true);
   });
 
@@ -102,19 +103,21 @@ describe('Akuter Cut in der Kampfwoche', () => {
     expect(allText(b)).toContain('„Weightcut“ „Ja“');
   });
 
-  it('Wiegen 2 Std. vor dem Kampf: akuter Cut höchstens 3 %', () => {
+  it('Wiegen 2 Std. vor dem Kampf: akuter Cut höchstens 1,5 %', () => {
     const b = calcPlanBasis(profile({ weighInHoursBeforeFight: 2, targetWeightKg: 74, fightDate: '2027-01-30' }), TODAY);
-    expect(b.limit.acute.maxPercent).toBe(3);
-    if (b.status !== 'rejected') expect(b.weight.cutPercent).toBeLessThanOrEqual(3 + 1e-9);
+    expect(b.limit.acute.maxPercent).toBe(1.5);
+    if (b.status !== 'rejected') expect(b.weight.cutPercent).toBeLessThanOrEqual(1.5 + 1e-9);
   });
 
   it('Bereich "maximal": Warnung und Hinweis auf Betreuung', () => {
-    const p = profile({ targetWeightKg: 73.5, fightDate: '2027-02-12' });
+    const p = profile({ targetWeightKg: 74.5, fightDate: '2027-02-12' });
     const b = calcPlanBasis(p, TODAY);
     expect(b.level).toBe('maximal');
     expect(b.status).toBe('warning');
     expect(b.showMaxDisclaimer).toBe(true);
     expect(allText(b)).toContain('Betreuung');
+    expect(b.weight.dehydrationPercent).toBeGreaterThan(0);
+    expect(allText(b)).toContain('zweite Person');
   });
 });
 
@@ -293,7 +296,7 @@ describe('Sicherheitsgrenzen werden nie überschritten (2000 Zufallsprofile)', (
       // Plan nie über dem Limit
       expect(b.weight.dietLossKg).toBeLessThanOrEqual(b.limit.chronic.maxKg + 0.05);
       expect(b.weight.cutPercent).toBeLessThanOrEqual(b.limit.acute.maxPercent + 1e-6);
-      expect(b.weight.cutPercent).toBeLessThanOrEqual(8 + 1e-9);
+      expect(b.weight.cutPercent).toBeLessThanOrEqual(5.5 + 1e-9);
       expect(b.weight.dehydrationPercent).toBeLessThanOrEqual(b.limit.acute.dehydrationMaxPercent + 1e-6);
       if (b.mode === 'loss') expect(b.weight.totalLossKg).toBeLessThanOrEqual(b.weight.limitMaxKg + 0.05);
       if (!p.weightCutWanted) expect(b.weight.cutKg).toBe(0);

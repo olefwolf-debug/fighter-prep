@@ -1,6 +1,6 @@
 # Maximal sicherer Gewichtsverlust – so rechnet die App
 
-Stand 20.12.2026. Code: `src/lib/calc/weight-limit.ts`, Grenzwerte: `src/config/weight-loss-config.ts`, Einbau in die Übersicht: `src/lib/calc/plan-basis.ts`. **Noch nicht von einer Fachperson geprüft.**
+Stand 21.12.2026 (Cut-Grenzen verschärft). Code: `src/lib/calc/weight-limit.ts`, Grenzwerte: `src/config/weight-loss-config.ts`, Einbau in die Übersicht: `src/lib/calc/plan-basis.ts`. **Noch nicht von einer Fachperson geprüft.**
 
 ## Grundsatz
 
@@ -26,12 +26,16 @@ Ohne gemessenes Körperfett: Schätzung nach Deurenberg (1991) – überschätzt
 
 ### Akut (in % vom Gewicht zu Beginn der Kampfwoche)
 
-| Stunden Wiegen → Kampf | empfohlen | maximal | davon Dehydrierung max. |
-|---|---|---|---|
-| unter 4 | 0–3 % | 3 % | 2 % |
-| 4 bis unter 12 | 2–4 % | 5 % | 3 % |
-| 12 bis unter 24 | 3–5 % | 8 % | 4 % |
-| ab 24 | 4–6 % | 8 % | 4 % |
+| Stunden Wiegen → Kampf | freiwillig bis | empfohlen bis (ohne Wasserverlust) | maximal | davon Wasser max. |
+|---|---|---|---|---|
+| unter 4 | 0 % | 0,6 % | 1,5 % | 1 % |
+| 4 bis unter 12 | 1,6 % | 1,6 % | 3,5 % | 2 % |
+| 12 bis unter 24 | 1,6 % | 1,6 % | 4,5 % | 3 % |
+| ab 24 | 1,6 % | 2,6 % | 5,5 % | 3 % |
+
+Maximal- und Wassergrenzen: Entscheidung Ole, 21.12.2026 (vorher 3/5/8/8 % und 2/3/4/4 %). „Empfohlen“ und „freiwillig“ mussten mitgeändert werden, weil die alten Werte zum Teil über den neuen Höchstwerten lagen: Sie enthalten jetzt nur Bausteine ohne Wasserverlust (noch von Ole zu bestätigen).
+
+**Stufen** (`src/lib/calc/cut-stages.ts`), mildeste zuerst: 1 ballaststoffarm 0,6 % · 2 Kohlenhydrate 2–3 g/kg 1 % (ab 4 h) · 3 unter 50 g/Tag 2 % statt 1 % (ab 24 h) · 4 weniger trinken bis 1 % (App-Standard) · 5 leichtes Schwitzen, Rest bis zur Wassergrenze. Bei unter 4 bzw. 3 Tagen bis zum Wiegen zählen Darm und Kohlenhydrate nur anteilig.
 
 Weniger als 7 Tage bis zum Wiegen: zusätzlich Grenze nach verbleibender Zeit (24 h → 4,4 %, 48 h → 5,7 %, ab 72 h → 6,7 %, dazwischen linear).
 
@@ -44,14 +48,14 @@ Weniger als 7 Tage bis zum Wiegen: zusätzlich Grenze nach verbleibender Zeit (2
 
 ## Plan innerhalb des Limits
 
-So wenig akuter Cut wie nötig: erst „empfohlen“, dann „maximal“. Über „maximal“ entsteht nie ein Plan – stattdessen Vorschlag für mehr Vorlauf (Wochen) oder eine höhere Gewichtsklasse. Freiwilliger Cut (Ziel wäre ohne erreichbar): nur die untere Grenze des empfohlenen Bereichs.
+So wenig akuter Cut wie nötig: erst „empfohlen“, dann „maximal“. Über „maximal“ entsteht nie ein Plan – stattdessen Vorschlag für mehr Vorlauf (Wochen) oder eine höhere Gewichtsklasse. Muss es mehr als „empfohlen“ sein, wird zuerst die Diät ausgeschöpft und erst danach Wasser. Freiwilliger Cut (Ziel wäre ohne erreichbar): nur Stufe 1–2.
 
 ## Offene Punkte für die Fachperson
 
 - **Alltagsverbrauch:** Die App schätzt den Verbrauch außerhalb des Trainings als Grundumsatz × 1,4 (Ole, 20.12.2026; vorher 1,3). Mit 1,3 erlaubte die Energie-Untergrenze (30 kcal/kg Magermasse) oft nur ca. 0,25 kg Diät pro Woche, mit 1,4 ca. 0,4 kg. Passt der Faktor für Kämpfer?
 - Geschätztes Körperfett erlaubt bei der Energie-Grenze teils **mehr** Abnahme als ein gemessener niedriger Wert (weniger Magermasse → niedrigere Untergrenze).
-- Wiegen 12–23 h vor dem Kampf, Sauna im akuten Cut (in KI-Texten derzeit ganz verboten).
+- Wirkung der einzelnen Stufen, vor allem „weniger trinken“ (1 % ist eine vorsichtige Schätzung).
 
 ## Quellen
 
-Ricci et al. 2025 (ISSN Position Stand, JISSN 22:2467909); Reale 2018 (GSSI SSE #183); Reale et al. 2017 (IJSPP); Reale et al. 2018 (Water loading, IJSNEM); Burke et al. 2021 (ACSM Expert Consensus); Garthe et al. 2011 (IJSNEM); Helms et al. 2014 (JISSN); Alpert 2005 (J Theor Biol); IOC REDs Konsens 2023 (BJSM); NCAA/NFHS Weight Management; AAP; CSAC-Regeln (10 % / 15 % Zunahme nach dem Wiegen).
+Ricci et al. 2025 (ISSN Position Stand, JISSN 22:2467909); Reale 2018 (GSSI SSE #183); Reale et al. 2017 (IJSPP); Reale et al. 2018 (Water loading, IJSNEM); Burke et al. 2021 (ACSM Expert Consensus); Garthe et al. 2011 (IJSNEM); Helms et al. 2014 (JISSN); Alpert 2005 (J Theor Biol); IOC REDs Konsens 2023 (BJSM); NCAA/NFHS Weight Management; AAP; Foo et al. 2022 (Ballaststoffe). Weitere Quellen: docs/sources.md, Abschnitt 14.
