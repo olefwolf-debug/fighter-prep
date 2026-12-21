@@ -4,6 +4,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { migrateDraft, migrateProfile, migrateStoredPlan } from '@/lib/migrate';
+import type { NutritionWeek } from '@/lib/nutrition/day-targets';
+import { NutritionPlanSchema, type NutritionPlan } from '@/lib/nutrition/plan-schema';
 import { checksFor, type ShoppingChecks } from '@/lib/nutrition/shopping-list';
 import type { TrainingPhase } from '@/lib/training/phases';
 import type { DisplayPlan } from '@/lib/training/plan-schema';
@@ -18,6 +20,7 @@ const USAGE_KEY = 'fighterprep:usage:v1';
 const DEVICE_KEY = 'fighterprep:device:v1';
 /** Haken im Einkaufszettel (kommt mit Schritt 5) – wird beim Löschen des Plans mit entfernt. */
 export const SHOPPING_CHECKS_KEY = 'fighterprep:shopping-checks:v1';
+const NUTRITION_KEY = 'fighterprep:nutrition:v1';
 
 export interface StoredTrainingPlan {
   /** Neues Format (Paket 4) oder alter Plan mit Text-Übungen – siehe isLegacyPlan. */
@@ -65,7 +68,25 @@ export const loadCandidatePlan = async () => migrateStoredPlan(await load(CANDID
 export const saveCandidatePlan = (stored: StoredTrainingPlan) => save(CANDIDATE_KEY, stored);
 export const deleteCandidatePlan = () => remove(CANDIDATE_KEY);
 /** Alten Plan vollständig entfernen: Plan, Vorschlag, Einkaufszettel-Haken. */
-export const deleteAllPlans = () => remove(TRAINING_KEY, CANDIDATE_KEY, SHOPPING_CHECKS_KEY);
+export const deleteAllPlans = () => remove(TRAINING_KEY, CANDIDATE_KEY, SHOPPING_CHECKS_KEY, NUTRITION_KEY);
+
+/** Gespeicherter Ernährungsplan mit den Zielen, für die er erstellt wurde. */
+export interface StoredNutritionPlan {
+  plan: NutritionPlan;
+  week: NutritionWeek;
+  createdAt: string;
+  /** Das Profil, mit dem der Plan erstellt wurde – um Änderungen zu erkennen. */
+  profile: FighterProfile;
+  version: number;
+}
+
+export async function loadNutritionPlan(): Promise<StoredNutritionPlan | null> {
+  const raw = (await load(NUTRITION_KEY)) as Partial<StoredNutritionPlan> | null;
+  if (!raw || !NutritionPlanSchema.safeParse(raw.plan).success || !raw.week || !raw.createdAt) return null;
+  const profile = migrateProfile(raw.profile);
+  return profile ? { ...(raw as StoredNutritionPlan), profile, version: raw.version ?? 1 } : null;
+}
+export const saveNutritionPlan = (stored: StoredNutritionPlan) => save(NUTRITION_KEY, stored);
 
 /** Einkaufszettel: abgehakte Lebensmittel, nur gültig für denselben Zettel (listKey). */
 export const loadShoppingChecks = async (listKey: string) => checksFor(await load(SHOPPING_CHECKS_KEY), listKey);

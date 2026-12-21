@@ -5,16 +5,18 @@ import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 
 import { foodsForProfile } from '@/data/foods';
-import { calcPlanBasis, calcPlanBasisNoFight, type PlanBasis } from '@/lib/calc/plan-basis';
 import { MAX_ATTEMPTS, MODEL, PlanGenerationError, type ConversationMessage, type SystemBlocks } from '@/lib/training/generate';
-import { calcPhases } from '@/lib/training/phases';
 import type { DisplayPlan } from '@/lib/training/plan-schema';
 import type { FighterProfile, Weekday } from '@/types/profile';
 
-import { extraSessionsOn, nutritionWeek, type NutritionWeek } from './day-targets';
+import type { NutritionWeek } from './day-targets';
+import type { NutritionFeedback } from './feedback';
 import { NutritionPlanSchema, type NutritionPlan } from './plan-schema';
 import { buildNutritionSystem, buildNutritionUserPrompt } from './prompt';
 import { checkNutritionPlan, type Totals } from './validate-plan';
+import { weekTargets } from './week-targets';
+
+export { weekTargets };
 
 export interface NutritionReply {
   plan: NutritionPlan | null;
@@ -52,21 +54,12 @@ export interface GeneratedNutrition {
   totals: Partial<Record<Weekday, Totals>>;
 }
 
-/** Ziele dieser Woche. Unter 18 immer Gewicht halten („Wachstum hat Vorrang“). null = kein Ernährungsplan möglich. */
-export function weekTargets(profile: FighterProfile, todayIso: string, trainingPlan?: DisplayPlan | null): { week: NutritionWeek; basis: PlanBasis } | null {
-  const today = new Date(`${todayIso}T12:00:00`);
-  let basis = calcPlanBasis(profile, today);
-  if (!basis.targets && profile.age < 18) basis = calcPlanBasisNoFight({ ...profile, fightDate: null }, today);
-  const extra = trainingPlan ? extraSessionsOn(trainingPlan, calcPhases(profile, todayIso), todayIso) : [];
-  const week = nutritionWeek(profile, basis, extra);
-  return week ? { week, basis } : null;
-}
-
 export async function generateNutritionPlan(
   profile: FighterProfile,
   todayIso: string,
   callModel: CallNutritionModel,
   trainingPlan?: DisplayPlan | null,
+  adjust?: { feedback: NutritionFeedback | null; previous: NutritionPlan | null },
 ): Promise<GeneratedNutrition> {
   if (!profile.nutrition.wanted) throw new PlanGenerationError('Du hast keinen Ernährungsplan gewählt.', 400);
   const targets = weekTargets(profile, todayIso, trainingPlan);
@@ -80,7 +73,7 @@ export async function generateNutritionPlan(
 
   const notes = week.warnings.length ? [`Hinweise des Codes: ${week.warnings.join(' ')}`] : [];
   const system = buildNutritionSystem(profile, week, foods, weightKg);
-  const messages: ConversationMessage[] = [{ role: 'user', content: buildNutritionUserPrompt(profile, notes) }];
+  const messages: ConversationMessage[] = [{ role: 'user', content: buildNutritionUserPrompt(profile, notes, adjust) }];
   let lastErrors: string[] = [];
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {

@@ -8,6 +8,7 @@ import { MEALS } from '@/config/safety-config';
 import { WEIGHT_LOSS } from '@/config/weight-loss-config';
 import { MAX_YEARS_AHEAD } from '@/lib/calendar';
 import { sanitizeFreeText } from '@/lib/free-text';
+import { NutritionFeedbackSchema } from '@/lib/nutrition/feedback';
 import { PlanFeedbackSchema } from '@/lib/training/feedback';
 import { SPORTS } from '@/types/profile';
 
@@ -116,6 +117,9 @@ export const NutritionPlanRequestSchema = z
     today: isoDate,
     deviceId: z.string().regex(/^[a-z0-9]{8,40}$/).optional(),
     trainingPlan: z.unknown().optional(),
+    /** „Ernährungsplan anpassen“: Rückmeldung und bisheriger Ernährungsplan (optional). */
+    feedback: NutritionFeedbackSchema.nullable().optional(),
+    previous: z.unknown().optional(),
   })
   .refine(({ profile, today }) => profile.fightDate === null || (profile.fightDate > today && profile.fightDate <= addYears(today, MAX_YEARS_AHEAD)), {
     message: 'Kampfdatum außerhalb des erlaubten Zeitraums',

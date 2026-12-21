@@ -12,7 +12,7 @@ import { localIsoDate } from '@/lib/calendar';
 import { sanitizeFreeText } from '@/lib/free-text';
 import { generationsLeft, isOutdated } from '@/lib/plan-store';
 import { loadProfile, loadTrainingPlan, loadUsage, saveCandidatePlan, type StoredTrainingPlan } from '@/lib/storage';
-import { NUTRITION_FEEDBACK, TRAINING_FEEDBACK, feedbackIsEmpty, type TrainingFeedbackKey } from '@/lib/training/feedback';
+import { TRAINING_FEEDBACK, feedbackIsEmpty, type TrainingFeedbackKey } from '@/lib/training/feedback';
 import { colors, radius } from '@/theme';
 import type { FighterProfile } from '@/types/profile';
 
@@ -95,7 +95,7 @@ export default function AdjustPlanScreen() {
       <Section title="Was soll sich ändern?" hint="Die Sicherheitsgrenzen bleiben gleich – auch mehr Umfang gibt es nur bis zu diesen Grenzen.">
         <MultiChips label="Training" options={trainingLabels} values={chosen} onChange={setChosen} />
         <Text style={styles.muted}>
-          Ernährung ({NUTRITION_FEEDBACK.map((f) => f.label).join(', ')}): kommt mit dem Ernährungsplan.
+          Die Ernährung passt du auf der Seite „Ernährungsplan“ an.
         </Text>
         <TextField
           label="Noch etwas?"

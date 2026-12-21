@@ -64,4 +64,9 @@ Stand: 21.12.2026. Entwurf, wartet auf Oles OK. Grundsatz wie beim Training: **D
   - Alle Werte in `NUTRITION_PLAN` (`src/config/safety-config.ts`), App-Standard.
   - Offen für 5.5: Bildschirm, Aufruf vom Handy, Mengen für die folgenden Wochen ohne neuen KI-Aufruf anpassen.
 - **5.4 erledigt (Technik, noch ohne Bildschirm):** `src/lib/nutrition/shopping-list.ts`. Mengen der Woche zusammengezählt und aufgerundet (unter 1 kg auf 10 g, darüber auf 50 g; Eier in Stück, Milch und Säfte in ml), sortiert nach Abteilung in Supermarkt-Reihenfolge. Erneute Prüfung gegen die aktuellen Angaben (Ernährungsform, Unverträglichkeiten, Abneigungen): Treffer stehen nicht auf dem Zettel, sondern als Konflikt mit Hinweis „Plan anpassen“. Hinweise: Halal-Kennzeichnung bei Fleisch, Lab bei Käse (halal, vegetarisch, pescetarisch), „Zutatenliste prüfen“ bei verpackten Lebensmitteln, wenn Unverträglichkeiten oder eine besondere Ernährungsform angegeben sind. Abhaken wird gespeichert und gilt nur für denselben Zettel.
-- **Nächster Schritt 5.5:** Bildschirm „Ernährungsplan“ mit Einkaufszettel, „Ernährungsplan anpassen“, Aufruf vom Handy.
+- **5.5 erledigt:** Bildschirme `ernaehrungsplan.tsx` (Tage, Mahlzeiten, Ziel vs. Plan, Tipps, Wünsche), `einkaufszettel.tsx` (Abhaken), `ernaehrung-anpassen.tsx` (Gründe aus `src/lib/nutrition/feedback.ts` + Freitext, ändert nur den Ernährungsplan). Knopf in der Übersicht.
+  - Veraltet-Erkennung nur für Ernährungs-Angaben (`nutritionPlanKey`): z. B. neue Abneigung → „Ernährungsplan neu erstellen“, Trainingsplan bleibt.
+  - Folgewochen: Ändern sich die Tagesziele, passt der Code die Mengen ohne KI an (höchstens ±15 %, `current-week.ts`), sonst Hinweis „neu erstellen“.
+  - Vorschau-Seite (ohne Server): Beispielplan vom Code (`example-plan.ts`).
+  - Gründe „Vorlieben/Allergien geändert“ und „Andere Anzahl Mahlzeiten“ laufen über „Meine Daten bearbeiten“, nicht über die KI.
+- **Nächster Schritt 5.6:** Prüfen – Testpersonen (Allergien, vegan, halal, Jugendliche), Ernährungs-Prüfer-Agent, echte Pläne aus dem Freikontingent.

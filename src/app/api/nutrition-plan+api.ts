@@ -7,6 +7,7 @@ import { LIMIT_REACHED_TEXT } from '@/lib/plan-store';
 import { NutritionPlanRequestSchema } from '@/lib/profile-schema';
 import { refundGeneration, takeGeneration } from '@/lib/rate-limit';
 import { createNutritionCaller, generateNutritionPlan } from '@/lib/nutrition/generate';
+import { NutritionPlanSchema } from '@/lib/nutrition/plan-schema';
 import { PlanGenerationError } from '@/lib/training/generate';
 import { TrainingPlanSchema } from '@/lib/training/plan-schema';
 
@@ -30,6 +31,10 @@ export async function POST(request: Request) {
   // Aktueller Trainingsplan (optional): für den Verbrauch der Zusatzeinheiten. Ungültig → ignoriert.
   const trainingParsed = parsed.data.trainingPlan === undefined ? null : TrainingPlanSchema.safeParse(parsed.data.trainingPlan);
   const trainingPlan = trainingParsed?.success ? trainingParsed.data : null;
+  // „Ernährungsplan anpassen“: bisheriger Plan muss dem Schema entsprechen, sonst wird er ignoriert.
+  const previousParsed = parsed.data.previous === undefined ? null : NutritionPlanSchema.safeParse(parsed.data.previous);
+  const previous = previousParsed?.success ? previousParsed.data : null;
+  const feedback = parsed.data.feedback ?? null;
 
   // "Heute" kommt vom Handy (lokales Datum) – darf aber nicht weit vom Serverdatum abweichen.
   const diffDays = Math.abs(Date.parse(today) - Date.now()) / DAY_MS;
@@ -41,7 +46,7 @@ export async function POST(request: Request) {
   if (!takeGeneration(deviceId, today)) return fail(LIMIT_REACHED_TEXT, 429);
 
   try {
-    const result = await generateNutritionPlan(profile, today, createNutritionCaller(), trainingPlan);
+    const result = await generateNutritionPlan(profile, today, createNutritionCaller(), trainingPlan, { feedback, previous });
     return Response.json(result);
   } catch (error) {
     refundGeneration(deviceId, today);

@@ -1,0 +1,297 @@
+// Bildschirm „Ernährungsplan“: Wochenplan mit Mahlzeiten je Tag, Ziele vs. Plan, Einkaufszettel, Anpassen.
+// Die Nährwerte rechnet immer der Code (Lebensmittel-Liste), nie die KI.
+
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState, type ComponentRef } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Disclaimer } from '@/components/disclaimer';
+import { Button, Chip } from '@/components/form';
+import { VorschauBanner } from '@/components/vorschau-banner';
+import { FOOD_BY_ID } from '@/data/foods';
+import { requestNutritionPlan } from '@/lib/api';
+import { localIsoDate } from '@/lib/calendar';
+import { currentWeekPlan } from '@/lib/nutrition/current-week';
+import { DAY_TYPE_LABEL } from '@/lib/nutrition/day-targets';
+import type { NutritionMeal } from '@/lib/nutrition/plan-schema';
+import { dayTotals as sumDay, mealTotals } from '@/lib/nutrition/validate-plan';
+import { weekTargets } from '@/lib/nutrition/week-targets';
+import { isNutritionOutdated } from '@/lib/plan-store';
+import { loadNutritionPlan, loadProfile, loadTrainingPlan, saveNutritionPlan, type StoredNutritionPlan, type StoredTrainingPlan } from '@/lib/storage';
+import { colors, radius } from '@/theme';
+import { WEEKDAYS, type FighterProfile, type Weekday } from '@/types/profile';
+
+const r = (n: number) => Math.round(n);
+const todayWeekday = (): Weekday => (['so', 'mo', 'di', 'mi', 'do', 'fr', 'sa'] as const)[new Date().getDay()];
+
+function Meal({ meal }: { meal: NutritionMeal }) {
+  const t = mealTotals(meal);
+  return (
+    <View style={styles.card}>
+      <View style={styles.mealHead}>
+        <Text style={styles.mealName}>{meal.name}</Text>
+        <Text style={styles.mealTime}>{meal.zeitpunkt}</Text>
+      </View>
+      <Text style={styles.dish}>{meal.gericht}</Text>
+      {meal.zutaten.map((z, i) => (
+        <Text key={i} style={styles.ingredient}>
+          {z.gramm} g {FOOD_BY_ID.get(z.food_id)?.name ?? z.food_id}
+        </Text>
+      ))}
+      <Text style={styles.prep}>{meal.zubereitung}</Text>
+      <Text style={styles.macros}>
+        {r(t.kcal)} kcal · Eiweiß {r(t.protein)} g · KH {r(t.kh)} g · Fett {r(t.fett)} g
+      </Text>
+    </View>
+  );
+}
+
+export default function NutritionPlanScreen() {
+  const [profile, setProfile] = useState<FighterProfile | null | undefined>(undefined);
+  const [stored, setStored] = useState<StoredNutritionPlan | null>(null);
+  const [training, setTraining] = useState<StoredTrainingPlan | null>(null);
+  const [day, setDay] = useState<Weekday>(todayWeekday());
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+
+  useFocusEffect(
+    useCallback(() => {
+      Promise.all([loadProfile(), loadNutritionPlan(), loadTrainingPlan()]).then(([p, n, t]) => {
+        setProfile(p);
+        setStored(n);
+        setTraining(t);
+      });
+    }, []),
+  );
+
+  const create = async (p: FighterProfile) => {
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await requestNutritionPlan(p, { trainingPlan: training?.plan ?? null });
+      // Erst nach Erfolg speichern – bei einem Fehler bleibt der bisherige Plan erhalten.
+      const next: StoredNutritionPlan = { ...result, profile: p, createdAt: new Date().toISOString(), version: (stored?.version ?? 0) + 1 };
+      await saveNutritionPlan(next);
+      setStored(next);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unbekannter Fehler.');
+    } finally {
+      setLoading(false);
+      scrollRef.current?.scrollTo({ y: 0, animated: true });
+    }
+  };
+
+  if (profile === undefined) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator />
+      </View>
+    );
+  }
+  if (profile === null) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.muted}>Noch keine Daten gespeichert.</Text>
+        <Button title="Daten eingeben" onPress={() => router.replace('/eingabe')} />
+      </View>
+    );
+  }
+  if (!profile.nutrition.wanted) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.muted}>Du hast keinen Ernährungsplan gewählt. Das kannst du unter „Meine Daten bearbeiten“ ändern.</Text>
+        <Button title="Meine Daten bearbeiten" onPress={() => router.push({ pathname: '/eingabe', params: { bearbeiten: '1' } })} />
+      </View>
+    );
+  }
+
+  const todayIso = localIsoDate(new Date());
+  const targets = weekTargets(profile, todayIso, training?.plan ?? null);
+  const outdated = isNutritionOutdated(stored, profile);
+  const current = stored && targets && !outdated ? currentWeekPlan(stored.plan, stored.week, targets.week) : null;
+  const shown = current?.plan ?? stored?.plan ?? null;
+  const week = targets?.week ?? stored?.week ?? null;
+  const dayPlan = shown?.tage.find((t) => t.tag === day);
+  const dayTarget = week?.days.find((d) => d.day === day);
+  const dayTotals = current?.totals[day] ?? (dayPlan ? sumDay(dayPlan.mahlzeiten) : null);
+  const needsNew = outdated || current?.needsNew === true;
+  const minor = profile.age < 18;
+
+  return (
+    <ScrollView ref={scrollRef} contentContainerStyle={styles.container}>
+      <VorschauBanner />
+      {error ? (
+        <View style={styles.errorBox}>
+          <Text style={styles.errorText}>{error}</Text>
+        </View>
+      ) : null}
+
+      {!targets ? (
+        <View style={styles.warnBox}>
+          <Text style={styles.boxTitle}>Kein Ernährungsplan möglich</Text>
+          <Text style={styles.warnText}>
+            Mit deinen Angaben kann die App keinen sicheren Ernährungsplan berechnen. Die Gründe und Vorschläge stehen in der Übersicht.
+          </Text>
+          <Button title="Zur Übersicht" variant="secondary" onPress={() => router.push('/uebersicht')} />
+        </View>
+      ) : null}
+
+      {minor ? (
+        <View style={styles.infoBox}>
+          <Text style={styles.infoText}>
+            Unter 18 plant die App nur zum Gewicht halten: Wachstum hat Vorrang. Iss genug, vor allem an Trainingstagen.
+          </Text>
+        </View>
+      ) : null}
+
+      {loading ? (
+        <View style={styles.infoBox}>
+          <ActivityIndicator color={colors.primary} />
+          <Text style={styles.infoText}>
+            Dein Ernährungsplan wird erstellt und vom Code nachgerechnet. Das kann 2–3 Minuten dauern – bitte die App offen lassen.
+          </Text>
+        </View>
+      ) : null}
+
+      {!stored && !loading && targets ? (
+        <View style={styles.infoBox}>
+          <Text style={styles.title}>Dein Ernährungsplan</Text>
+          <Text style={styles.infoText}>
+            Die App berechnet für jeden Wochentag, wie viel Energie, Eiweiß, Kohlenhydrate und Fett du brauchst – mit deinem Training.
+            Die KI stellt daraus Mahlzeiten zusammen, nur aus Lebensmitteln, die zu deinen Angaben passen. Der Code rechnet jede Menge nach.
+          </Text>
+        </View>
+      ) : null}
+
+      {needsNew && stored && !loading ? (
+        <View style={styles.warnBox}>
+          <Text style={styles.boxTitle}>Neu erstellen</Text>
+          <Text style={styles.warnText}>
+            {outdated
+              ? 'Deine Angaben haben sich seit der Erstellung geändert. Erstelle den Ernährungsplan neu – dein Trainingsplan bleibt, wie er ist.'
+              : 'Deine Ziele für diese Woche haben sich stark geändert. Erstelle den Ernährungsplan neu, damit die Mengen passen.'}
+          </Text>
+        </View>
+      ) : null}
+
+      {current?.adjusted && !needsNew ? (
+        <View style={styles.infoBox}>
+          <Text style={styles.infoText}>Deine Ziele haben sich diese Woche geändert. Die Mengen sind schon angepasst.</Text>
+        </View>
+      ) : null}
+
+      {targets ? (
+        <Button
+          title={loading ? 'Wird erstellt …' : stored ? 'Ernährungsplan neu erstellen' : 'Ernährungsplan erstellen'}
+          variant={stored && !needsNew ? 'secondary' : 'primary'}
+          onPress={() => {
+            if (!loading) create(profile);
+          }}
+          disabled={loading}
+        />
+      ) : null}
+
+      {shown && week ? (
+        <>
+          <View style={styles.row}>
+            {profile.nutrition.shoppingList ? (
+              <View style={styles.flex}>
+                <Button title="Einkaufszettel" variant="secondary" onPress={() => router.push('/einkaufszettel')} />
+              </View>
+            ) : null}
+            {!needsNew && !loading ? (
+              <View style={styles.flex}>
+                <Button title="Anpassen" variant="secondary" onPress={() => router.push('/ernaehrung-anpassen')} />
+              </View>
+            ) : null}
+          </View>
+
+          <View style={styles.days}>
+            {WEEKDAYS.map((w) => (
+              <Chip key={w.value} label={w.label} active={day === w.value} onPress={() => setDay(w.value)} compact />
+            ))}
+          </View>
+
+          {dayTarget && dayTotals ? (
+            <View style={styles.card}>
+              <Text style={styles.boxTitle}>{DAY_TYPE_LABEL[dayTarget.type]}</Text>
+              <Text style={styles.targetLine}>
+                Ziel: {dayTarget.targets.kcal} kcal · Eiweiß {dayTarget.targets.proteinG} g · KH {dayTarget.targets.carbsG} g · Fett {dayTarget.targets.fatG} g
+              </Text>
+              <Text style={styles.targetLine}>
+                Plan: {r(dayTotals.kcal)} kcal · Eiweiß {r(dayTotals.protein)} g · KH {r(dayTotals.kh)} g · Fett {r(dayTotals.fett)} g
+              </Text>
+            </View>
+          ) : null}
+
+          {dayPlan?.mahlzeiten.map((m, i) => <Meal key={`${day}-${i}`} meal={m} />)}
+
+          {(shown.wuensche_umgesetzt.length > 0 || shown.wuensche_nicht_umgesetzt.length > 0) ? (
+            <View style={styles.card}>
+              <Text style={styles.boxTitle}>Deine Wünsche</Text>
+              {shown.wuensche_umgesetzt.map((t, i) => (
+                <Text key={`d${i}`} style={styles.tip}>
+                  ✓ {t}
+                </Text>
+              ))}
+              {shown.wuensche_nicht_umgesetzt.map((t, i) => (
+                <Text key={`n${i}`} style={styles.tip}>
+                  ✗ {t}
+                </Text>
+              ))}
+            </View>
+          ) : null}
+
+          {shown.tipps.length > 0 ? (
+            <View style={styles.card}>
+              <Text style={styles.boxTitle}>Tipps</Text>
+              {shown.tipps.map((t, i) => (
+                <Text key={i} style={styles.tip}>
+                  • {t}
+                </Text>
+              ))}
+            </View>
+          ) : null}
+
+          {stored ? (
+            <Text style={styles.small}>
+              Erstellt am {new Date(stored.createdAt).toLocaleDateString('de-DE')} · Mahlzeiten von einer KI, Nährwerte vom Code nachgerechnet
+              (USDA-Nährwertdatenbank). Bei Erkrankungen oder Essstörungen bitte ärztlich oder ernährungsfachlich beraten lassen.
+            </Text>
+          ) : null}
+        </>
+      ) : null}
+
+      <Disclaimer />
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 20 },
+  container: { padding: 20, gap: 14, maxWidth: 720, width: '100%', alignSelf: 'center', paddingBottom: 48 },
+  muted: { fontSize: 15, color: colors.textMuted, textAlign: 'center' },
+  title: { fontSize: 18, fontWeight: '700', color: colors.text },
+  card: { backgroundColor: colors.card, borderRadius: radius, padding: 16, gap: 4 },
+  infoBox: { backgroundColor: colors.card, borderRadius: radius, padding: 16, gap: 10 },
+  infoText: { fontSize: 15, color: colors.textMuted, lineHeight: 21 },
+  warnBox: { backgroundColor: '#fffbeb', borderColor: '#fcd34d', borderWidth: 1, borderRadius: radius, padding: 14, gap: 6 },
+  warnText: { fontSize: 14, color: '#78350f', lineHeight: 20 },
+  errorBox: { backgroundColor: colors.errorBg, borderColor: colors.error, borderWidth: 1, borderRadius: radius, padding: 14 },
+  errorText: { fontSize: 14, color: colors.error, lineHeight: 20 },
+  boxTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
+  tip: { fontSize: 14, color: colors.textMuted, lineHeight: 20 },
+  small: { fontSize: 12, color: colors.textFaint, textAlign: 'center' },
+  row: { flexDirection: 'row', gap: 10 },
+  flex: { flex: 1 },
+  days: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  targetLine: { fontSize: 13, color: colors.textMuted, lineHeight: 19 },
+  mealHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
+  mealName: { fontSize: 16, fontWeight: '700', color: colors.text },
+  mealTime: { fontSize: 13, color: colors.textFaint, flexShrink: 1, textAlign: 'right' },
+  dish: { fontSize: 15, color: colors.text, marginBottom: 4 },
+  ingredient: { fontSize: 14, color: colors.textMuted, lineHeight: 20 },
+  prep: { fontSize: 13, color: colors.textMuted, fontStyle: 'italic', marginTop: 6, lineHeight: 19 },
+  macros: { fontSize: 12, color: colors.textFaint, marginTop: 6 },
+});

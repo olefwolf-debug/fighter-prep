@@ -8,6 +8,11 @@ import { deviceId, loadUsage, saveUsage } from '@/lib/storage';
 import type { PlanFeedback } from '@/lib/training/feedback';
 import type { TrainingPhase } from '@/lib/training/phases';
 import type { DisplayPlan, TrainingPlan } from '@/lib/training/plan-schema';
+import type { NutritionWeek } from '@/lib/nutrition/day-targets';
+import { examplePlan } from '@/lib/nutrition/example-plan';
+import type { NutritionFeedback } from '@/lib/nutrition/feedback';
+import type { NutritionPlan } from '@/lib/nutrition/plan-schema';
+import { weekTargets } from '@/lib/nutrition/week-targets';
 import type { FighterProfile } from '@/types/profile';
 
 export interface RequestOptions {
@@ -67,4 +72,60 @@ export async function requestTrainingPlan(
   }
   await saveUsage({ date: today, count: usage.count + 1 });
   return { plan: data.plan, phases: data.phases };
+}
+
+export interface NutritionRequestOptions {
+  /** Aktueller Trainingsplan: sein Zusatztraining zählt beim Verbrauch mit. */
+  trainingPlan?: DisplayPlan | null;
+  feedback?: NutritionFeedback | null;
+  previous?: NutritionPlan | null;
+}
+
+export async function requestNutritionPlan(
+  profile: FighterProfile,
+  options: NutritionRequestOptions = {},
+): Promise<{ plan: NutritionPlan; week: NutritionWeek }> {
+  const today = localIsoDate(new Date());
+
+  // Vorschau (GitHub Pages): kein Server → Beispielplan, vom Code berechnet.
+  if (IS_VORSCHAU) {
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    const t = weekTargets(profile, today, options.trainingPlan);
+    if (!t) throw new Error('Mit deinen Angaben kann die App keinen sicheren Ernährungsplan erstellen. Die Gründe stehen in der Übersicht.');
+    return { plan: examplePlan(profile, t.week), week: t.week };
+  }
+
+  const usage = await loadUsage(today);
+  if (usage.count >= APP_LIMITS.generationsPerDay) throw new LimitReachedError();
+
+  let response: Response;
+  try {
+    response = await fetch('/api/nutrition-plan', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        profile,
+        today,
+        deviceId: await deviceId(),
+        trainingPlan: options.trainingPlan ?? undefined,
+        feedback: options.feedback ?? null,
+        previous: options.previous ?? undefined,
+      }),
+    });
+  } catch {
+    throw new Error('Keine Verbindung zum Server. Läuft „npx expo start“ auf deinem Computer?');
+  }
+
+  let data: { error?: string; plan?: NutritionPlan; week?: NutritionWeek } = {};
+  try {
+    data = await response.json();
+  } catch {
+    // keine JSON-Antwort
+  }
+  if (response.status === 429 && data.error === LIMIT_REACHED_TEXT) throw new LimitReachedError();
+  if (!response.ok || !data.plan || !data.week) {
+    throw new Error(data.error ?? `Der Server hat mit einem Fehler geantwortet (${response.status}).`);
+  }
+  await saveUsage({ date: today, count: usage.count + 1 });
+  return { plan: data.plan, week: data.week };
 }

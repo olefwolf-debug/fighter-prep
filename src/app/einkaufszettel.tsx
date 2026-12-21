@@ -1,0 +1,138 @@
+// Einkaufszettel: Mengen der Woche nach Abteilung, mit Abhaken. Reiner Code, keine KI.
+
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Button } from '@/components/form';
+import { localIsoDate } from '@/lib/calendar';
+import { currentWeekPlan } from '@/lib/nutrition/current-week';
+import { buildShoppingList, toggleCheck, type ShoppingItem } from '@/lib/nutrition/shopping-list';
+import { weekTargets } from '@/lib/nutrition/week-targets';
+import { loadNutritionPlan, loadProfile, loadShoppingChecks, loadTrainingPlan, saveShoppingChecks, type StoredNutritionPlan } from '@/lib/storage';
+import { colors, radius } from '@/theme';
+import type { FighterProfile } from '@/types/profile';
+
+function Item({ item, checked, onToggle }: { item: ShoppingItem; checked: boolean; onToggle: () => void }) {
+  return (
+    <Pressable onPress={onToggle} style={styles.item} accessibilityRole="checkbox" accessibilityState={{ checked }}>
+      <View style={[styles.box, checked && styles.boxChecked]}>{checked ? <Text style={styles.tick}>✓</Text> : null}</View>
+      <View style={styles.flex}>
+        <Text style={[styles.itemName, checked && styles.done]}>
+          {item.name} <Text style={styles.amount}>· {item.amount}</Text>
+        </Text>
+        {item.hints.map((h, i) => (
+          <Text key={i} style={styles.hint}>
+            {h}
+          </Text>
+        ))}
+      </View>
+    </Pressable>
+  );
+}
+
+export default function ShoppingListScreen() {
+  const [profile, setProfile] = useState<FighterProfile | null | undefined>(undefined);
+  const [stored, setStored] = useState<StoredNutritionPlan | null>(null);
+  const [plan, setPlan] = useState<StoredNutritionPlan['plan'] | null>(null);
+  const [checked, setChecked] = useState<string[]>([]);
+
+  useFocusEffect(
+    useCallback(() => {
+      Promise.all([loadProfile(), loadNutritionPlan(), loadTrainingPlan()]).then(async ([p, n, t]) => {
+        setProfile(p);
+        setStored(n);
+        if (p && n) {
+          // Dieselben Mengen wie auf der Plan-Seite (ggf. an die Ziele dieser Woche angepasst).
+          const targets = weekTargets(p, localIsoDate(new Date()), t?.plan ?? null);
+          setPlan(targets ? currentWeekPlan(n.plan, n.week, targets.week).plan : n.plan);
+          setChecked(await loadShoppingChecks(n.createdAt));
+        }
+      });
+    }, []),
+  );
+
+  if (profile === undefined) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator />
+      </View>
+    );
+  }
+  if (!profile || !stored || !plan) {
+    return (
+      <View style={styles.center}>
+        <Text style={styles.muted}>Es gibt noch keinen Ernährungsplan.</Text>
+        <Button title="Zum Ernährungsplan" onPress={() => router.replace('/ernaehrungsplan')} />
+      </View>
+    );
+  }
+
+  const list = buildShoppingList(plan, profile);
+  const toggle = (id: string) => {
+    const next = toggleCheck(checked, id);
+    setChecked(next);
+    saveShoppingChecks(stored.createdAt, next);
+  };
+  const total = list.aisles.reduce((n, a) => n + a.items.length, 0);
+  const done = list.aisles.reduce((n, a) => n + a.items.filter((i) => checked.includes(i.id)).length, 0);
+
+  return (
+    <ScrollView contentContainerStyle={styles.container}>
+      <Text style={styles.progress}>
+        {done} von {total} im Korb
+      </Text>
+
+      {list.conflicts.length > 0 ? (
+        <View style={styles.warnBox}>
+          <Text style={styles.boxTitle}>Nicht kaufen</Text>
+          {list.conflicts.map((c) => (
+            <Text key={c.id} style={styles.warnText}>
+              • {c.name} ({c.conflict})
+            </Text>
+          ))}
+          <Text style={styles.warnText}>Diese Lebensmittel passen nicht mehr zu deinen Angaben. Erstelle den Ernährungsplan neu.</Text>
+        </View>
+      ) : null}
+
+      {list.aisles.map((a) => (
+        <View key={a.key} style={styles.card}>
+          <Text style={styles.boxTitle}>{a.label}</Text>
+          {a.items.map((i) => (
+            <Item key={i.id} item={i} checked={checked.includes(i.id)} onToggle={() => toggle(i.id)} />
+          ))}
+        </View>
+      ))}
+
+      {list.notes
+        .filter((n) => !n.includes('passen nicht mehr'))
+        .map((n, i) => (
+          <Text key={i} style={styles.small}>
+            {n}
+          </Text>
+        ))}
+      {done > 0 ? <Button title="Alle Haken entfernen" variant="secondary" onPress={() => { setChecked([]); saveShoppingChecks(stored.createdAt, []); }} /> : null}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 20 },
+  container: { padding: 20, gap: 14, maxWidth: 720, width: '100%', alignSelf: 'center', paddingBottom: 48 },
+  muted: { fontSize: 15, color: colors.textMuted, textAlign: 'center' },
+  progress: { fontSize: 14, color: colors.textMuted, textAlign: 'center' },
+  card: { backgroundColor: colors.card, borderRadius: radius, padding: 16, gap: 2 },
+  boxTitle: { fontSize: 16, fontWeight: '700', color: colors.text, marginBottom: 4 },
+  warnBox: { backgroundColor: '#fffbeb', borderColor: '#fcd34d', borderWidth: 1, borderRadius: radius, padding: 14, gap: 4 },
+  warnText: { fontSize: 14, color: '#78350f', lineHeight: 20 },
+  item: { flexDirection: 'row', gap: 12, paddingVertical: 8, alignItems: 'flex-start', minHeight: 44 },
+  box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
+  boxChecked: { backgroundColor: colors.chipActiveBg, borderColor: colors.chipActiveBg },
+  tick: { color: colors.chipActiveText, fontSize: 14, fontWeight: '700' },
+  flex: { flex: 1 },
+  itemName: { fontSize: 15, color: colors.text, lineHeight: 21 },
+  amount: { color: colors.textMuted },
+  done: { textDecorationLine: 'line-through', color: colors.textFaint },
+  hint: { fontSize: 12, color: '#92400e', lineHeight: 17 },
+  small: { fontSize: 12, color: colors.textFaint, textAlign: 'center' },
+});

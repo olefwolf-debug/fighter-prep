@@ -23,15 +23,6 @@ export const TRAINING_FEEDBACK = [
   { key: 'andere_tage', label: 'Andere Trainingstage', prompt: 'Die Zusatzeinheiten auf andere Wochentage legen.' },
 ] as const;
 
-/** Ernährungs-Rückmeldung – wird erst mit dem Ernährungsplan (Schritt 5) aktiv. */
-export const NUTRITION_FEEDBACK = [
-  { key: 'andere_gerichte', label: 'Andere Gerichte' },
-  { key: 'weniger_kochen', label: 'Weniger Kochaufwand' },
-  { key: 'budget', label: 'Günstiger (Budget)' },
-  { key: 'praeferenzen', label: 'Vorlieben oder Allergien geändert' },
-  { key: 'mahlzeiten', label: 'Andere Anzahl Mahlzeiten' },
-] as const;
-
 export type TrainingFeedbackKey = (typeof TRAINING_FEEDBACK)[number]['key'];
 const FEEDBACK_KEYS = TRAINING_FEEDBACK.map((f) => f.key) as [TrainingFeedbackKey, ...TrainingFeedbackKey[]];
 

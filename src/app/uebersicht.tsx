@@ -72,7 +72,8 @@ export default function SummaryScreen() {
 
       <Section title="Deine Pläne">
         <Button title="Trainingsplan" onPress={() => router.push('/trainingsplan')} />
-        <Text style={styles.next}>Ernährungs- und Weightcut-Plan folgen in den nächsten Schritten.</Text>
+        {profile.nutrition.wanted ? <Button title="Ernährungsplan" onPress={() => router.push('/ernaehrungsplan')} /> : null}
+        <Text style={styles.next}>Der Weightcut-Plan folgt in einem nächsten Schritt.</Text>
       </Section>
 
       <Text style={styles.heading}>Deine Angaben</Text>
@@ -140,7 +141,7 @@ export default function SummaryScreen() {
             <Row label="Unverträglichkeiten" value={profile.nutrition.intolerances.join(', ') || '–'} />
             <Row label="Abneigungen" value={profile.nutrition.dislikes || '–'} />
             <Row label="Mahlzeiten pro Tag" value={String(profile.nutrition.mealsPerDay ?? 4)} />
-            <Row label="Einkaufszettel" value={profile.nutrition.shoppingList ? 'Ja (kommt mit dem Ernährungsplan)' : 'Nein'} />
+            <Row label="Einkaufszettel" value={profile.nutrition.shoppingList ? 'Ja' : 'Nein'} />
           </>
         ) : null}
         <Row

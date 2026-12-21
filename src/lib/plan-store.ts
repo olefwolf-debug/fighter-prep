@@ -37,6 +37,27 @@ export function planKey(p: FighterProfile): string {
 export const isOutdated = (stored: StoredTrainingPlan | null, profile: FighterProfile) =>
   stored !== null && planKey(stored.profile) !== planKey(profile);
 
+/** Angaben, die den Ernährungsplan beeinflussen (Ziele, Trainingstage, Ernährungsdaten, Wünsche). */
+export function nutritionPlanKey(p: FighterProfile): string {
+  const n = p.nutrition;
+  return JSON.stringify([
+    p.fightDate,
+    p.weighInHoursBeforeFight,
+    p.age,
+    p.sex,
+    p.heightCm,
+    p.currentWeightKg,
+    p.targetWeightKg,
+    p.weightCutWanted,
+    p.trainingSessions.map((s) => [s.day, s.startTime, s.durationMin, s.intensity]),
+    [n.diet, n.dietCustom, n.intolerances, n.dislikes, n.mealsPerDay ?? 4],
+    p.wishes ?? '',
+  ]);
+}
+
+export const isNutritionOutdated = (stored: { profile: FighterProfile } | null, profile: FighterProfile) =>
+  stored !== null && nutritionPlanKey(stored.profile) !== nutritionPlanKey(profile);
+
 /** Hat sich das Kampfdatum (oder „kein Kampfdatum“) geändert? Dann läuft die Änderung über „Kampfdatum hat sich geändert“. */
 export const fightChanged = (a: FighterProfile, b: FighterProfile) =>
   a.fightDate !== b.fightDate || a.weighInHoursBeforeFight !== b.weighInHoursBeforeFight;
