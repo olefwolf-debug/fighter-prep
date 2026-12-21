@@ -229,3 +229,10 @@ Neue Prüfregeln in `validate-plan.ts` – Quelle bzw. `APP_STANDARD`:
 | Sport-Passung 2: mindestens 40 % der Übungen mit Relevanz 2 für die Sportart, wenn die Liste mindestens 5 solche Übungen enthält | `SPORT_FIT.minShareTopRelevance`, `minTopRelevanceOptions` | `APP_STANDARD` |
 
 **Fitness-Ermüdungs-Modell im Leitfaden:** als einfaches Denkmodell beschrieben (ohne Zahlen, `APP_STANDARD`); keine eigene Quelle in dieser Liste. Die praktische Folgerung (Umfang runter, Intensität halten) ist durch `bosquet2007` und `mujika2003` belegt.
+
+## 12. Qualitätsprüfung mit Testpersonen (Paket 5)
+
+Testpersonen: `tests/fixtures/personas.ts` (2 je Sportart). Kennzahlen: `src/lib/training/plan-metrics.ts`. Alles hier ist `APP_STANDARD`:
+- **Grappling-Anteil** = Übungen mit Methode Griff oder Halten bzw. aus den Gruppen Griff, Zug, Tragen, Isometrie. **Schlag/Tritt-Anteil** = Methode Rotation oder Medizinball bzw. Gruppen Rotationswürfe, Oberkörper explosiv, Oberkörper-Druck.
+- **Unterscheidbarkeit:** Für dieselbe Person dürfen sich die Übungen eines Schlag- und eines Grappling-Plans höchstens zu 50 % überschneiden (Jaccard ≤ 0,5); der Grappler-Plan hat den höheren Grappling-Anteil, der Schlag-Plan den höheren Schlag/Tritt-Anteil; der Plan der einen Sportart wird für die andere abgelehnt.
+- Echte Testpläne: `npm run eval:plans -- --bestaetigt` (kostet Guthaben, nur manuell), Bewertung mit `docs/plan-review-rubric.md`.

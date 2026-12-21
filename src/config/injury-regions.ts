@@ -34,7 +34,7 @@ export const INJURY_REGIONS: Record<BodyRegion, { label: string; keywords: strin
   },
   ellenbogen: {
     label: 'Ellenbogen',
-    keywords: ['ellenbogen', 'tennisarm', 'golferarm'],
+    keywords: ['ellenbogen', 'ellbogen', 'tennisarm', 'golferarm'],
     avoid: ['dips', 'trizepsdrücken', 'skull crusher', 'klimmzug', 'pull-up', 'bizepscurl', 'bizeps-curl', 'hammer curl'],
   },
   nacken: {
@@ -44,7 +44,7 @@ export const INJURY_REGIONS: Record<BodyRegion, { label: string; keywords: strin
   },
   huefte: {
     label: 'Hüfte/Leiste',
-    keywords: ['hüfte', 'leiste', 'adduktor', 'hüftbeuger'],
+    keywords: ['hüfte', 'hüft', 'leiste', 'adduktor', 'hüftbeuger'],
     avoid: ['ausfallschritt', 'lunge', 'kniebeuge', 'squat', 'sprint', 'high kick', 'beinheben', 'spagat'],
   },
 };
