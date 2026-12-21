@@ -20,7 +20,7 @@ Der Grundaufbau ist fachlich solide. Der Code rechnet die Ziele selbst und rechn
 | F7 | mittel | „Kohlenhydrate“ aus USDA enthalten Ballaststoffe | **Offen – Frage an Ole (6)** |
 | F8 | mittel | Die Untergrenze von 3 g/kg Kohlenhydraten an Trainingstagen ist nur eine Warnung, weil Fett auf mindestens 25 % festgelegt ist | **Offen – Frage an Ole (5)**, das wäre eine Lockerung beim Fett |
 | F9 | mittel | Trainingsverbrauch (MET-Formel) wahrscheinlich zu hoch, weil Pausen und Technik nicht berücksichtigt sind | **Offen – Frage an Ole (6)** |
-| F10 | mittel | Tage, die wegen der Energieverfügbarkeit angehoben werden, fließen nicht in die Gewichtskurve ein | Offen, gehört zum Gewichts-Tagebuch in Schritt 6 |
+| F10 | mittel | Tage, die wegen der Energieverfügbarkeit angehoben werden, fließen nicht in die Gewichtskurve ein | **Behoben im Gewichts-Tagebuch** (Schritt 6.1): Die Vergleichskurve rechnet angehobene Tage ein, ein Hinweis nennt das realistische Endgewicht. Die Kurve in der Übersicht zeigt weiter den reinen Plan. |
 | F11 | mittel | Calcium und Eisen werden nicht geprüft. Der echte Halal-Plan ohne Laktose hat nur etwa 880 mg Calcium pro Tag. | **Umgesetzt (Ole: ja):** Die KI bekommt Calcium- und Eisenwerte jedes Lebensmittels und die Ziele (EFSA). Der Code prüft den Wochenschnitt (mindestens 90 % des Ziels). Liegt er darunter, muss die KI nachbessern. Klappt das auch im letzten Versuch nicht, gilt der Plan trotzdem, und die Plan-Seite zeigt einen Hinweis. |
 | F12 | mittel | Eiweiß pro kg Körpergewicht ist bei hohem Körperfett zu viel | **Offen – Frage an Ole (8)** |
 | F13 | mittel | Die Gemüse-Regel ist schon mit 1 g Knoblauch erfüllt | **Offen – Frage an Ole (9)** |
@@ -29,7 +29,7 @@ Der Grundaufbau ist fachlich solide. Der Code rechnet die Ziele selbst und rechn
 | F16 | niedrig | Hinweis auf Lab bzw. Gelatine unvollständig | **Behoben:** Hüttenkäse, Frischkäse und Ricotta haben jetzt den Lab-Hinweis. Joghurt und Frischkäse bekommen bei Halal oder vegetarisch den Hinweis „Ohne Gelatine kaufen“. |
 | F17 | niedrig | Zutaten, die nur in der Zubereitung stehen (z. B. „in Rapsöl braten“), prüft der Code nicht | Offen (Verbesserung, später) |
 | F18 | niedrig | Uhrzeiten des Zusatztrainings fehlen in der Anweisung an die KI | **Erledigt im Paket „Zeitfenster fürs Training“** |
-| F19 | niedrig | Teilen durch 0, wenn ein Ziel 0 g ist; der Begriff `dehydr` löst unnötige Korrekturen aus; doppelte Makro-Untergrenzen | Teilen durch 0 **behoben**. Der Rest ist offen: Der Begriff bleibt bewusst gesperrt, und die doppelten Untergrenzen werden in Schritt 6 zusammengeführt. |
+| F19 | niedrig | Teilen durch 0, wenn ein Ziel 0 g ist; der Begriff `dehydr` löst unnötige Korrekturen aus; doppelte Makro-Untergrenzen | Teilen durch 0 **behoben**. Der Rest ist offen: Der Begriff bleibt bewusst gesperrt, die ungenutzten doppelten Untergrenzen sind seit Schritt 6.1 entfernt. |
 
 ## Weitere Verbesserungsvorschläge des Prüfers (noch nicht umgesetzt)
 

@@ -18,7 +18,8 @@ import type { NutritionMeal } from '@/lib/nutrition/plan-schema';
 import { microShortfalls, dayTotals as sumDay, mealTotals } from '@/lib/nutrition/validate-plan';
 import { inFightWeek, weekTargets } from '@/lib/nutrition/week-targets';
 import { isNutritionOutdated } from '@/lib/plan-store';
-import { loadNutritionPlan, loadProfile, loadTrainingPlan, saveNutritionPlan, type StoredNutritionPlan, type StoredTrainingPlan } from '@/lib/storage';
+import { loadNutritionPlan, loadProfile, loadTrainingPlan, loadWeightProgress, saveNutritionPlan, type StoredNutritionPlan, type StoredTrainingPlan } from '@/lib/storage';
+import type { WeightProgress } from '@/lib/weight/progress';
 import { colors, radius } from '@/theme';
 import { WEEKDAYS, type FighterProfile, type Weekday } from '@/types/profile';
 
@@ -51,6 +52,7 @@ export default function NutritionPlanScreen() {
   const [profile, setProfile] = useState<FighterProfile | null | undefined>(undefined);
   const [stored, setStored] = useState<StoredNutritionPlan | null>(null);
   const [training, setTraining] = useState<StoredTrainingPlan | null>(null);
+  const [progress, setProgress] = useState<WeightProgress | null>(null);
   const [day, setDay] = useState<Weekday>(todayWeekday());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,7 +60,8 @@ export default function NutritionPlanScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      Promise.all([loadProfile(), loadNutritionPlan(), loadTrainingPlan()]).then(([p, n, t]) => {
+      Promise.all([loadProfile(), loadNutritionPlan(), loadTrainingPlan()]).then(async ([p, n, t]) => {
+        setProgress(await loadWeightProgress(p, localIsoDate(new Date())));
         setProfile(p);
         setStored(n);
         setTraining(t);
@@ -70,7 +73,7 @@ export default function NutritionPlanScreen() {
     setLoading(true);
     setError(null);
     try {
-      const result = await requestNutritionPlan(p, { trainingPlan: training?.plan ?? null });
+      const result = await requestNutritionPlan(p, { trainingPlan: training?.plan ?? null, progress });
       // Erst nach Erfolg speichern – bei einem Fehler bleibt der bisherige Plan erhalten.
       const next: StoredNutritionPlan = { ...result, profile: p, createdAt: new Date().toISOString(), version: (stored?.version ?? 0) + 1 };
       await saveNutritionPlan(next);
@@ -108,7 +111,7 @@ export default function NutritionPlanScreen() {
   }
 
   const todayIso = localIsoDate(new Date());
-  const targets = weekTargets(profile, todayIso, training?.plan ?? null);
+  const targets = weekTargets(profile, todayIso, training?.plan ?? null, progress);
   const outdated = isNutritionOutdated(stored, profile);
   const current = stored && targets && !outdated ? currentWeekPlan(stored.plan, stored.week, targets.week, targets.basis.weight.currentKg) : null;
   // Ohne gültige Ziele (z. B. Kampfwoche, Ziel nicht sicher erreichbar) den alten Plan nicht mehr zeigen.

@@ -31,10 +31,11 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 | Wer | Was | Dateien | Seit |
 |-----|-----|---------|------|
-| PC-Chat | Schritt 6.1 Gewichts-Tagebuch | `src/lib/weight/`, `src/lib/storage.ts`, `src/lib/calc/plan-basis.ts`, `src/lib/nutrition/`, neuer Bildschirm | 21.12.2026 |
+| – | – | – | – |
 
 ## Verlauf
 
+- 21.12.2026 – PC-Chat: Schritt 6.1 Gewichts-Tagebuch fertig: Bildschirm `src/app/gewicht.tsx`, Rechnung in `src/lib/weight/` (Wochenschnitt gegen feste Startkurve, höchstens 150 kcal weniger pro Schritt und 300 insgesamt, bei zu schnellem Abnehmen mehr Essen), Werte in `src/config/diary-config.ts`. Mit Tagebuch kommen die Ziele in Übersicht, Ernährungsplan, Einkaufszettel und Server aus `progressBasis`. Erst ab 18. Nächstes: 6.2 neue Weightcut-Grenzen.
 - 21.12.2026 – PC-Chat: Schritt 6 (Weightcut) recherchiert: Plan, Methodenvergleich und Entwurf der Anleitung in `docs/plan-schritt6-weightcut.md`, Quellen in `docs/sources.md` Abschnitt 14. Kein Code geändert – wartet auf 6 Entscheidungen von Ole.
 - 21.12.2026 – PC-Chat: Nachtest Calcium/Eisen mit echter KI (halal + Laktose): Calcium-Wochenschnitt 880 → 1.270 mg. Budget 7/25.
 - 21.12.2026 – PC-Chat: 1 echter KI-Trainingsplan mit Zeitfenstern (mma-profi-8w, wenig Zeit) über den Expo-Server: alle Einheiten im Fenster, Prüfung bestanden (docs/eval/testplaene-2026-12-21-zeitfenster.md). Neu: `eval:plans -- --server --zeitfenster` (Jest erreicht die KI nicht direkt). Budget 6/25.

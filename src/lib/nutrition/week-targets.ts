@@ -3,6 +3,7 @@
 import { calcPlanBasis, calcPlanBasisNoFight, type PlanBasis } from '@/lib/calc/plan-basis';
 import { calcPhases } from '@/lib/training/phases';
 import type { DisplayPlan } from '@/lib/training/plan-schema';
+import { progressBasis, type WeightProgress } from '@/lib/weight/progress';
 import type { FighterProfile } from '@/types/profile';
 
 import { extraSessionsOn, nutritionWeek, type NutritionWeek } from './day-targets';
@@ -17,11 +18,18 @@ export function inFightWeek(profile: FighterProfile, todayIso: string): boolean 
   return todayIso >= basis.dates.fightWeekStart;
 }
 
-/** Ziele dieser Woche. Unter 18 immer Gewicht halten („Wachstum hat Vorrang“). null = kein Ernährungsplan möglich. */
-export function weekTargets(profile: FighterProfile, todayIso: string, trainingPlan?: DisplayPlan | null): { week: NutritionWeek; basis: PlanBasis } | null {
+/**
+ * Ziele dieser Woche. Mit Gewichts-Tagebuch (progress) kommen Gewicht, Defizit und Anpassung daraus. Unter 18 immer Gewicht halten („Wachstum hat Vorrang“). null = kein Ernährungsplan möglich.
+ */
+export function weekTargets(
+  profile: FighterProfile,
+  todayIso: string,
+  trainingPlan?: DisplayPlan | null,
+  progress?: WeightProgress | null,
+): { week: NutritionWeek; basis: PlanBasis } | null {
   if (inFightWeek(profile, todayIso)) return null;
   const today = new Date(`${todayIso}T12:00:00`);
-  let basis = calcPlanBasis(profile, today);
+  let basis = progress && profile.age >= 18 ? progressBasis(profile, progress, todayIso) : calcPlanBasis(profile, today);
   if (!basis.targets && profile.age < 18) basis = calcPlanBasisNoFight({ ...profile, fightDate: null }, today);
   const extra = trainingPlan ? extraSessionsOn(trainingPlan, calcPhases(profile, todayIso), todayIso) : [];
   const week = nutritionWeek(profile, basis, extra);

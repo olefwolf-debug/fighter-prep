@@ -13,6 +13,7 @@ import { examplePlan } from '@/lib/nutrition/example-plan';
 import type { NutritionFeedback } from '@/lib/nutrition/feedback';
 import type { NutritionPlan } from '@/lib/nutrition/plan-schema';
 import { weekTargets } from '@/lib/nutrition/week-targets';
+import type { WeightProgress } from '@/lib/weight/progress';
 import type { FighterProfile } from '@/types/profile';
 
 export interface RequestOptions {
@@ -79,6 +80,8 @@ export interface NutritionRequestOptions {
   trainingPlan?: DisplayPlan | null;
   feedback?: NutritionFeedback | null;
   previous?: NutritionPlan | null;
+  /** Aus dem Gewichts-Tagebuch: der Server rechnet damit dieselben Ziele aus. */
+  progress?: WeightProgress | null;
 }
 
 export async function requestNutritionPlan(
@@ -90,7 +93,7 @@ export async function requestNutritionPlan(
   // Vorschau (GitHub Pages): kein Server → Beispielplan, vom Code berechnet.
   if (IS_VORSCHAU) {
     await new Promise((resolve) => setTimeout(resolve, 800));
-    const t = weekTargets(profile, today, options.trainingPlan);
+    const t = weekTargets(profile, today, options.trainingPlan, options.progress);
     if (!t) throw new Error('Mit deinen Angaben kann die App keinen sicheren Ernährungsplan erstellen. Die Gründe stehen in der Übersicht.');
     return { plan: examplePlan(profile, t.week), week: t.week };
   }
@@ -108,6 +111,7 @@ export async function requestNutritionPlan(
         today,
         deviceId: await deviceId(),
         trainingPlan: options.trainingPlan ?? undefined,
+        progress: options.progress ?? null,
         feedback: options.feedback ?? null,
         previous: options.previous ?? undefined,
       }),

@@ -84,6 +84,8 @@ export interface PlanBasis {
   curve: WeightPoint[];
   /** Werte im Bereich "maximal" → Hinweis anzeigen. */
   showMaxDisclaimer: boolean;
+  /** Kalorien und Gewicht kommen aus dem Gewichts-Tagebuch (src/lib/weight/progress.ts). */
+  fromDiary?: boolean;
 }
 
 // ---------- kleine Helfer ----------

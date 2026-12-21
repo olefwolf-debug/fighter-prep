@@ -5,9 +5,11 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { Disclaimer } from '@/components/disclaimer';
 import { Button, Section } from '@/components/form';
 import { PlanBasisView } from '@/components/plan-basis-view';
+import { localIsoDate } from '@/lib/calendar';
 import { calcPlanBasis } from '@/lib/calc/plan-basis';
 import { formatGermanDate } from '@/lib/profile-validation';
-import { loadProfile } from '@/lib/storage';
+import { loadProfile, loadWeightProgress } from '@/lib/storage';
+import { progressBasis, type WeightProgress } from '@/lib/weight/progress';
 import { colors } from '@/theme';
 import { COMEBACK_REASONS, EXPERIENCES, PAUSE_LENGTHS, WEEKDAYS, dietLabel, isKnownSport, type FighterProfile } from '@/types/profile';
 
@@ -24,11 +26,15 @@ function Row({ label, value }: { label: string; value: string }) {
 
 export default function SummaryScreen() {
   const [profile, setProfile] = useState<FighterProfile | null | undefined>(undefined);
+  const [progress, setProgress] = useState<WeightProgress | null>(null);
 
   // Bei jedem Öffnen der Seite neu laden (z. B. nach "Daten bearbeiten").
   useFocusEffect(
     useCallback(() => {
-      loadProfile().then(setProfile);
+      loadProfile().then(async (p) => {
+        setProgress(await loadWeightProgress(p, localIsoDate(new Date())));
+        setProfile(p);
+      });
     }, []),
   );
 
@@ -63,7 +69,8 @@ export default function SummaryScreen() {
 
   const dayLabel = (d: string) => WEEKDAYS.find((w) => w.value === d)?.label ?? d;
 
-  const basis = calcPlanBasis(profile);
+  // Mit Gewichts-Tagebuch dieselben Ziele wie im Ernährungsplan.
+  const basis = progress ? progressBasis(profile, progress, localIsoDate(new Date())) : calcPlanBasis(profile);
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
@@ -73,6 +80,7 @@ export default function SummaryScreen() {
       <Section title="Deine Pläne">
         <Button title="Trainingsplan" onPress={() => router.push('/trainingsplan')} />
         {profile.nutrition.wanted ? <Button title="Ernährungsplan" onPress={() => router.push('/ernaehrungsplan')} /> : null}
+        {profile.age >= 18 ? <Button title="Gewichts-Tagebuch" onPress={() => router.push('/gewicht')} /> : null}
         <Text style={styles.next}>Der Weightcut-Plan folgt in einem nächsten Schritt.</Text>
       </Section>
 

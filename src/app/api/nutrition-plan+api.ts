@@ -46,7 +46,7 @@ export async function POST(request: Request) {
   if (!takeGeneration(deviceId, today)) return fail(LIMIT_REACHED_TEXT, 429);
 
   try {
-    const result = await generateNutritionPlan(profile, today, createNutritionCaller(), trainingPlan, { feedback, previous });
+    const result = await generateNutritionPlan(profile, today, createNutritionCaller(), trainingPlan, { feedback, previous }, parsed.data.progress);
     return Response.json(result);
   } catch (error) {
     refundGeneration(deviceId, today);

@@ -13,7 +13,8 @@ import { localIsoDate } from '@/lib/calendar';
 import { sanitizeFreeText } from '@/lib/free-text';
 import { NUTRITION_FEEDBACK, nutritionFeedbackIsEmpty } from '@/lib/nutrition/feedback';
 import { generationsLeft } from '@/lib/plan-store';
-import { loadNutritionPlan, loadProfile, loadTrainingPlan, loadUsage, saveNutritionPlan, type StoredNutritionPlan, type StoredTrainingPlan } from '@/lib/storage';
+import { loadNutritionPlan, loadProfile, loadTrainingPlan, loadWeightProgress, loadUsage, saveNutritionPlan, type StoredNutritionPlan, type StoredTrainingPlan } from '@/lib/storage';
+import type { WeightProgress } from '@/lib/weight/progress';
 import { colors, radius } from '@/theme';
 import type { FighterProfile } from '@/types/profile';
 
@@ -21,6 +22,7 @@ export default function AdjustNutritionScreen() {
   const [profile, setProfile] = useState<FighterProfile | null | undefined>(undefined);
   const [stored, setStored] = useState<StoredNutritionPlan | null>(null);
   const [training, setTraining] = useState<StoredTrainingPlan | null>(null);
+  const [progress, setProgress] = useState<WeightProgress | null>(null);
   const [left, setLeft] = useState<number | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
   const [text, setText] = useState('');
@@ -29,7 +31,8 @@ export default function AdjustNutritionScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      Promise.all([loadProfile(), loadNutritionPlan(), loadTrainingPlan(), loadUsage(localIsoDate(new Date()))]).then(([p, n, t, u]) => {
+      Promise.all([loadProfile(), loadNutritionPlan(), loadTrainingPlan(), loadUsage(localIsoDate(new Date()))]).then(async ([p, n, t, u]) => {
+        setProgress(await loadWeightProgress(p, localIsoDate(new Date())));
         setProfile(p);
         setStored(n);
         setTraining(t);
@@ -64,7 +67,7 @@ export default function AdjustNutritionScreen() {
     setLoading(true);
     setError(null);
     try {
-      const result = await requestNutritionPlan(profile, { trainingPlan: training?.plan ?? null, feedback, previous: stored.plan });
+      const result = await requestNutritionPlan(profile, { trainingPlan: training?.plan ?? null, progress, feedback, previous: stored.plan });
       await saveNutritionPlan({ ...result, profile, createdAt: new Date().toISOString(), version: stored.version + 1 });
       router.replace('/ernaehrungsplan');
     } catch (e) {

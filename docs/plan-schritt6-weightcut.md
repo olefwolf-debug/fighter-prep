@@ -141,6 +141,7 @@ Folge: Bei 80 kg wären höchstens 4,4 statt 6,4 kg Cut möglich. Mehr Ziele wü
 - **Nicht mehr sicher erreichbar:** ehrliche Meldung mit Vorschlag für eine höhere Klasse. Der Plan wird nicht verschärft.
 - Behebt nebenbei F10 (angehobene Tage fehlen in der Kurve) und den Rest von F19 (doppelte Untergrenzen).
 - 150 kcal und 2 Wochen sind App-Standard, keine Studienwerte.
+- **Stand 21.12.2026: fertig.** Beim Bauen ergänzt (ebenfalls App-Standard, `src/config/diary-config.ts`): insgesamt höchstens 300 kcal weniger; bei zu schnellem Abnehmen höchstens 300 kcal mehr pro Schritt und 600 insgesamt; Tagebuch erst ab 18; keine Anpassung in der Kampfwoche.
 
 ### Teil 2: Kampfwoche
 - Fragen vor dem Start: die Ausschluss-Liste oben. Ein „Ja“ bedeutet: kein Cut-Plan.

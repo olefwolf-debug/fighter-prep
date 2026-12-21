@@ -3,6 +3,7 @@
 
 import { z } from 'zod';
 
+import { DIARY } from '@/config/diary-config';
 import { INPUT_LIMITS as L } from '@/config/input-limits';
 import { MEALS } from '@/config/safety-config';
 import { TRAINING } from '@/config/training-config';
@@ -121,6 +122,14 @@ export const TrainingPlanRequestSchema = z
     path: ['profile', 'fightDate'],
   });
 
+const diaryKg = z.number().min(DIARY.minKg).max(DIARY.maxKg);
+const WeightProgressSchema = z.object({
+  startIso: isoDate,
+  startKg: diaryKg,
+  avgKg: diaryKg.nullable(),
+  adjustKcal: z.number().int().min(-DIARY.maxLowerTotalKcal).max(DIARY.maxRaiseTotalKcal),
+});
+
 /** Anfrage für den Ernährungsplan: wie beim Trainingsplan, dazu optional der aktuelle Trainingsplan (Verbrauch der Zusatzeinheiten). */
 export const NutritionPlanRequestSchema = z
   .object({
@@ -131,6 +140,12 @@ export const NutritionPlanRequestSchema = z
     /** „Ernährungsplan anpassen“: Rückmeldung und bisheriger Ernährungsplan (optional). */
     feedback: NutritionFeedbackSchema.nullable().optional(),
     previous: z.unknown().optional(),
+    /** Werte aus dem Gewichts-Tagebuch (src/lib/weight/progress.ts). Grenzen gelten auch hier. */
+    progress: WeightProgressSchema.nullable().optional(),
+  })
+  .refine(({ progress, today }) => !progress || progress.startIso <= today, {
+    message: 'Start des Tagebuchs liegt in der Zukunft',
+    path: ['progress', 'startIso'],
   })
   .refine(({ profile, today }) => profile.fightDate === null || (profile.fightDate > today && profile.fightDate <= addYears(today, MAX_YEARS_AHEAD)), {
     message: 'Kampfdatum außerhalb des erlaubten Zeitraums',

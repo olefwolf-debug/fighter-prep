@@ -7,6 +7,7 @@ import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { foodsForProfile } from '@/data/foods';
 import { MAX_ATTEMPTS, MODEL, PlanGenerationError, type ConversationMessage, type SystemBlocks } from '@/lib/training/generate';
 import type { DisplayPlan } from '@/lib/training/plan-schema';
+import type { WeightProgress } from '@/lib/weight/progress';
 import type { FighterProfile, Weekday } from '@/types/profile';
 
 import type { NutritionWeek } from './day-targets';
@@ -60,9 +61,10 @@ export async function generateNutritionPlan(
   callModel: CallNutritionModel,
   trainingPlan?: DisplayPlan | null,
   adjust?: { feedback: NutritionFeedback | null; previous: NutritionPlan | null },
+  progress?: WeightProgress | null,
 ): Promise<GeneratedNutrition> {
   if (!profile.nutrition.wanted) throw new PlanGenerationError('Du hast keinen Ernährungsplan gewählt.', 400);
-  const targets = weekTargets(profile, todayIso, trainingPlan);
+  const targets = weekTargets(profile, todayIso, trainingPlan, progress);
   if (!targets) {
     throw new PlanGenerationError('Mit deinen Angaben kann die App keinen sicheren Ernährungsplan erstellen. Die Gründe stehen in der Übersicht.', 422);
   }

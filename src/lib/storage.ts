@@ -9,6 +9,7 @@ import { NutritionPlanSchema, type NutritionPlan } from '@/lib/nutrition/plan-sc
 import { checksFor, type ShoppingChecks } from '@/lib/nutrition/shopping-list';
 import type { TrainingPhase } from '@/lib/training/phases';
 import type { DisplayPlan } from '@/lib/training/plan-schema';
+import { parseDiary, progressOf, withStart, type WeightDiary } from '@/lib/weight/diary';
 import type { FighterProfile, ProfileDraft } from '@/types/profile';
 
 const DRAFT_KEY = 'fighterprep:draft:v1';
@@ -21,6 +22,8 @@ const DEVICE_KEY = 'fighterprep:device:v1';
 /** Haken im Einkaufszettel (kommt mit Schritt 5) – wird beim Löschen des Plans mit entfernt. */
 export const SHOPPING_CHECKS_KEY = 'fighterprep:shopping-checks:v1';
 const NUTRITION_KEY = 'fighterprep:nutrition:v1';
+/** Gewichts-Tagebuch – bleibt erhalten, wenn Pläne gelöscht werden. */
+const WEIGHT_KEY = 'fighterprep:weight:v1';
 
 export interface StoredTrainingPlan {
   /** Neues Format (Paket 4) oder alter Plan mit Text-Übungen – siehe isLegacyPlan. */
@@ -87,6 +90,18 @@ export async function loadNutritionPlan(): Promise<StoredNutritionPlan | null> {
   return profile ? { ...(raw as StoredNutritionPlan), profile, version: raw.version ?? 1 } : null;
 }
 export const saveNutritionPlan = (stored: StoredNutritionPlan) => save(NUTRITION_KEY, stored);
+
+export const loadWeightDiary = async () => parseDiary(await load(WEIGHT_KEY));
+export const saveWeightDiary = (diary: WeightDiary) => save(WEIGHT_KEY, diary);
+/** Werte aus dem Tagebuch für die Berechnung (null = kein Tagebuch). */
+export const loadWeightProgress = async (profile: FighterProfile | null, todayIso: string) => {
+  if (!profile) return null;
+  const diary = await loadWeightDiary();
+  // Neues Ziel im Formular: Startpunkt gleich merken, sonst würde die Kurve jeden Tag neu beginnen.
+  const next = withStart(diary, profile, todayIso);
+  if (next !== diary) await saveWeightDiary(next);
+  return progressOf(next, profile, todayIso);
+};
 
 /** Einkaufszettel: abgehakte Lebensmittel, nur gültig für denselben Zettel (listKey). */
 export const loadShoppingChecks = async (listKey: string) => checksFor(await load(SHOPPING_CHECKS_KEY), listKey);

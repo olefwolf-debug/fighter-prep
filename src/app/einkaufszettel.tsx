@@ -9,7 +9,7 @@ import { localIsoDate } from '@/lib/calendar';
 import { currentWeekPlan } from '@/lib/nutrition/current-week';
 import { buildShoppingList, toggleCheck, type ShoppingItem } from '@/lib/nutrition/shopping-list';
 import { weekTargets } from '@/lib/nutrition/week-targets';
-import { loadNutritionPlan, loadProfile, loadShoppingChecks, loadTrainingPlan, saveShoppingChecks, type StoredNutritionPlan } from '@/lib/storage';
+import { loadNutritionPlan, loadProfile, loadShoppingChecks, loadTrainingPlan, loadWeightProgress, saveShoppingChecks, type StoredNutritionPlan } from '@/lib/storage';
 import { colors, radius } from '@/theme';
 import type { FighterProfile } from '@/types/profile';
 
@@ -43,8 +43,9 @@ export default function ShoppingListScreen() {
         setProfile(p);
         setStored(n);
         if (p && n) {
+          const today = localIsoDate(new Date());
           // Dieselben Mengen wie auf der Plan-Seite (ggf. an die Ziele dieser Woche angepasst).
-          const targets = weekTargets(p, localIsoDate(new Date()), t?.plan ?? null);
+          const targets = weekTargets(p, today, t?.plan ?? null, await loadWeightProgress(p, today));
           // Kein Ziel mehr (z. B. Kampfwoche): kein Einkaufszettel für einen Plan, der nicht mehr gilt.
           setPlan(targets ? currentWeekPlan(n.plan, n.week, targets.week, targets.basis.weight.currentKg).plan : null);
           setChecked(await loadShoppingChecks(n.createdAt));

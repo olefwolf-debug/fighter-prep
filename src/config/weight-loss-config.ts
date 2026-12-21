@@ -92,9 +92,6 @@ export const WEIGHT_LOSS = {
   regainWarnPercent: 10,
   /** … ab so viel % kann der Kampf abgesagt werden. */
   regainCancelPercent: 15,
-
-  /** Makro-Untergrenzen für Ernährungspläne (ISSN 2025), g pro kg Körpergewicht. */
-  macroFloors: { carbsPerKg: 3, proteinPerKgMin: 1.2, proteinPerKgRange: [1.6, 2.2], fatPerKg: 0.5 },
 } as const;
 
 /** Hinweis zu allen Werten im Bereich "maximal". */

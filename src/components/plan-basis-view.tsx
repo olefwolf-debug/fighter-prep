@@ -81,7 +81,9 @@ export function PlanBasisView({ basis }: { basis: PlanBasis }) {
         <Section
           title="Kalorien & Makros pro Tag"
           hint={
-            basis.targets.dailyDeficitKcal > 0
+            basis.fromDiary && basis.targets.dailyDeficitKcal > 0
+              ? `Diese Woche, mit einem Defizit von ${basis.targets.dailyDeficitKcal} kcal pro Tag. Grundlage ist dein Gewichts-Tagebuch.`
+              : basis.targets.dailyDeficitKcal > 0
               ? `In der ersten Woche, mit einem Defizit von ${basis.targets.dailyDeficitKcal} kcal pro Tag. Diät bis zum ${formatGermanDate(basis.dates.dietPhaseEnd)} – das Defizit wird jede Woche etwas kleiner, weil du leichter wirst.`
               : basis.mode === 'loss'
                 ? 'Keine Diät nötig – bis zur Kampfwoche Gewicht halten.'
