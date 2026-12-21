@@ -35,7 +35,8 @@ Stand: 21.12.2026. Entwurf, wartet auf Oles OK. Grundsatz wie beim Training: **D
 
 **5.5 Anzeige und Zusatzfunktionen**
 - Neuer Bildschirm „Ernährungsplan“ mit Tag, Mahlzeiten und Zutaten, Zielen je Tag und Einkaufszettel.
-- „Plan anpassen“ und Wünsche („weniger Kochen“, „günstiger“) auch für die Ernährung.
+- Eigener Knopf „Ernährungsplan anpassen“: ändert nur den Ernährungsplan. Auswahl (andere Gerichte, weniger Kochaufwand, günstiger, Vorlieben/Allergien geändert, andere Anzahl Mahlzeiten – `NUTRITION_FEEDBACK` in `src/lib/training/feedback.ts`) plus kurzer Freitext. Die KI bekommt den bisherigen Plan und ändert gezielt; der Code prüft wieder alles.
+- Nach Änderung der Ernährungsdaten unter „Meine Daten bearbeiten“: Angebot „Nur den Ernährungsplan neu erstellen“.
 - Ohne Kampfdatum: Plan zum Gewicht halten.
 
 **5.6 Prüfen**
@@ -49,6 +50,8 @@ Stand: 21.12.2026. Entwurf, wartet auf Oles OK. Grundsatz wie beim Training: **D
 2. Unter 18: Ernährungsplan zum Gewicht halten, Hinweis „Wachstum hat Vorrang“.
 3. Nahrungsergänzung: vorerst weglassen.
 4. Mahlzeiten pro Tag im Formular wählbar: 4–6. Die Mindestzahl 4 folgt aus der Eiweißverteilung (`schoenfeld2018`, `jaeger2017`, siehe `docs/sources.md` Abschnitt 13).
+
+5. „Keine Resultate“ (Gewicht sinkt nicht wie geplant) läuft **über den Code, nicht über die KI**: Gewicht eintragen → der Code vergleicht mit der geplanten Kurve und passt die Kalorienziele innerhalb der Sicherheitsgrenzen an. Ist die Untergrenze erreicht, keine weitere Senkung, sondern ein Hinweis (z. B. Zielgewicht nicht sicher erreichbar). Danach erstellt die KI nur passende Mahlzeiten. Eigener Baustein „Gewichts-Tagebuch“, gehört zu Schritt 6 (Weightcut).
 
 ## Stand
 
