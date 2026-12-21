@@ -2,6 +2,7 @@
 // Ob ein Ziel *sicher* erreichbar ist, prüft später das Berechnungsmodul (Schritt 3).
 
 import { INPUT_LIMITS as L } from '@/config/input-limits';
+import { possibleWeighInDays } from '@/lib/calc/fight-dates';
 import { MEALS, validMeals } from '@/config/safety-config';
 import { WEIGHT_LOSS } from '@/config/weight-loss-config';
 import { MAX_YEARS_AHEAD, fightDateBounds } from '@/lib/calendar';
@@ -135,6 +136,9 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
 
   // Wiegen
   const weighInHours = noFight ? null : checkRange(errors, 'weighInHours', draft.weighInHours, 0, 72, 'die Stunden', 'Stunden');
+  const dayOptions = weighInHours === null ? [] : possibleWeighInDays(weighInHours);
+  const weighInDay = dayOptions.length > 1 ? (dayOptions.find((d) => String(d) === draft.weighInDay) ?? null) : null;
+  if (dayOptions.length > 1 && weighInDay === null) errors.weighInDay = 'Bitte auswählen. Sonst kann der Plan um einen Tag falsch liegen.';
 
   // Trainingseinheiten
   const trainingSessions: TrainingSession[] = [];
@@ -242,6 +246,7 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
       age: age!,
       sex: draft.sex as FighterProfile['sex'],
       weighInHoursBeforeFight: weighInHours,
+      ...(weighInDay !== null ? { weighInDaysBeforeFight: weighInDay } : {}),
       trainingSessions,
       equipment,
       injuries: draft.injuries.trim(),
@@ -279,6 +284,7 @@ export function applyDraftPatch(draft: ProfileDraft, patch: Partial<ProfileDraft
   if (next.noFightDate) {
     next.fightDate = '';
     next.weighInHours = '';
+    next.weighInDay = '';
     next.weightCutWanted = null;
   }
   if (!next.comebackWanted) {
@@ -322,6 +328,7 @@ export function profileToDraft(p: FighterProfile): ProfileDraft {
     age: String(p.age),
     sex: p.sex,
     weighInHours: p.weighInHoursBeforeFight === null ? '' : fmtNum(p.weighInHoursBeforeFight),
+    weighInDay: p.weighInDaysBeforeFight == null ? '' : String(p.weighInDaysBeforeFight),
     fightRounds: p.fightFormat ? String(p.fightFormat.rounds) : '',
     roundMinutes: p.fightFormat ? fmtNum(p.fightFormat.roundMin) : '',
     sessions: p.trainingSessions.map((s) => ({

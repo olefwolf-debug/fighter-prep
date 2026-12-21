@@ -67,7 +67,7 @@ export function stableAverage(entries: WeightEntry[], todayIso: string): number 
   return null;
 }
 
-const startKey = (p: FighterProfile) => JSON.stringify([p.currentWeightKg, p.targetWeightKg, p.fightDate, p.weighInHoursBeforeFight, p.weightCutWanted]);
+const startKey = (p: FighterProfile) => JSON.stringify([p.currentWeightKg, p.targetWeightKg, p.fightDate, p.weighInHoursBeforeFight, p.weightCutWanted, ...(p.weighInDaysBeforeFight != null ? [p.weighInDaysBeforeFight] : [])]);
 
 /** Startpunkt anlegen bzw. neu setzen, wenn sich die Angaben im Formular geändert haben. */
 export function withStart(diary: WeightDiary, profile: FighterProfile, todayIso: string): WeightDiary {
@@ -121,12 +121,14 @@ export function progressOf(diary: WeightDiary, profile: FighterProfile, todayIso
   if (!d.start) return null;
   const avg = stableAverage(d.entries, todayIso);
   const fight = fightWeekStart(d.entries, profile, todayIso);
+  const last = d.entries.filter((e) => e.date <= todayIso).at(-1);
   return {
     startIso: d.start.iso,
     startKg: d.start.kg,
     avgKg: avg === null ? null : Math.round(avg * 10) / 10,
     adjustKcal: d.adjustKcal,
     ...(fight ? { fightWeek: fight } : {}),
+    ...(fight && last ? { latest: { iso: last.date, kg: last.kg } } : {}),
   };
 }
 

@@ -154,6 +154,7 @@ Folge: Bei 80 kg wären höchstens 4,4 statt 6,4 kg Cut möglich. Mehr Ziele wü
 - Fett höchstens 2,2 g/kg, Eiweiß in Stufe 3 2,5 g/kg. Die Kalorien sinken dadurch etwas, nie unter die Untergrenzen.
 - Rein pflanzlich: höchstens 25 statt 10 g Ballaststoffe, mit Hinweis. Geht es mit den erlaubten Lebensmitteln gar nicht, sagt die App das ehrlich.
 - Die Gesundheitsfragen kommen schon jetzt vor dem Plan (nicht erst mit 6.5).
+- Nach der Prüfung (`docs/pruefbericht-kampfwoche-6-3.md`): Wiegetag wird abgefragt, Abbruch-Meldung bei zu hohem Gewicht, Spanne statt festem Versprechen.
 
 **Reihenfolge:** 6.1 Tagebuch → 6.2 neue Grenzen und Rechnung → 6.3 Ernährung in der Kampfwoche → 6.4 Auffüllen → 6.5 Anleitung und Bildschirme → 6.6 Prüfen mit Testpersonen und Prüfer.
 

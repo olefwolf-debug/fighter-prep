@@ -47,7 +47,7 @@ const LIST = [
   F('ei', 171287, 'Ei', 'protein', 'kuehlregal', 'ei', 'roh', ['ei']),
   F('eiklar', 172183, 'Eiklar', 'protein', 'kuehlregal', 'ei', 'roh', ['ei']),
   F('griech_joghurt_mager', 170894, 'Griechischer Joghurt, fettarm (0 %)', 'protein', 'kuehlregal', 'milch', 'fertig', ['milch']),
-  F('griech_joghurt', 171304, 'Griechischer Joghurt (Vollmilch)', 'protein', 'kuehlregal', 'milch', 'fertig', ['milch']),
+  F('griech_joghurt', 171304, 'Griechischer Joghurt, 5 % Fett (mindestens 8 g Eiweiß)', 'protein', 'kuehlregal', 'milch', 'fertig', ['milch']),
   F('joghurt_natur', 170886, 'Naturjoghurt, fettarm', 'protein', 'kuehlregal', 'milch', 'fertig', ['milch']),
   F('huettenkaese', 172182, 'Hüttenkäse', 'protein', 'kuehlregal', 'milch', 'fertig', ['milch']),
   F('ricotta', 171248, 'Ricotta, halbfett', 'protein', 'kuehlregal', 'milch', 'fertig', ['milch']),

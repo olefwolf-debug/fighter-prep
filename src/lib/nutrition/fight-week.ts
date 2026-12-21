@@ -6,7 +6,7 @@ import { DIARY } from '@/config/diary-config';
 import { WEIGHT_LOSS as WL } from '@/config/weight-loss-config';
 import { foodsForProfile } from '@/data/foods';
 import type { CarbStep } from '@/lib/calc/cut-stages';
-import { fightDates, shiftIso } from '@/lib/calc/fight-dates';
+import { fightDates, shiftIso, weighInDayOpen } from '@/lib/calc/fight-dates';
 import { calcPlanBasis, calcPlanBasisNoFight, type PlanBasis } from '@/lib/calc/plan-basis';
 import { calcPhases } from '@/lib/training/phases';
 import type { DisplayPlan } from '@/lib/training/plan-schema';
@@ -31,7 +31,11 @@ export type FightWeekState =
   /** Aktuelles Gewicht fehlt im Tagebuch. */
   | { kind: 'gewicht-fehlt' }
   /** Gesundheitsfragen noch nicht beantwortet. */
-  | { kind: 'fragen' }
+  | { kind: 'fragen'; partner: boolean }
+  /** Der Tag des Wiegens ist nicht eindeutig. */
+  | { kind: 'wiegetag-fehlt' }
+  /** Aktuelles Gewicht zu hoch: Es bräuchte mehr Wasserverlust als sicher ist. Cut abbrechen. */
+  | { kind: 'zu-schwer'; kg: number; targetKg: number }
   /** Eine Gesundheitsfrage mit Ja beantwortet: kein Cut-Plan. */
   | { kind: 'kein-cut' }
   | { kind: 'nicht-erreichbar'; basis: PlanBasis }
@@ -53,6 +57,7 @@ export function fightWeek(
 ): FightWeekState {
   const dates = fightDates(profile);
   if (!dates || todayIso < dates.fightWeekStart) return { kind: 'keine' };
+  if (weighInDayOpen(profile)) return { kind: 'wiegetag-fehlt' };
   if (todayIso >= dates.weighIn) return { kind: 'wiegen' };
 
   const adult = profile.age >= WL.minAgeForWeightLoss;
@@ -81,7 +86,18 @@ export function fightWeek(
 
   const stages = basis.weight.cutStages;
   if (stages && progress?.cutHealthOk === false) return { kind: 'kein-cut' };
-  if (stages && progress?.cutHealthOk !== true) return { kind: 'fragen' };
+  if (stages && progress?.cutHealthOk !== true) return { kind: 'fragen', partner: stages.waterPercent > 0 };
+
+  // Kontrolle in den letzten Tagen: Was fehlt, dürfte höchstens der sichere Wasserverlust decken.
+  const latest = progress?.latest;
+  const left = daysBetween(todayIso, dates.weighIn);
+  if (stages && latest && latest.iso > start.iso && daysBetween(latest.iso, todayIso) <= 1 && left <= F.checkFromDays) {
+    const n = daysBetween(latest.iso, dates.weighIn);
+    const open = stages.gutPercent * Math.min(1, n / WL.cutSteps.gutDays) + stages.carbsPercent * Math.min(1, n / WL.cutSteps.carbDays);
+    const water = stages.waterPercent > 0 ? basis.limit.acute.dehydrationMaxPercent : F.checkTolerancePercent;
+    const maxKg = basis.weight.targetKg + (start.kg * (open * (F.checkOpenShare[n - 1] ?? 1) + water)) / 100;
+    if (latest.kg > maxKg + 0.05) return { kind: 'zu-schwer', kg: latest.kg, targetKg: basis.weight.targetKg };
+  }
 
   const first = todayIso > start.iso ? todayIso : start.iso;
   const list = Array.from({ length: daysBetween(first, dates.weighIn) }, (_, i) => shiftIso(first, i)).map((date) => {
@@ -141,6 +157,13 @@ export function fightWeek(
   });
 
   const warnings: string[] = [];
+  if (stages && stages.highest > 0) {
+    const dry = (kg * (stages.gutPercent + stages.carbsPercent + stages.drinkLessPercent)) / 100;
+    warnings.push(`Das Ziel ist nicht garantiert. Durch Essen und Trinken allein landest du wahrscheinlich zwischen ${fmt(Math.max(0, kg - dry * F.effectRange[1]))} und ${fmt(kg - dry * F.effectRange[0])} kg.`);
+    warnings.push(`Wieg dich in den letzten ${F.checkFromDays} Tagen vor dem Wiegen jeden Morgen und trag es ein. Die App sagt dir, wenn du den Cut abbrechen solltest.`);
+    warnings.push('Keine Sauna, kein heißes Bad, kein Schwitzanzug ohne Fachperson vor Ort. Nie Abführmittel, Entwässerungsmittel, Erbrechen oder Infusionen.');
+    if (profile.sex === 'female') warnings.push('Rund um die Periode kannst du durch Wasser etwa 0,5 kg schwerer sein. Fast alle Studien zum Weightcut wurden mit Männern gemacht. Plane deshalb lieber vorsichtig.');
+  }
   if (missingKg > 0) {
     warnings.push(`Es wird knapp: Du liegst etwas über dem sicheren Bereich. Rechne damit, dass beim Wiegen bis zu ${fmt(Math.ceil(missingKg * 10) / 10)} kg fehlen können. Versuch das nicht mit mehr Schwitzen auszugleichen, sondern sprich jetzt mit deinem Trainer.`);
   }
@@ -151,7 +174,13 @@ export function fightWeek(
     warnings.push('Mit rein pflanzlichem Essen sind so wenig Ballaststoffe kaum möglich. Der Cut kann deshalb etwas kleiner ausfallen als berechnet.');
   }
   if (stages && stages.waterPercent > 0) {
-    warnings.push(`Dein Ziel braucht zusätzlich etwa ${fmt(stages.waterPercent)} % Wasserverlust. Das ist der gefährlichste Teil: nie allein, immer mit einer zweiten Person und mit Betreuung.`);
+    const sweatKg = (kg * stages.sweatPercent) / 100;
+    warnings.push(
+      sweatKg >= 0.05
+        ? `Dein Ziel braucht etwa ${fmt(stages.waterPercent)} % Wasserverlust. Davon kommen etwa ${fmt((kg * stages.drinkLessPercent) / 100)} kg durch weniger Trinken am letzten Tag und etwa ${fmt(sweatKg)} kg durch leichtes Schwitzen. Die App plant das Schwitzen nicht: Mach es nur mit einer Fachperson vor Ort und nie mehr, als hier steht.`
+        : `Dein Ziel braucht etwa ${fmt(stages.waterPercent)} % Wasserverlust. Er kommt nur durch weniger Trinken am letzten Tag. Nicht zusätzlich schwitzen.`,
+    );
+    warnings.push('Ab dem letzten Tag nie allein: Eine zweite Person muss bei dir sein.');
   }
 
   const maxProtein = Math.max(...days.map((d) => d.targets.proteinG));

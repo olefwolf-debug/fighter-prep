@@ -3,7 +3,7 @@
 // Neu: Der Verbrauch der Zusatzeinheiten aus dem Trainingsplan zählt mit, und die Energieverfügbarkeit
 // (Zufuhr minus Trainingsverbrauch) wird pro Tag geprüft.
 
-import { MEALS, NUTRITION, validMeals } from '@/config/safety-config';
+import { MEALS, NUTRITION, NUTRITION_PLAN, validMeals } from '@/config/safety-config';
 import { TRAINING } from '@/config/training-config';
 import { WEIGHT_LOSS } from '@/config/weight-loss-config';
 import { sessionKcal } from '@/lib/calc/energy';
@@ -55,6 +55,8 @@ export interface NutritionDay {
   carbsPerKg: number;
   /** true = die Zufuhr wurde angehoben, damit die Energieverfügbarkeit nicht unter die Grenze fällt. */
   raisedForEnergyAvailability: boolean;
+  /** Kleiner Zucker-Snack vor dieser Einheit (Startzeit, leer = Uhrzeit frei). Fehlt = kein Snack nötig. */
+  quickCarbs?: { startTime: string };
   /** Nur in der Kampfwoche. */
   fight?: FightDay;
 }
@@ -109,6 +111,9 @@ export function nutritionWeek(
       : today.length
         ? 'training'
         : 'ruhe';
+    // Schneller Zucker nur vor der härtesten Einheit, und nur wenn sie hart oder lang ist.
+    const main = [...today].sort((a, b) => b.intensity - a.intensity || b.durationMin - a.durationMin)[0];
+    const quick = main && (main.intensity >= TRAINING.hardSessionIntensity || (main.durationMin >= NUTRITION_PLAN.quickCarbs.minSessionMinutes && main.intensity >= NUTRITION_PLAN.quickCarbs.minLongIntensity));
     const planned = basis.energy.restDayTdee + exerciseKcal - deficit;
     const eaFloor = Math.round(WEIGHT_LOSS.minEnergyAvailabilityKcalPerKgFfm * ffm + exerciseKcal);
     const floor = Math.max(basis.targets!.kcalFloor, eaFloor);
@@ -121,6 +126,7 @@ export function nutritionWeek(
       targets,
       carbsPerKg: Math.round((targets.carbsG / weight) * 10) / 10,
       raisedForEnergyAvailability: eaFloor > planned && eaFloor > basis.targets!.kcalFloor,
+      ...(quick ? { quickCarbs: { startTime: main.startTime ?? '' } } : {}),
     };
   });
 

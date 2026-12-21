@@ -7,6 +7,7 @@
 //   npm run eval:plans -- --bestaetigt --nur=boxen-anfaenger,ringen-jugend-16
 //   npm run eval:plans -- --bestaetigt --ernaehrung [--nur=mma-profi-8w] [--ernaehrungsform=vegan] [--unvertraeglich=Laktose,Soja] [--mahlzeiten=5]
 //                                              → 1 echter Ernährungsplan (über npx expo start)
+//   … --ernaehrung --kampfwoche=mann|frau      → 1 echter Plan für die Kampfwoche (feste Testperson)
 //   npm run eval:plans -- --bestaetigt --zeitfenster --nur=mma-profi-8w   → mit festen Test-Zeitfenstern (wenig Zeit)
 //   npm run eval:plans -- --bestaetigt --unterscheidbarkeit   → zusätzlich 7 Pläne (gleiche Person, jede Sportart)
 //
@@ -100,12 +101,14 @@ async function trainingViaServer() {
 
 /** 1 echter Ernährungsplan über den laufenden Expo-Server (npx expo start, Port 8081). */
 async function nutritionEval() {
-  const tmp = join(root, 'docs', 'eval', '.ernaehrung-anfrage.json');
+  const fw = (args.find((a) => a.startsWith('--kampfwoche=')) ?? '').split('=')[1] ?? '';
+  const tmp = join(root, 'docs', 'eval', `.ernaehrung-anfrage${fw}.json`);
   const prep = spawnSync('npx', ['jest', '--testMatch', '**/scripts/eval/nutrition.eval.ts', '--verbose=false'], {
     cwd: root,
     env: {
       ...env,
       EVAL_NUTRITION_OUT: tmp,
+      EVAL_FIGHTWEEK: fw,
       EVAL_DIET: (args.find((a) => a.startsWith('--ernaehrungsform=')) ?? '').split('=')[1] ?? '',
       EVAL_INTOLERANCES: (args.find((a) => a.startsWith('--unvertraeglich=')) ?? '').split('=')[1] ?? '',
       EVAL_MEALS: (args.find((a) => a.startsWith('--mahlzeiten=')) ?? '').split('=')[1] ?? '',
@@ -116,6 +119,9 @@ async function nutritionEval() {
   if (prep.status !== 0) process.exit(1);
   const { id, today, body, names, micros, dayTypes } = JSON.parse(readFileSync(tmp, 'utf8'));
   unlinkSync(tmp);
+  const infoFile = `${tmp}.info.json`;
+  const info = existsSync(infoFile) ? JSON.parse(readFileSync(infoFile, 'utf8')) : null;
+  if (info) unlinkSync(infoFile);
   const url = (process.env.EVAL_SERVER || 'http://localhost:8081') + '/api/nutrition-plan';
   const t0 = Date.now();
   let res;
@@ -134,10 +140,16 @@ async function nutritionEval() {
   const r = (n) => Math.round(n);
   const n = body.profile.nutrition;
   const lines = [`# Ernährungsplan (echte KI) – ${id}, ${today}`, '', `Person: ${body.profile.sex === 'female' ? 'Frau' : 'Mann'}, ${body.profile.age} J., ${body.profile.currentWeightKg} kg · Ernährung: ${n.diet}${n.intolerances.length ? ', ohne ' + n.intolerances.join('/') : ''} · ${n.mealsPerDay} Mahlzeiten`, '', 'Nährwerte vom Code nachgerechnet (nach dem Angleichen der Mengen).', ''];
+  if (info) {
+    const p = body.profile;
+    const w = info.weight;
+    lines.push('## Vorgaben des Codes', '', `Größe ${p.heightCm} cm, Körperfett ${p.bodyFatPercent} %, Wiegen ${p.weighInHoursBeforeFight} h vor dem Kampf. Start der Kampfwoche ${w.currentKg} kg → Ziel ${w.targetKg} kg.`, '', `- Über Ernährung (Fett): ${w.dietLossKg} kg, akuter Cut: ${w.cutKg} kg (${w.cutPercent.toFixed(2)} %)`, `- Bausteine in %: ${JSON.stringify(w.cutStages)}`, `- Grenzen akut: ${JSON.stringify(info.limit)}`, `- Energie: ${JSON.stringify(info.energy)}, Untergrenze ${info.floor} kcal`, `- Training: ${p.trainingSessions.map((s) => `${s.day} ${s.startTime} ${s.durationMin} Min. Intensität ${s.intensity}`).join('; ')}`, ...info.warnings.map((x) => `- Hinweis in der App: ${x}`), '');
+  }
   for (const t of data.plan.tage) {
     const d = data.week.days.find((x) => x.day === t.tag);
     const s = data.totals[t.tag];
     lines.push(`## ${t.tag} – ${dayTypes[d.type]}`, '');
+    if (d.fight) lines.push(`${d.fight.daysBefore} Tag(e) vor dem Wiegen · Trinken ${d.fight.drinkL.join('–')} l · Kohlenhydrat-Stufe ${d.fight.carbs} · Grenzen ${JSON.stringify(d.fight.cut)}  `);
     lines.push(`Ziel: ${d.targets.kcal} kcal, E ${d.targets.proteinG} g, KH ${d.targets.carbsG} g, F ${d.targets.fatG} g  `);
     const mic = [0, 1, 2].map((k) => t.mahlzeiten.reduce((sum, m) => sum + m.zutaten.reduce((a, z) => a + ((micros[z.food_id]?.[k] ?? 0) * z.gramm) / 100, 0), 0));
     lines.push(`Plan: ${r(s.kcal)} kcal, E ${r(s.protein)} g, KH ${r(s.kh)} g, F ${r(s.fett)} g, Ballaststoffe ${r(s.ballaststoffe)} g  `);

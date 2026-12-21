@@ -8,6 +8,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Button, Checkbox, ChoiceChips, Section, TextField } from '@/components/form';
+import { WeighInDayField } from '@/components/weigh-in-day';
 import { DateField } from '@/components/picker-field';
 import { requestTrainingPlan } from '@/lib/api';
 import { calcPlanBasis } from '@/lib/calc/plan-basis';
@@ -153,7 +154,7 @@ export default function FightChangedScreen() {
               label="Wann ist das Wiegen?"
               options={WEIGH_IN_PRESETS}
               value={draft.weighInHours}
-              onChange={(weighInHours) => set({ weighInHours })}
+              onChange={(weighInHours) => set({ weighInHours, weighInDay: weighInHours === '30' ? '1' : '' })}
             />
             <TextField
               label="Stunden zwischen Wiegen und Kampf"
@@ -164,6 +165,7 @@ export default function FightChangedScreen() {
               error={errors.weighInHours}
               width={200}
             />
+            <WeighInDayField hours={draft.weighInHours} value={draft.weighInDay ?? ''} onChange={(weighInDay) => set({ weighInDay })} error={errors.weighInDay} />
           </>
         ) : null}
         <TextField
@@ -176,7 +178,7 @@ export default function FightChangedScreen() {
           error={errors.targetWeight}
           width={200}
         />
-        {Object.keys(errors).some((k) => !['fightDate', 'weighInHours', 'targetWeight'].includes(k)) ? (
+        {Object.keys(errors).some((k) => !['fightDate', 'weighInHours', 'weighInDay', 'targetWeight'].includes(k)) ? (
           <Text style={styles.errorText}>
             Einige deiner übrigen Angaben sind unvollständig. Bitte ergänze sie zuerst unter „Meine Daten bearbeiten“.
           </Text>

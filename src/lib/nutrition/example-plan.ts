@@ -5,6 +5,8 @@
 import { FOOD_BY_ID, foodsForProfile, type Food } from '@/data/foods';
 import type { FighterProfile } from '@/types/profile';
 
+import { NUTRITION_PLAN } from '@/config/safety-config';
+
 import type { NutritionDay, NutritionWeek } from './day-targets';
 import type { NutritionMeal, NutritionPlan } from './plan-schema';
 
@@ -66,12 +68,38 @@ function lowFiberMeals(d: NutritionDay, allowed: Food[], names: string[], i: num
   }));
 }
 
+/** Snack vor dem Training: etwa 25 g Kohlenhydrate aus dem ersten passenden Lebensmittel. */
+function quickSnack(d: NutritionDay, allowed: Food[]): { meal: NutritionMeal; food: Food; grams: number } | null {
+  if (!d.quickCarbs) return null;
+  const food = pick(['banane', 'honig', 'marmelade', 'reiswaffeln'], allowed, 'obst', 0);
+  const grams = Math.round(2500 / Math.max(5, food.pro100g.kh));
+  return {
+    food,
+    grams,
+    meal: {
+      name: NUTRITION_PLAN.quickCarbs.mealName,
+      zeitpunkt: `${NUTRITION_PLAN.quickCarbs.minutesBefore.join('–')} Min. vor dem Training`,
+      gericht: food.name,
+      zubereitung: 'Beispielplan der Vorschau: So essen, wie es ist.',
+      zutaten: [{ food_id: food.id, gramm: grams }],
+    },
+  };
+}
+
 export function examplePlan(profile: FighterProfile, week: NutritionWeek): NutritionPlan {
   const allowed = foodsForProfile(profile.nutrition).foods;
   const n = week.mealsPerDay;
   return {
-    tage: week.days.map((d, i) => {
-      if (d.fight?.cut) return { tag: d.day, mahlzeiten: lowFiberMeals(d, allowed, (MEAL_NAMES[n] ?? MEAL_NAMES[4]).slice(0, n), i) };
+    tage: week.days.map((full, i) => {
+      const snack = quickSnack(full, allowed);
+      const s = snack ? snack.food.pro100g : null;
+      const share = snack ? snack.grams / 100 : 0;
+      // Der Snack zählt zu den Tageszielen: Die Mahlzeiten liefern den Rest.
+      const d = s
+        ? { ...full, targets: { ...full.targets, proteinG: full.targets.proteinG - s.protein * share, carbsG: full.targets.carbsG - s.kh * share, fatG: full.targets.fatG - s.fett * share } }
+        : full;
+      const extra = snack ? [snack.meal] : [];
+      if (d.fight?.cut) return { tag: d.day, mahlzeiten: [...lowFiberMeals(d, allowed, (MEAL_NAMES[n] ?? MEAL_NAMES[4]).slice(0, n), i), ...extra] };
       const foods = [pick(PROTEINS, allowed, 'protein', i), pick(CARBS, allowed, 'kohlenhydrate', i), pick(FATS, allowed, 'fett', i)];
       const veg = pick(VEG, allowed, 'gemuese', i);
       const v = veg.pro100g;
@@ -85,7 +113,7 @@ export function examplePlan(profile: FighterProfile, week: NutritionWeek): Nutri
       const names = MEAL_NAMES[n] ?? MEAL_NAMES[4];
       return {
         tag: d.day,
-        mahlzeiten: names.slice(0, n).map((name) => ({
+        mahlzeiten: [...names.slice(0, n).map((name) => ({
           name,
           zeitpunkt: '–',
           gericht: `${foods[0].name} mit ${foods[1].name} und ${veg.name}`,
@@ -94,7 +122,7 @@ export function examplePlan(profile: FighterProfile, week: NutritionWeek): Nutri
             ...foods.map((f, j) => ({ food_id: f.id, gramm: Math.round(grams[j] / n) })).filter((z) => z.gramm > 0),
             { food_id: veg.id, gramm: VEG_G },
           ],
-        })),
+        })), ...extra],
       };
     }),
     tipps: ['Dies ist ein Beispielplan der Vorschau. Der echte Plan wird von der KI erstellt und vom Code geprüft.'],

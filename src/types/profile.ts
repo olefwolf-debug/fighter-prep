@@ -115,6 +115,8 @@ export interface FighterProfile {
   sex: Sex;
   /** null, wenn es kein Kampfdatum gibt. */
   weighInHoursBeforeFight: number | null;
+  /** Wiegetag: Tage vor dem Kampf. Nur nötig, wenn die Stunden ihn nicht eindeutig machen. Fehlt in älteren Profilen. */
+  weighInDaysBeforeFight?: number | null;
   trainingSessions: TrainingSession[];
   equipment: string[];
   injuries: string;
@@ -194,6 +196,8 @@ export interface ProfileDraft {
   age: string;
   sex: Sex | '';
   weighInHours: string;
+  /** Wiegetag (Tage vor dem Kampf), nur wenn die Stunden nicht eindeutig sind. */
+  weighInDay?: string;
   sessions: SessionDraft[];
   equipment: string[];
   equipmentOther: string;
@@ -248,6 +252,7 @@ export function emptyDraft(): ProfileDraft {
     age: '',
     sex: '',
     weighInHours: '',
+    weighInDay: '',
     sessions: [emptySession()],
     equipment: [],
     equipmentOther: '',

@@ -541,7 +541,7 @@ export const FOODS: readonly Food[] = [
   {
     "id": "griech_joghurt",
     "fdc": 171304,
-    "name": "Griechischer Joghurt (Vollmilch)",
+    "name": "Griechischer Joghurt, 5 % Fett (mindestens 8 g Eiweiß)",
     "gruppe": "protein",
     "abteilung": "kuehlregal",
     "herkunft": "milch",

@@ -20,6 +20,8 @@ export interface WeightProgress {
   adjustKcal: number;
   /** Gewicht zu Beginn der Kampfwoche (Datum des Eintrags); fehlt, solange nichts eingetragen ist. */
   fightWeek?: { iso: string; kg: number } | null;
+  /** Letzter Eintrag im Tagebuch (nur in der Kampfwoche): Kontrolle, ob der Cut noch sicher aufgeht. */
+  latest?: { iso: string; kg: number } | null;
   /** Gesundheitsfragen vor dem Cut: true = nichts trifft zu, false = etwas trifft zu, null/fehlt = offen. */
   cutHealthOk?: boolean | null;
 }

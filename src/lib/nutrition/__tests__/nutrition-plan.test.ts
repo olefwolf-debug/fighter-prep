@@ -37,9 +37,10 @@ function buildPlan(week: NutritionWeek): NutritionPlan {
       const ids = [PROTEINS[i], CARBS[i], FATS[i % 2]];
       const veg = FOOD_BY_ID.get(VEG[i])!.pro100g;
       const n = week.mealsPerDay;
+      const honeyG = d.quickCarbs ? 30 : 0; // Snack kurz vor dem Training
       const rest = [
         d.targets.proteinG - (veg.protein * VEG_G * n) / 100,
-        d.targets.carbsG - (veg.kh * VEG_G * n) / 100,
+        d.targets.carbsG - (veg.kh * VEG_G * n) / 100 - (FOOD_BY_ID.get('honig')!.pro100g.kh * honeyG) / 100,
         d.targets.fatG - (veg.fett * VEG_G * n) / 100,
       ];
       const per = ids.map((id) => FOOD_BY_ID.get(id)!.pro100g);
@@ -49,7 +50,7 @@ function buildPlan(week: NutritionWeek): NutritionPlan {
       );
       return {
         tag: d.day,
-        mahlzeiten: Array.from({ length: n }, (_, k) => ({
+        mahlzeiten: [...Array.from({ length: n }, (_, k) => ({
           name: `Mahlzeit ${k + 1}`,
           zeitpunkt: '12:00',
           gericht: 'Bowl',
@@ -58,7 +59,7 @@ function buildPlan(week: NutritionWeek): NutritionPlan {
             ...ids.map((id, j) => ({ food_id: id, gramm: Math.round(grams[j] / n) })),
             { food_id: VEG[i], gramm: VEG_G },
           ],
-        })),
+        })), ...(honeyG ? [{ name: NUTRITION_PLAN.quickCarbs.mealName, zeitpunkt: '18:05', gericht: 'Honig', zubereitung: 'Pur essen.', zutaten: [{ food_id: 'honig', gramm: honeyG }] }] : [])],
       };
     }),
     tipps: ['Vorkochen spart Zeit.'],
@@ -124,7 +125,7 @@ describe('Ernährungsplan prüfen und nachrechnen', () => {
     expect(checkNutritionPlan(missing, week, allowed, weight).errors.some((e) => e.startsWith('Montag muss genau einmal'))).toBe(true);
 
     const fewMeals = structuredClone(good);
-    fewMeals.tage[2].mahlzeiten.pop();
+    fewMeals.tage[2].mahlzeiten.shift();
     expect(checkNutritionPlan(fewMeals, week, allowed, weight).errors.some((e) => e.includes('genau 4 Mahlzeiten'))).toBe(true);
 
     const oil = structuredClone(good);

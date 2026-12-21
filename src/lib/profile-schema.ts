@@ -46,6 +46,7 @@ export const FighterProfileSchema = z.object({
   age: z.number().int().min(12).max(80),
   sex: z.enum(['male', 'female']),
   weighInHoursBeforeFight: z.number().min(0).max(72).nullable(),
+  weighInDaysBeforeFight: z.number().int().min(0).max(3).nullable().optional(),
   fightFormat: z
     .object({
       rounds: z.number().int().min(L.fightRounds.min).max(L.fightRounds.max),
@@ -129,6 +130,7 @@ const WeightProgressSchema = z.object({
   avgKg: diaryKg.nullable(),
   adjustKcal: z.number().int().min(-DIARY.maxLowerTotalKcal).max(DIARY.maxRaiseTotalKcal),
   fightWeek: z.object({ iso: isoDate, kg: diaryKg }).nullable().optional(),
+  latest: z.object({ iso: isoDate, kg: diaryKg }).nullable().optional(),
   cutHealthOk: z.boolean().nullable().optional(),
 });
 

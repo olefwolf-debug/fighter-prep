@@ -45,7 +45,7 @@ const okWeek = (p: FighterProfile, kg: number, today = START) => {
 
 it('Termine wie in der Planbasis', () => {
   for (const h of [2, 6, 12, 24, 30, 36, 48]) {
-    const p = make({ weighInHoursBeforeFight: h });
+    const p = make({ weighInHoursBeforeFight: h, weighInDaysBeforeFight: Math.round(h / 24) });
     const b = calcPlanBasis(p, new Date(`${TODAY}T12:00:00`)).dates;
     expect(fightDates(p)).toEqual({ fightWeekStart: b.fightWeekStart, weighIn: b.weighIn });
   }
@@ -92,7 +92,7 @@ it('wer genau nach Plan abnimmt, bekommt in der Kampfwoche auch einen Plan', () 
   for (const target of [78, 77, 76, 75, 74.5, 74, 73])
     for (const h of [4, 12, 24, 36])
       for (const experience of ['wettkampf', 'anfaenger'] as const) {
-        const p = make({ targetWeightKg: target, weighInHoursBeforeFight: h, experience, cutSupervised: true });
+        const p = make({ targetWeightKg: target, weighInHoursBeforeFight: h, weighInDaysBeforeFight: Math.round(h / 24), experience, cutSupervised: true });
         const plan = calcPlanBasis(p, new Date(`${TODAY}T12:00:00`));
         if (!plan.targets) continue;
         const { fightWeekStart: s } = fightDates(p)!;
@@ -116,7 +116,7 @@ describe('Tagesziele', () => {
     const strict = okWeek(make(), 78.5).week.days.filter((d) => d.fight!.carbs === 'streng');
     expect(strict.map((d) => d.fight!.daysBefore)).toEqual([3, 2, 1]);
     expect(strict.every((d) => d.targets.carbsG < 50)).toBe(true);
-    const short = fightWeek(make({ weighInHoursBeforeFight: 12 }), START, null, prog(77.5));
+    const short = fightWeek(make({ weighInHoursBeforeFight: 12, weighInDaysBeforeFight: 1 }), START, null, prog(77.5));
     if (short.kind === 'ok') expect(short.week.days.some((d) => d.fight!.carbs === 'streng')).toBe(false);
     expect(short.kind).toBe('ok');
   });
@@ -233,5 +233,58 @@ describe('Startgewicht aus dem Tagebuch', () => {
     const r = NutritionPlanRequestSchema.safeParse({ profile: make(), today: START, progress });
     expect(r.success).toBe(true);
     expect(r.data?.progress).toMatchObject({ fightWeek: { iso: START, kg: 78 }, cutHealthOk: true });
+  });
+});
+
+describe('Prüfung 21.12.2026: Wiegetag und Gewichtskontrolle', () => {
+  it('12 Stunden vorher: der Tag muss angegeben sein und zählt dann', () => {
+    const open = make({ weighInHoursBeforeFight: 12 });
+    expect(fightWeek(open, START, null, prog(78)).kind).toBe('wiegetag-fehlt');
+    expect(fightDates({ ...open, weighInDaysBeforeFight: 0 })!.weighIn).toBe(FIGHT);
+    expect(fightDates({ ...open, weighInDaysBeforeFight: 1 })!.weighIn).toBe(shiftIso(FIGHT, -1));
+    const p = { ...open, weighInDaysBeforeFight: 0 };
+    expect(calcPlanBasis(p, new Date(`${TODAY}T12:00:00`)).dates.weighIn).toBe(FIGHT);
+  });
+  it('zu schwer am letzten Tag: Cut abbrechen; im Plan: weiter', () => {
+    const day = shiftIso(WEIGH, -1);
+    const at = (kg: number) => fightWeek(make(), day, null, { ...prog(78.5), latest: { iso: day, kg } }).kind;
+    expect(at(76.5)).toBe('ok');
+    expect(at(77.9)).toBe('zu-schwer');
+    const early = shiftIso(WEIGH, -3);
+    expect(fightWeek(make(), early, null, { ...prog(78.5), latest: { iso: early, kg: 78.3 } }).kind).toBe('ok');
+  });
+  it('ehrliche Hinweise: Spanne, Schwitzen in kg, Verbote', () => {
+    const w = okWeek(make(), 78.5).week.warnings.join(' ');
+    expect(w).toContain('nicht garantiert');
+    expect(w).toMatch(/kg durch leichtes Schwitzen/);
+    expect(w).toContain('Keine Sauna');
+  });
+});
+
+describe('Schneller Zucker vor dem Training', () => {
+  const p = make({ trainingSessions: [
+    { id: 'a', day: 'mo', startTime: '18:00', durationMin: 90, intensity: 7, type: 'Sparring' },
+    { id: 'b', day: 'di', startTime: '18:00', durationMin: 60, intensity: 5, type: 'Technik' },
+    { id: 'c', day: 'mi', startTime: '18:00', durationMin: 45, intensity: 9, type: 'Sparring' },
+  ] as FighterProfile['trainingSessions'] });
+  const { week, basis } = weekTargets(p, TODAY)!;
+  const allowed = new Set(foodsForProfile(p.nutrition).foods.map((f) => f.id));
+  const errorsOf = (change: (plan: ReturnType<typeof examplePlan>) => void) => {
+    const plan = examplePlan(p, week);
+    change(plan);
+    return checkNutritionPlan(plan, week, allowed, basis.weight.currentKg).errors.filter((e) => e.includes('Kurz vor dem Training') || e.includes('Mahlzeiten planen'));
+  };
+  it('nur vor harten oder langen Einheiten', () => {
+    expect(week.days.filter((d) => d.quickCarbs).map((d) => d.day)).toEqual(['mo', 'mi']);
+  });
+  it('zählt nicht als Mahlzeit, fehlt nicht unbemerkt und bleibt klein', () => {
+    expect(errorsOf(() => {})).toEqual([]);
+    const mo = (plan: ReturnType<typeof examplePlan>) => plan.tage.find((t) => t.tag === 'mo')!;
+    expect(errorsOf((x) => { mo(x).mahlzeiten.pop(); })).toHaveLength(1);
+    expect(errorsOf((x) => { mo(x).mahlzeiten.at(-1)!.zutaten = [{ food_id: 'honig', gramm: 90 }]; })).toHaveLength(1);
+    expect(errorsOf((x) => { x.tage.find((t) => t.tag === 'so')!.mahlzeiten.push(mo(x).mahlzeiten.at(-1)!); })).toHaveLength(1);
+  });
+  it('nie an Tagen mit gesenkten Kohlenhydraten', () => {
+    expect(okWeek(p, 78.5).week.days.filter((d) => d.fight!.carbs !== 'normal' && d.quickCarbs)).toEqual([]);
   });
 });

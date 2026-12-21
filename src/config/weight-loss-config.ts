@@ -131,6 +131,17 @@ export const WEIGHT_LOSS = {
     /** Bei gesenkten Kohlenhydraten nur lockeres Training, auch so gerechnet (APP_STANDARD). */
     easyIntensity: 4,
     easyMinutes: 60,
+    /** Wirkung der Bausteine ohne Schwitzen schwankt stark: ehrliche Spanne in der App (Anteil der Rechnung). APP_STANDARD, Prüfung 21.12.2026. */
+    effectRange: [0.4, 1.2],
+    /** Ab so vielen Tagen vor dem Wiegen täglich wiegen und prüfen, ob der Cut noch sicher aufgeht. */
+    checkFromDays: 3,
+    /** Wie viel der noch offenen Bausteine dabei zählt, 1, 2 und 3 Tage vor dem Wiegen (vorsichtig, APP_STANDARD). */
+    checkOpenShare: [0.4, 0.7, 1],
+    /** Normale Schwankung beim Wiegen (% vom Gewicht), wenn kein Wasserverlust geplant ist. APP_STANDARD. */
+    checkTolerancePercent: 0.5,
+    /** Tage vor dem Cut: höchstens so viele Ballaststoffe planen (g), vor dem Training höchstens so viele pro Mahlzeit. APP_STANDARD. */
+    fiberBeforeCutG: 35,
+    fiberPreTrainingG: 6,
     /** So viele Tage vor Beginn der Kampfwoche zählen Tagebuch-Einträge für das Startgewicht (APP_STANDARD). */
     startWindowDays: 2,
     /** Kürzere, einfachere Woche: weniger verschiedene Lebensmittel nötig (APP_STANDARD). */

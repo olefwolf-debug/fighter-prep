@@ -59,10 +59,26 @@ export function scaleDay(meals: NutritionMeal[], targetKcal: number): { meals: N
   };
 }
 
+/** Der kleine Zucker-Snack vor dem Training – keine richtige Mahlzeit (kein Mindest-Eiweiß, zählt nicht mit). */
+export const isQuickCarbs = (m: Pick<NutritionMeal, 'name'>) => m.name.trim() === R.quickCarbs.mealName;
+
+function quickCarbErrors(meals: NutritionMeal[], wanted: boolean, name: string): string[] {
+  const q = R.quickCarbs;
+  const found = meals.filter(isQuickCarbs);
+  if (found.length !== (wanted ? 1 : 0)) {
+    return [wanted ? `${name}: genau einen Snack „${q.mealName}“ zusätzlich zu den Mahlzeiten planen (gefunden: ${found.length}).` : `${name}: an diesem Tag keinen Snack „${q.mealName}“ planen.`];
+  }
+  return found.flatMap((m) => {
+    const t = mealTotals(m);
+    const ok = t.kh >= q.checkG[0] && t.kh <= q.checkG[1] && t.fett <= q.maxFatG && t.ballaststoffe <= q.maxFiberG;
+    return ok ? [] : [`${name}, ${m.name}: ${q.planG[0]}–${q.planG[1]} g Kohlenhydrate, höchstens ${q.maxFatG} g Fett und ${q.maxFiberG} g Ballaststoffe (geplant: ${Math.round(t.kh)} g, ${Math.round(t.fett)} g, ${Math.round(t.ballaststoffe)} g).`];
+  });
+}
+
 function mealProteinErrors(meals: NutritionMeal[], weightKg: number, name: string): string[] {
   const min = R.minProteinPerMealPerKg * weightKg;
   return meals
-    .filter((m) => mealTotals(m).protein < min)
+    .filter((m) => !isQuickCarbs(m) && mealTotals(m).protein < min)
     .map((m) => `${name}, ${m.name}: nur ${Math.round(mealTotals(m).protein)} g Eiweiß, mindestens ${Math.round(min)} g pro Mahlzeit.`);
 }
 
@@ -191,8 +207,10 @@ export function checkNutritionPlan(plan: NutritionPlan, week: NutritionWeek, all
     const { meals, factor } = scaleDay(t.mahlzeiten, tg.kcal);
     const name = DAY_NAMES[t.tag];
 
-    if (t.mahlzeiten.length !== week.mealsPerDay) {
-      errors.push(`${name}: genau ${week.mealsPerDay} Mahlzeiten planen (gefunden: ${t.mahlzeiten.length}).`);
+    const mealCount = t.mahlzeiten.filter((m) => !isQuickCarbs(m)).length;
+    errors.push(...quickCarbErrors(meals, target.quickCarbs !== undefined, name));
+    if (mealCount !== week.mealsPerDay) {
+      errors.push(`${name}: genau ${week.mealsPerDay} Mahlzeiten planen (gefunden: ${mealCount}).`);
     }
     const scaled = factor >= R.scaleRange[0] && factor <= R.scaleRange[1];
 

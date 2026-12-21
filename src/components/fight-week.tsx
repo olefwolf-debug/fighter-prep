@@ -18,7 +18,12 @@ const fmt = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 
 const HEALTH = [
   'Ich bin schwanger oder könnte es sein.',
   'Ich habe eine Krankheit an Herz, Nieren oder Leber, Diabetes oder Bluthochdruck.',
-  'Ich nehme regelmäßig Medikamente.',
+  'Ich stille.',
+  'Meine Periode ist seit 3 Monaten oder länger ausgeblieben.',
+  'Ich nehme regelmäßig Medikamente oder in diesen Tagen Schmerzmittel wie Ibuprofen.',
+  'Ich nehme Mittel zum Entwässern oder sogenannte Fatburner.',
+  'Ich hatte vor Kurzem eine Gehirnerschütterung.',
+  'Ich habe in den letzten Wochen schon einen Weightcut gemacht.',
   'Ich habe oder hatte eine Essstörung.',
   'Ich habe gerade Fieber, Durchfall oder einen Infekt.',
   'Ich hatte schon einmal einen Hitzschlag, Muskelzerfall oder eine Ohnmacht beim Weightcut.',
@@ -39,7 +44,10 @@ export function FightWeekGate({ state, onHealth }: { state: Exclude<FightWeekSta
     case 'wiegen':
       return (
         <Box title="Wiegen und Kampf">
-          <Text style={styles.text}>Der Plan für die Kampfwoche endet am Tag vor dem Wiegen. Der Teil zum Auffüllen nach dem Wiegen folgt noch.</Text>
+          <Text style={styles.text}>Bis zum Wiegen nur kleine Schlucke, aber nicht ganz aufhören zu trinken. Danach gleich langsam trinken, am besten eine Elektrolytlösung aus der Apotheke,
+            und leicht verdauliche Kohlenhydrate essen, die du kennst, zum Beispiel weißen Reis oder Bananen. Keine Infusionen.
+          </Text>
+          <Text style={styles.text}>Der genaue Plan zum Auffüllen folgt noch. Geht es dir schlecht, hol dir ärztliche Hilfe, im Notfall über 112.</Text>
         </Box>
       );
     case 'gewicht-fehlt':
@@ -60,8 +68,13 @@ export function FightWeekGate({ state, onHealth }: { state: Exclude<FightWeekSta
               • {h}
             </Text>
           ))}
-          <Button title="Nein, nichts davon" onPress={() => onHealth(true)} />
-          <Button title="Ja, mindestens eins" variant="secondary" onPress={() => onHealth(false)} />
+          {state.partner ? (
+            <Text style={styles.text}>
+              Außerdem brauchst du ab dem letzten Tag vor dem Wiegen eine zweite Person, die bei dir ist. Ohne sie darfst du den Weightcut nicht machen.
+            </Text>
+          ) : null}
+          <Button title={state.partner ? 'Nichts davon, zweite Person ist dabei' : 'Nein, nichts davon'} onPress={() => onHealth(true)} />
+          <Button title={state.partner ? 'Etwas trifft zu oder ich bin allein' : 'Ja, mindestens eins'} variant="secondary" onPress={() => onHealth(false)} />
         </Box>
       );
     case 'kein-cut':
@@ -72,6 +85,25 @@ export function FightWeekGate({ state, onHealth }: { state: Exclude<FightWeekSta
             oder deinem Arzt und mit deinem Trainer, zum Beispiel über eine höhere Gewichtsklasse.
           </Text>
           <Button title="Antwort ändern" variant="secondary" onPress={() => onHealth(null)} />
+        </Box>
+      );
+    case 'wiegetag-fehlt':
+      return (
+        <Box title="An welchem Tag ist das Wiegen?">
+          <Text style={styles.text}>
+            Aus den Stunden allein ist der Tag nicht klar. Ohne ihn könnte der Plan um einen Tag falsch liegen. Bitte wähle den Tag aus.
+          </Text>
+          <Button title="Wiegetag auswählen" onPress={() => router.push('/kampf-geaendert')} />
+        </Box>
+      );
+    case 'zu-schwer':
+      return (
+        <Box title="Weightcut abbrechen">
+          <Text style={styles.text}>
+            Du wiegst {fmt(state.kg)} kg. Bis {fmt(state.targetKg)} kg müsstest du mehr Wasser verlieren, als sicher ist. Trink und iss wieder normal und sprich
+            jetzt mit deinem Trainer über eine höhere Klasse. Versuch es nicht mit Schwitzen oder ohne Trinken.
+          </Text>
+          <Button title="Gewicht prüfen" variant="secondary" onPress={() => router.push('/gewicht')} />
         </Box>
       );
     case 'nicht-erreichbar':
@@ -111,7 +143,8 @@ export function FightWeekGate({ state, onHealth }: { state: Exclude<FightWeekSta
           {f.cut ? (
             <Text style={styles.text}>
               • Brich den Weightcut sofort ab und trink etwas, wenn dir schwindlig oder übel ist, du Herzrasen, Kopfschmerzen oder Krämpfe hast oder
-              kaum noch Urin kommt. Bei Verwirrtheit, Zusammenbruch oder Brustschmerzen: Notruf 112.
+              kaum noch Urin kommt. Bei Verwirrtheit, Lallen, Krampfanfall, Zusammenbruch oder Brustschmerzen: Notruf 112. Ist die Person überhitzt,
+              sofort kühlen. Dunkler, colafarbener Urin: sofort in die Notaufnahme.
             </Text>
           ) : null}
         </Box>
@@ -152,8 +185,15 @@ export function FightDayCard({ fight, meals }: { fight: FightDay; meals: Nutriti
         {fight.drinkLess
           ? 'An diesem Tag trinkst du weniger, in kleinen Schlucken über den Tag verteilt. Nie weniger als hier steht und nie gar nichts.'
           : 'Trink über den Tag verteilt, nicht viel auf einmal.'}
+        {' Alle Getränke zählen mit, vom Aufstehen bis zum Schlafengehen.'}
         {fight.cut ? ' 1 gestrichener Teelöffel Salz sind etwa 5 g. Lass Salz nicht ganz weg.' : ''}
       </Text>
+      {fight.carbs !== 'normal' ? (
+        <Text style={styles.note}>Heute höchstens 60 Minuten locker trainieren. Das normale Vereinstraining ist an diesem Tag zu hart.</Text>
+      ) : null}
+      {fight.drinkLess ? (
+        <Text style={styles.note}>Mach heute nur weiter, wenn du gesund bist: kein Fieber, kein Durchfall, kein Infekt. Sonst trink und iss normal.</Text>
+      ) : null}
     </View>
   );
 }

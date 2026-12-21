@@ -11,6 +11,7 @@ import {
   type PhaseLimits,
 } from '@/config/training-config';
 import type { FighterProfile, Weekday } from '@/types/profile';
+import { weighInDaysBefore } from '@/lib/calc/fight-dates';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -67,10 +68,10 @@ export interface FightDays {
 export const hasFight = (profile: FighterProfile): profile is FighterProfile & { fightDate: string; weighInHoursBeforeFight: number } =>
   profile.fightDate !== null && profile.weighInHoursBeforeFight !== null;
 
-/** Kampftag und Wiegetag (wie in der Berechnung: Stunden vor dem Kampf auf ganze Tage gerundet). null ohne Kampfdatum. */
+/** Kampftag und Wiegetag (wie in der Berechnung). null ohne Kampfdatum. */
 export function fightDays(profile: FighterProfile): FightDays | null {
   if (!hasFight(profile)) return null;
-  const weighInIso = msToIso(isoToMs(profile.fightDate) - Math.round(profile.weighInHoursBeforeFight / 24) * DAY_MS);
+  const weighInIso = msToIso(isoToMs(profile.fightDate) - weighInDaysBefore(profile) * DAY_MS);
   return {
     fightIso: profile.fightDate,
     fightDay: weekdayOf(profile.fightDate),

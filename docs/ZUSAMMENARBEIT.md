@@ -31,10 +31,11 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 | Wer | Was | Dateien | Seit |
 |-----|-----|---------|------|
-| – | – | – | – |
+| Cloud-Chat | Schritt 6.4 Auffüllen nach dem Wiegen + neue Testpersonen mit Weightcut (Zweig `claude/schritt-6-4-auffuellen`, nicht nach `main` mergen) | `src/lib/nutrition/`, `src/components/fight-week.tsx`, `src/config/weight-loss-config.ts`, `tests/fixtures/personas.ts` | 21.12.2026 |
 
 ## Verlauf
 
+- 21.12.2026 – PC-Chat: Zwei echte Kampfwochen-Pläne erstellt und geprüft (`docs/pruefbericht-kampfwoche-6-3.md`), Befunde behoben: Wiegetag wird abgefragt (`weighInDaysBeforeFight`), Gewichtskontrolle in den letzten 3 Tagen (`zu-schwer`), ehrliche Spanne, mehr Gesundheitsfragen. Neu: Zucker-Snack „Kurz vor dem Training“ (`NUTRITION_PLAN.quickCarbs`). Neu: `eval:plans -- --ernaehrung --kampfwoche=mann|frau`. Offen für Ole: Wirkung der Kohlenhydrat-Stufen vorsichtiger rechnen.
 - 21.12.2026 – PC-Chat: Schritt 6.3 Ernährung in der Kampfwoche: `src/lib/nutrition/fight-week.ts` rechnet je Tag Kohlenhydrate, Ballaststoffe, Natrium und Trinkmenge aus dem Gewicht zu Beginn der Kampfwoche (Tagebuch), Gesundheitsfragen vor dem Cut, KI wählt nur Lebensmittel, `validate-plan.ts` prüft. Werte in `WEIGHT_LOSS.fightWeekFood`. Nächstes: 6.4 Auffüllen.
 - 21.12.2026 – PC-Chat: Entscheidung Ole: Anfänger bekommen einen kleineren Cut und den Hinweis samt Grund (Formular, Übersicht); erfahrene Wiedereinsteiger einen regulären Cut (`smallCutOnly` / `recommendedDietOnly` in `rules.ts`).
 - 21.12.2026 – PC-Chat: Schritt 6.2 strengere Cut-Grenzen (höchstens 5,5/4,5/3,5/1,5 % je nach Erholungszeit, Wasser 3/3/2/1 %) und Stufen-Rechnung `src/lib/calc/cut-stages.ts` (`weight.cutStages`, Grundlage für 6.3). „Empfohlen“ = ohne Wasserverlust. Vorlauf-Suche (`firstDay`) durch Halbieren statt Tag für Tag. Nächstes: 6.3.

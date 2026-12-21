@@ -140,6 +140,23 @@ export const NUTRITION_PLAN = {
   maxItemsPerMeal: 8,
   /** Abwechslung: so viele verschiedene Lebensmittel pro Woche mindestens; Gemüse an jedem Tag. */
   minDifferentFoodsPerWeek: 20,
+  /**
+   * Kleiner Zucker-Snack kurz vor harten oder langen Einheiten (Idee Ole, 21.12.2026). Zählt zu den Tageszielen, aber nicht als
+   * Mahlzeit. Kohlenhydrate in der Stunde vor dem Training schaden fast nie und helfen manchmal (jeukendrup2010, vor allem
+   * Ausdauerstudien). Menge und Auslöser sind APP_STANDARD. Nicht an Tagen mit gesenkten Kohlenhydraten.
+   */
+  quickCarbs: {
+    mealName: 'Kurz vor dem Training',
+    minutesBefore: [15, 30] as const,
+    planG: [20, 35] as const,
+    /** Nach dem Angleichen der Mengen noch erlaubt. */
+    checkG: [15, 42] as const,
+    maxFatG: 4,
+    maxFiberG: 5,
+    minSessionMinutes: 75,
+    /** Lange, aber sehr lockere Einheiten brauchen keinen Snack. */
+    minLongIntensity: 5,
+  },
   /** Mengen werden auf diese Schritte gerundet (g). */
   roundToGrams: 5,
   /**

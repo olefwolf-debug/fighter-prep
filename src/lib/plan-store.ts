@@ -31,6 +31,7 @@ export function planKey(p: FighterProfile): string {
     p.wishes ?? '',
     // Nur anhängen, wenn gesetzt – sonst würden alle älteren Pläne als „veraltet“ gelten.
     ...(p.fightFormat ? [p.fightFormat] : []),
+    ...(p.weighInDaysBeforeFight != null ? [{ weighInDay: p.weighInDaysBeforeFight }] : []),
     ...(p.availability ? [{ availability: p.availability }] : []),
   ]);
 }
@@ -53,6 +54,7 @@ export function nutritionPlanKey(p: FighterProfile): string {
     p.trainingSessions.map((s) => [s.day, s.startTime, s.durationMin, s.intensity]),
     [n.diet, n.dietCustom, n.intolerances, n.dislikes, n.mealsPerDay ?? 4],
     p.wishes ?? '',
+    ...(p.weighInDaysBeforeFight != null ? [{ weighInDay: p.weighInDaysBeforeFight }] : []),
   ]);
 }
 
@@ -61,7 +63,7 @@ export const isNutritionOutdated = (stored: { profile: FighterProfile } | null, 
 
 /** Hat sich das Kampfdatum (oder „kein Kampfdatum“) geändert? Dann läuft die Änderung über „Kampfdatum hat sich geändert“. */
 export const fightChanged = (a: FighterProfile, b: FighterProfile) =>
-  a.fightDate !== b.fightDate || a.weighInHoursBeforeFight !== b.weighInHoursBeforeFight;
+  a.fightDate !== b.fightDate || a.weighInHoursBeforeFight !== b.weighInHoursBeforeFight || (a.weighInDaysBeforeFight ?? null) !== (b.weighInDaysBeforeFight ?? null);
 
 // ---------- Tageslimit (Kosten-Schutz) ----------
 

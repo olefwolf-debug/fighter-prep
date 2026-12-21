@@ -7,6 +7,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Disclaimer } from '@/components/disclaimer';
 import { Button, Checkbox, ChoiceChips, MultiChips, Section, TextField, YesNo } from '@/components/form';
+import { WeighInDayField } from '@/components/weigh-in-day';
 import { DateField } from '@/components/picker-field';
 import { FightFormatFields } from '@/components/fight-format-fields';
 import { AvailabilityEditor } from '@/components/availability-editor';
@@ -102,7 +103,7 @@ export default function InputScreen() {
     }
     let profile = result.profile;
     if (fightLocked && savedProfile && fightChanged(profile, savedProfile)) {
-      profile = { ...profile, fightDate: savedProfile.fightDate, weighInHoursBeforeFight: savedProfile.weighInHoursBeforeFight };
+      profile = { ...profile, fightDate: savedProfile.fightDate, weighInHoursBeforeFight: savedProfile.weighInHoursBeforeFight, weighInDaysBeforeFight: savedProfile.weighInDaysBeforeFight };
     }
     await saveProfile(profile);
     // Plan vorhanden und etwas Planrelevantes geändert → Plan ist veraltet; fragen, ob neu erstellen.
@@ -169,7 +170,7 @@ export default function InputScreen() {
                   label="Wann ist das Wiegen?"
                   options={WEIGH_IN_PRESETS}
                   value={draft.weighInHours}
-                  onChange={(weighInHours) => set({ weighInHours })}
+                  onChange={(weighInHours) => set({ weighInHours, weighInDay: weighInHours === '30' ? '1' : '' })}
                 />
                 <TextField
                   label="Stunden zwischen Wiegen und Kampf"
@@ -181,6 +182,7 @@ export default function InputScreen() {
                   error={errors.weighInHours}
                   width={200}
                 />
+                <WeighInDayField hours={draft.weighInHours} value={draft.weighInDay ?? ''} onChange={(weighInDay) => set({ weighInDay })} error={errors.weighInDay} />
               </>
             ) : (
               <Text style={styles.note}>
@@ -513,6 +515,7 @@ function fightFieldsOf(p: FighterProfile): Partial<ProfileDraft> {
     noFightDate: p.fightDate === null,
     fightDate: p.fightDate ? formatGermanDate(p.fightDate) : '',
     weighInHours: p.weighInHoursBeforeFight === null ? '' : String(p.weighInHoursBeforeFight).replace('.', ','),
+    weighInDay: p.weighInDaysBeforeFight == null ? '' : String(p.weighInDaysBeforeFight),
   };
 }
 

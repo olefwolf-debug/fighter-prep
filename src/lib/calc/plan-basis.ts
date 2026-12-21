@@ -3,6 +3,7 @@
 // Das Limit für den maximal sicheren Gewichtsverlust kommt aus weight-limit.ts.
 
 import { NUTRITION, SAFETY } from '@/config/safety-config';
+import { weighInDaysBefore } from '@/lib/calc/fight-dates';
 import { WEIGHT_LOSS as WL } from '@/config/weight-loss-config';
 import { calcBmr, calcEnergy, type EnergyResult } from '@/lib/calc/energy';
 import { cutStages, type CutStages } from '@/lib/calc/cut-stages';
@@ -164,7 +165,7 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
   const todayIso = localIso(today);
   const todayMs = isoToMs(todayIso);
   const fightMs = isoToMs(profile.fightDate);
-  const weighInDaysBeforeFight = Math.round(profile.weighInHoursBeforeFight / 24);
+  const weighInDaysBeforeFight = weighInDaysBefore(profile);
   const weighInMs = fightMs - weighInDaysBeforeFight * DAY_MS;
   const daysToWeighIn = Math.round((weighInMs - todayMs) / DAY_MS);
   const fightWeekStartMs = weighInMs - WL.fightWeekDays * DAY_MS;

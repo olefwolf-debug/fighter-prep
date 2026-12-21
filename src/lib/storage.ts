@@ -106,13 +106,14 @@ export const loadWeightProgress = async (profile: FighterProfile | null, todayIs
   return progress?.fightWeek ? { ...progress, cutHealthOk: await loadCutHealth(profile) } : progress;
 };
 
+/** v2 = erweiterte Fragen (21.12.2026); ältere Antworten zählen nicht mehr. */
 export async function loadCutHealth(profile: FighterProfile): Promise<boolean | null> {
-  const raw = (await load(CUT_HEALTH_KEY)) as { fightDate?: unknown; ok?: unknown } | null;
-  return raw && raw.fightDate === profile.fightDate && typeof raw.ok === 'boolean' ? raw.ok : null;
+  const raw = (await load(CUT_HEALTH_KEY)) as { fightDate?: unknown; ok?: unknown; v?: unknown } | null;
+  return raw && raw.fightDate === profile.fightDate && raw.v === 2 && typeof raw.ok === 'boolean' ? raw.ok : null;
 }
 /** ok = null löscht die Antwort (Fragen erscheinen wieder). */
 export const saveCutHealth = (profile: FighterProfile, ok: boolean | null) =>
-  ok === null ? remove(CUT_HEALTH_KEY) : save(CUT_HEALTH_KEY, { fightDate: profile.fightDate, ok });
+  ok === null ? remove(CUT_HEALTH_KEY) : save(CUT_HEALTH_KEY, { fightDate: profile.fightDate, ok, v: 2 });
 
 /** Einkaufszettel: abgehakte Lebensmittel, nur gültig für denselben Zettel (listKey). */
 export const loadShoppingChecks = async (listKey: string) => checksFor(await load(SHOPPING_CHECKS_KEY), listKey);

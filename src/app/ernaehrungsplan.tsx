@@ -17,7 +17,7 @@ import { fightWeek } from '@/lib/nutrition/fight-week';
 import { DAY_TYPE_LABEL } from '@/lib/nutrition/day-targets';
 import { dietHints } from '@/lib/nutrition/diet-hints';
 import type { NutritionMeal } from '@/lib/nutrition/plan-schema';
-import { microShortfalls, dayTotals as sumDay, mealTotals } from '@/lib/nutrition/validate-plan';
+import { isQuickCarbs, microShortfalls, dayTotals as sumDay, mealTotals } from '@/lib/nutrition/validate-plan';
 import { weekTargets } from '@/lib/nutrition/week-targets';
 import { isNutritionOutdated } from '@/lib/plan-store';
 import { loadNutritionPlan, loadProfile, loadTrainingPlan, loadWeightProgress, saveCutHealth, saveNutritionPlan, type StoredNutritionPlan, type StoredTrainingPlan } from '@/lib/storage';
@@ -43,6 +43,12 @@ function Meal({ meal }: { meal: NutritionMeal }) {
         </Text>
       ))}
       <Text style={styles.prep}>{meal.zubereitung}</Text>
+      {isQuickCarbs(meal) ? (
+        <Text style={styles.prep}>
+          Schneller Zucker, kein Muss. Probier es im Training aus, nicht erst am Kampftag. Wirst du davon zittrig oder flau, iss ihn erst 5–10 Minuten
+          vorher, nimm weniger oder lass ihn weg. Bei Diabetes frag vorher deine Ärztin oder deinen Arzt.
+        </Text>
+      ) : null}
       <Text style={styles.macros}>
         {r(t.kcal)} kcal · Eiweiß {r(t.protein)} g · KH {r(t.kh)} g · Fett {r(t.fett)} g
       </Text>
