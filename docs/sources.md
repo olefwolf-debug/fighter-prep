@@ -246,3 +246,8 @@ Testpersonen: `tests/fixtures/personas.ts` (2 je Sportart). Kennzahlen: `src/lib
 | `ricci2025` | Ricci A et al. (2025) ISSN Position Stand: nutrition and weight cut strategies for MMA and other combat sports. J Int Soc Sports Nutr 22:2467909 | siehe `docs/GEWICHTSLIMIT.md` | Untergrenzen: Kohlenhydrate 3–4 g/kg, Protein 1,2–2,0 g/kg, Fett 0,5–1,0 g/kg; Bedarf nach Mifflin-St-Jeor oder Cunningham. |
 
 **Mahlzeiten pro Tag:** 4–6, im Formular wählbar (Ole, 21.12.2026). Mindestens 4 nach `schoenfeld2018`/`jaeger2017`: Bei 1,8–2,0 g/kg Protein ergäben 3 Mahlzeiten 0,6–0,67 g/kg pro Mahlzeit. Höchstens 6 ist App-Standard. Mikronährstoffe hängen von der Vielfalt ab, nicht von der Zahl der Mahlzeiten.
+
+**Lebensmittel-Liste (Schritt 5.2):** 165 Lebensmittel, `src/data/foods/foods.generated.ts`, erzeugt mit `node scripts/lebensmittel.mjs <USDA-Ordner>`. Nährwerte pro 100 g aus **USDA FoodData Central, SR Legacy (April 2018)**, U.S. Department of Agriculture, Agricultural Research Service (https://fdc.nal.usda.gov/, gemeinfrei). Die Rohdaten liegen nicht im Repository.
+- `APP_STANDARD`: Auswahl der Lebensmittel, deutsche Namen, Abteilung, Herkunft und Allergen-Zuordnung (von Hand, nach den 14 EU-Hauptallergenen). Bei verarbeiteten Produkten (Brot, Wraps, Hummus, Müsli, Schokolade, Brühe, Saucen) schwanken Zutaten und Spuren je nach Marke: Packung prüfen.
+- Mengen gelten so, wie sie gewogen werden: roh, trocken (ungekocht), abgetropft (Dose) oder fertig.
+- Halal: Schwein wird ausgeschlossen; bei Fleisch zusätzlich auf Halal-Kennzeichnung achten.

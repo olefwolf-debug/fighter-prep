@@ -53,4 +53,5 @@ Stand: 21.12.2026. Entwurf, wartet auf Oles OK. Grundsatz wie beim Training: **D
 ## Stand
 
 - **5.1 erledigt:** Mahlzeiten-Auswahl im Formular; Ziele je Wochentag (`src/lib/nutrition/day-targets.ts`) mit Vereins- und Zusatztraining; Energieverfügbarkeit ≥ 30 kcal/kg Magermasse wird jetzt pro Tag nach Abzug des Trainingsverbrauchs geprüft (strenger als vorher).
-- **Nächster Schritt 5.2:** Lebensmittel-Liste. Für die Nährwerte soll die Datei „FoodData Central – SR Legacy“ (CSV) des US-Landwirtschaftsministeriums (USDA) heruntergeladen werden. Die Daten sind frei nutzbar (gemeinfrei). Dafür braucht es Oles OK.
+- **5.2 erledigt:** Lebensmittel-Liste mit 165 Lebensmitteln (USDA, heruntergeladen mit Oles OK), Filter für Ernährungsform, Unverträglichkeiten, Abneigungen.
+- **Nächster Schritt 5.3:** KI-Ernährungsplan mit Nachrechnen im Code.
