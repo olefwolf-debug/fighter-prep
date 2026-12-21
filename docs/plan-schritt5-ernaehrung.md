@@ -69,4 +69,5 @@ Stand: 21.12.2026. Entwurf, wartet auf Oles OK. Grundsatz wie beim Training: **D
   - Folgewochen: Ändern sich die Tagesziele, passt der Code die Mengen ohne KI an (höchstens ±15 %, `current-week.ts`), sonst Hinweis „neu erstellen“.
   - Vorschau-Seite (ohne Server): Beispielplan vom Code (`example-plan.ts`).
   - Gründe „Vorlieben/Allergien geändert“ und „Andere Anzahl Mahlzeiten“ laufen über „Meine Daten bearbeiten“, nicht über die KI.
-- **Nächster Schritt 5.6:** Prüfen – Testpersonen (Allergien, vegan, halal, Jugendliche), Ernährungs-Prüfer-Agent, echte Pläne aus dem Freikontingent.
+- **5.6 Prüfen – erledigt (21.12.2026):** Tests mit allen Testpersonen × 13 Varianten, Prüfbericht `docs/pruefbericht-ernaehrung-5-6.md`, 3 echte KI-Pläne (vegan, halal + Laktose, 16 Jahre). Behoben: Allergien im Freitext, Eiernudeln vegan, Kampfwoche blendet alten Plan aus, Folgewochen neu geprüft, Höchstmengen nach dem Angleichen, Paranüsse ≤ 10 g, Lab/Gelatine-Hinweise. Offene Fachfragen an Ole stehen im Prüfbericht.
+- **Schritt 5 ist damit fertig.** Weiter mit dem Paket „Zeitfenster fürs Training“, danach Schritt 6.

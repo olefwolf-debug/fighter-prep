@@ -41,6 +41,8 @@ export function dayTotals(meals: NutritionMeal[]): Totals {
 
 const DAY_NAMES: Record<Weekday, string> = { mo: 'Montag', di: 'Dienstag', mi: 'Mittwoch', do: 'Donnerstag', fr: 'Freitag', sa: 'Samstag', so: 'Sonntag' };
 const isFatRich = (f: Food) => f.pro100g.fett >= 50;
+/** Höchstmenge einer Zutat in Gramm. */
+export const maxGramsFor = (f: Food): number => R.perFoodMaxGrams[f.id] ?? (isFatRich(f) ? R.fatRichMaxGrams : R.maxGramsPerItem);
 /** Größere Mengen auf 5 g runden, kleine (z. B. Öl, Nüsse) auf 1 g – sonst verschiebt das Runden die Kalorien zu stark. */
 const roundGrams = (g: number) => (g >= 50 ? Math.round(g / R.roundToGrams) * R.roundToGrams : Math.max(1, Math.round(g)));
 
@@ -54,6 +56,46 @@ export function scaleDay(meals: NutritionMeal[], targetKcal: number): { meals: N
     factor,
     meals: meals.map((m) => ({ ...m, zutaten: m.zutaten.map((it) => ({ ...it, gramm: roundGrams(it.gramm * factor) })) })),
   };
+}
+
+function mealProteinErrors(meals: NutritionMeal[], weightKg: number, name: string): string[] {
+  const min = R.minProteinPerMealPerKg * weightKg;
+  return meals
+    .filter((m) => mealTotals(m).protein < min)
+    .map((m) => `${name}, ${m.name}: nur ${Math.round(mealTotals(m).protein)} g Eiweiß, mindestens ${Math.round(min)} g pro Mahlzeit.`);
+}
+
+function macroErrors(meals: NutritionMeal[], tg: NutritionWeek['days'][number]['targets'], name: string): string[] {
+  const sum = dayTotals(meals);
+  const out: string[] = [];
+  const check = (label: string, actual: number, target: number, [lo, hi]: readonly [number, number]) => {
+    if (target <= 0) return;
+    const dev = actual / target - 1;
+    if (dev < lo || dev > hi) out.push(`${name}: ${label} ${Math.round(actual)} g statt ${target} g (erlaubt ${pct(lo)} bis +${pct(hi)}). Zusammensetzung ändern.`);
+  };
+  check('Eiweiß', sum.protein, tg.proteinG, R.proteinTolerance);
+  check('Kohlenhydrate', sum.kh, tg.carbsG, R.carbsTolerance);
+  check('Fett', sum.fett, tg.fatG, R.fatTolerance);
+  return out;
+}
+
+/** Höchstmengen nach dem Angleichen (aus 60 g Öl dürfen nicht 69 g werden). */
+function gramErrors(meals: NutritionMeal[], name: string): string[] {
+  const out: string[] = [];
+  for (const m of meals)
+    for (const it of m.zutaten) {
+      const f = FOOD_BY_ID.get(it.food_id);
+      if (f && it.gramm > maxGramsFor(f)) out.push(`${name}, ${m.name}: ${f.id} wären nach dem Angleichen ${it.gramm} g – höchstens ${maxGramsFor(f)} g. Menge verringern.`);
+    }
+  return out;
+}
+
+/**
+ * Regeln, die nach jedem Angleichen der Mengen gelten (auch in Folgewochen ohne KI):
+ * Eiweiß pro Mahlzeit, Makros im Rahmen, Höchstmengen. Leer = in Ordnung.
+ */
+export function scaledDayErrors(meals: NutritionMeal[], tg: NutritionWeek['days'][number]['targets'], weightKg: number, name: string): string[] {
+  return [...mealProteinErrors(meals, weightKg, name), ...macroErrors(meals, tg, name), ...gramErrors(meals, name)];
 }
 
 export interface CheckResult {
@@ -96,7 +138,7 @@ export function checkNutritionPlan(plan: NutritionPlan, week: NutritionWeek, all
         if (!allowedIds.has(f.id)) {
           errors.push(`${DAY_NAMES[t.tag]}, ${m.name}: „${f.id}“ ist für diese Person nicht erlaubt (Ernährungsform, Unverträglichkeit oder Abneigung).`);
         }
-        const max = isFatRich(f) ? R.fatRichMaxGrams : R.maxGramsPerItem;
+        const max = maxGramsFor(f);
         if (!(it.gramm >= 1 && it.gramm <= max)) {
           errors.push(`${DAY_NAMES[t.tag]}, ${m.name}: ${f.id} mit ${it.gramm} g – erlaubt sind 1 bis ${max} g.`);
         }
@@ -122,13 +164,7 @@ export function checkNutritionPlan(plan: NutritionPlan, week: NutritionWeek, all
     const scaled = factor >= R.scaleRange[0] && factor <= R.scaleRange[1];
 
     // Eiweiß pro Mahlzeit und Gemüse – unabhängig davon, ob sich der Tag angleichen lässt.
-    const minMealProtein = R.minProteinPerMealPerKg * weightKg;
-    for (const m of meals) {
-      const p = mealTotals(m).protein;
-      if (p < minMealProtein) {
-        errors.push(`${name}, ${m.name}: nur ${Math.round(p)} g Eiweiß, mindestens ${Math.round(minMealProtein)} g pro Mahlzeit.`);
-      }
-    }
+    errors.push(...mealProteinErrors(meals, weightKg, name));
     const hasVeg = meals.some((m) => m.zutaten.some((it) => FOOD_BY_ID.get(it.food_id)?.gruppe === 'gemuese'));
     if (!hasVeg) errors.push(`${name}: an jedem Tag Gemüse einplanen.`);
 
@@ -137,17 +173,8 @@ export function checkNutritionPlan(plan: NutritionPlan, week: NutritionWeek, all
       errors.push(`${name}: ${actual} kcal statt ${tg.kcal} kcal – Mengen anpassen (höchstens ±${Math.round((R.scaleRange[1] - 1) * 100)} % Abweichung).`);
       return t;
     }
-    const sum = dayTotals(meals);
-    totals[t.tag] = sum;
-    const check = (label: string, actual: number, target: number, [lo, hi]: readonly [number, number]) => {
-      const dev = actual / target - 1;
-      if (dev < lo || dev > hi) {
-        errors.push(`${name}: ${label} ${Math.round(actual)} g statt ${target} g (erlaubt ${pct(lo)} bis +${pct(hi)}). Zusammensetzung ändern.`);
-      }
-    };
-    check('Eiweiß', sum.protein, tg.proteinG, R.proteinTolerance);
-    check('Kohlenhydrate', sum.kh, tg.carbsG, R.carbsTolerance);
-    check('Fett', sum.fett, tg.fatG, R.fatTolerance);
+    totals[t.tag] = dayTotals(meals);
+    errors.push(...macroErrors(meals, tg, name), ...gramErrors(meals, name));
     return { ...t, mahlzeiten: meals };
   });
 

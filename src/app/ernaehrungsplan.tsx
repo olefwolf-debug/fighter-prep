@@ -15,7 +15,7 @@ import { currentWeekPlan } from '@/lib/nutrition/current-week';
 import { DAY_TYPE_LABEL } from '@/lib/nutrition/day-targets';
 import type { NutritionMeal } from '@/lib/nutrition/plan-schema';
 import { dayTotals as sumDay, mealTotals } from '@/lib/nutrition/validate-plan';
-import { weekTargets } from '@/lib/nutrition/week-targets';
+import { inFightWeek, weekTargets } from '@/lib/nutrition/week-targets';
 import { isNutritionOutdated } from '@/lib/plan-store';
 import { loadNutritionPlan, loadProfile, loadTrainingPlan, saveNutritionPlan, type StoredNutritionPlan, type StoredTrainingPlan } from '@/lib/storage';
 import { colors, radius } from '@/theme';
@@ -109,9 +109,11 @@ export default function NutritionPlanScreen() {
   const todayIso = localIsoDate(new Date());
   const targets = weekTargets(profile, todayIso, training?.plan ?? null);
   const outdated = isNutritionOutdated(stored, profile);
-  const current = stored && targets && !outdated ? currentWeekPlan(stored.plan, stored.week, targets.week) : null;
-  const shown = current?.plan ?? stored?.plan ?? null;
-  const week = targets?.week ?? stored?.week ?? null;
+  const current = stored && targets && !outdated ? currentWeekPlan(stored.plan, stored.week, targets.week, targets.basis.weight.currentKg) : null;
+  // Ohne gültige Ziele (z. B. Kampfwoche, Ziel nicht sicher erreichbar) den alten Plan nicht mehr zeigen.
+  const shown = targets ? (current?.plan ?? stored?.plan ?? null) : null;
+  const week = targets?.week ?? null;
+  const fightWeek = inFightWeek(profile, todayIso);
   const dayPlan = shown?.tage.find((t) => t.tag === day);
   const dayTarget = week?.days.find((d) => d.day === day);
   const dayTotals = current?.totals[day] ?? (dayPlan ? sumDay(dayPlan.mahlzeiten) : null);
@@ -127,7 +129,14 @@ export default function NutritionPlanScreen() {
         </View>
       ) : null}
 
-      {!targets ? (
+      {fightWeek ? (
+        <View style={styles.warnBox}>
+          <Text style={styles.boxTitle}>Kampfwoche</Text>
+          <Text style={styles.warnText}>
+            Ab jetzt gilt der normale Ernährungsplan nicht mehr. Für Kampfwoche, Wiegen und Auffüllen kommt ein eigener Teil (Weightcut).
+          </Text>
+        </View>
+      ) : !targets ? (
         <View style={styles.warnBox}>
           <Text style={styles.boxTitle}>Kein Ernährungsplan möglich</Text>
           <Text style={styles.warnText}>

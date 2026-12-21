@@ -5,7 +5,8 @@
 //   npm run eval:plans -- --probelauf          → ohne KI, mit Code-Beispielplänen (keine Kosten)
 //   npm run eval:plans -- --bestaetigt         → echte KI, alle Testpersonen (14 Pläne)
 //   npm run eval:plans -- --bestaetigt --nur=boxen-anfaenger,ringen-jugend-16
-//   npm run eval:plans -- --bestaetigt --ernaehrung [--nur=mma-profi-8w]   → 1 echter Ernährungsplan (über npx expo start)
+//   npm run eval:plans -- --bestaetigt --ernaehrung [--nur=mma-profi-8w] [--ernaehrungsform=vegan] [--unvertraeglich=Laktose,Soja] [--mahlzeiten=5]
+//                                              → 1 echter Ernährungsplan (über npx expo start)
 //   npm run eval:plans -- --bestaetigt --unterscheidbarkeit   → zusätzlich 7 Pläne (gleiche Person, jede Sportart)
 //
 // Der API-Schlüssel wird nur aus .env gelesen und nie ausgegeben. Ergebnis: docs/eval/testplaene-<Datum>.md und .html
@@ -67,12 +68,18 @@ async function nutritionEval() {
   const tmp = join(root, 'docs', 'eval', '.ernaehrung-anfrage.json');
   const prep = spawnSync('npx', ['jest', '--testMatch', '**/scripts/eval/nutrition.eval.ts', '--verbose=false'], {
     cwd: root,
-    env: { ...env, EVAL_NUTRITION_OUT: tmp },
+    env: {
+      ...env,
+      EVAL_NUTRITION_OUT: tmp,
+      EVAL_DIET: (args.find((a) => a.startsWith('--ernaehrungsform=')) ?? '').split('=')[1] ?? '',
+      EVAL_INTOLERANCES: (args.find((a) => a.startsWith('--unvertraeglich=')) ?? '').split('=')[1] ?? '',
+      EVAL_MEALS: (args.find((a) => a.startsWith('--mahlzeiten=')) ?? '').split('=')[1] ?? '',
+    },
     stdio: 'inherit',
     shell: process.platform === 'win32',
   });
   if (prep.status !== 0) process.exit(1);
-  const { id, today, body, names, dayTypes } = JSON.parse(readFileSync(tmp, 'utf8'));
+  const { id, today, body, names, micros, dayTypes } = JSON.parse(readFileSync(tmp, 'utf8'));
   unlinkSync(tmp);
   const url = (process.env.EVAL_SERVER || 'http://localhost:8081') + '/api/nutrition-plan';
   const t0 = Date.now();
@@ -90,13 +97,16 @@ async function nutritionEval() {
     process.exit(1);
   }
   const r = (n) => Math.round(n);
-  const lines = [`# Ernährungsplan (echte KI) – ${id}, ${today}`, '', 'Nährwerte vom Code nachgerechnet (nach dem Angleichen der Mengen).', ''];
+  const n = body.profile.nutrition;
+  const lines = [`# Ernährungsplan (echte KI) – ${id}, ${today}`, '', `Person: ${body.profile.sex === 'female' ? 'Frau' : 'Mann'}, ${body.profile.age} J., ${body.profile.currentWeightKg} kg · Ernährung: ${n.diet}${n.intolerances.length ? ', ohne ' + n.intolerances.join('/') : ''} · ${n.mealsPerDay} Mahlzeiten`, '', 'Nährwerte vom Code nachgerechnet (nach dem Angleichen der Mengen).', ''];
   for (const t of data.plan.tage) {
     const d = data.week.days.find((x) => x.day === t.tag);
     const s = data.totals[t.tag];
     lines.push(`## ${t.tag} – ${dayTypes[d.type]}`, '');
     lines.push(`Ziel: ${d.targets.kcal} kcal, E ${d.targets.proteinG} g, KH ${d.targets.carbsG} g, F ${d.targets.fatG} g  `);
-    lines.push(`Plan: ${r(s.kcal)} kcal, E ${r(s.protein)} g, KH ${r(s.kh)} g, F ${r(s.fett)} g, Ballaststoffe ${r(s.ballaststoffe)} g`, '');
+    const mic = [0, 1, 2].map((k) => t.mahlzeiten.reduce((sum, m) => sum + m.zutaten.reduce((a, z) => a + ((micros[z.food_id]?.[k] ?? 0) * z.gramm) / 100, 0), 0));
+    lines.push(`Plan: ${r(s.kcal)} kcal, E ${r(s.protein)} g, KH ${r(s.kh)} g, F ${r(s.fett)} g, Ballaststoffe ${r(s.ballaststoffe)} g  `);
+    lines.push(`Calcium ${r(mic[0])} mg, Eisen ${r(mic[1] * 10) / 10} mg, Natrium ${r(mic[2])} mg (ohne Salz und Gewürze)`, '');
     for (const m of t.mahlzeiten) {
       lines.push(`**${m.name}** (${m.zeitpunkt}): ${m.gericht}  `);
       lines.push(m.zutaten.map((z) => `${z.gramm} g ${names[z.food_id] ?? z.food_id}`).join(', ') + '  ');

@@ -82,7 +82,7 @@ const LIST = [
   F('wildreis', 169726, 'Wildreis', 'kohlenhydrate', 'trocken', 'pflanzlich', 'trocken'),
   F('nudeln', 168927, 'Nudeln (Hartweizen)', 'kohlenhydrate', 'trocken', 'pflanzlich', 'trocken', ['gluten']),
   F('vollkornnudeln', 169738, 'Vollkornnudeln', 'kohlenhydrate', 'trocken', 'pflanzlich', 'trocken', ['gluten']),
-  F('eiernudeln', 169755, 'Eiernudeln', 'kohlenhydrate', 'trocken', 'pflanzlich', 'trocken', ['gluten', 'ei']),
+  F('eiernudeln', 169755, 'Eiernudeln', 'kohlenhydrate', 'trocken', 'ei', 'trocken', ['gluten', 'ei']),
   F('reisnudeln', 169742, 'Reisnudeln', 'kohlenhydrate', 'trocken', 'pflanzlich', 'trocken'),
   F('quinoa', 168874, 'Quinoa', 'kohlenhydrate', 'trocken', 'pflanzlich', 'trocken'),
   F('couscous', 169699, 'Couscous', 'kohlenhydrate', 'trocken', 'pflanzlich', 'trocken', ['gluten']),

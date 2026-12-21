@@ -28,7 +28,9 @@ const PIECES: Record<string, { grams: number; label: string }> = {
 /** Getränke in ml (Dichte ≈ 1, für den Einkauf genau genug). */
 const LIQUIDS = new Set(['milch_1_5', 'milch_3_5', 'sojadrink', 'orangensaft']);
 const HALAL_MEAT = new Set<Food['herkunft']>(['gefluegel', 'rind', 'lamm']);
-const CHEESE_WITH_RENNET = new Set(['cheddar', 'gouda', 'emmentaler', 'parmesan', 'feta', 'mozzarella_light']);
+const CHEESE_WITH_RENNET = new Set(['cheddar', 'gouda', 'emmentaler', 'parmesan', 'feta', 'mozzarella_light', 'huettenkaese', 'frischkaese', 'ricotta']);
+/** Kann Gelatine enthalten – bei Halal und vegetarisch auf die Zutatenliste achten. */
+const MAY_CONTAIN_GELATINE = new Set(['griech_joghurt_mager', 'griech_joghurt', 'joghurt_natur', 'frischkaese']);
 
 export interface ShoppingItem {
   id: string;
@@ -72,6 +74,9 @@ function hintsFor(food: Food, profile: FighterProfile): string[] {
   if (CHEESE_WITH_RENNET.has(food.id)) {
     if (n.diet === 'halal') hints.push('Auf Halal-Kennzeichnung achten (Lab)');
     if (n.diet === 'vegetarisch' || n.diet === 'pescetarisch') hints.push('Auf vegetarisches Lab achten');
+  }
+  if (MAY_CONTAIN_GELATINE.has(food.id) && (n.diet === 'halal' || n.diet === 'vegetarisch' || n.diet === 'pescetarisch')) {
+    hints.push('Ohne Gelatine kaufen');
   }
   return hints;
 }

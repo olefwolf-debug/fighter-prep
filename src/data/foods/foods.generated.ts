@@ -1318,7 +1318,7 @@ export const FOODS: readonly Food[] = [
     "name": "Eiernudeln",
     "gruppe": "kohlenhydrate",
     "abteilung": "trocken",
-    "herkunft": "pflanzlich",
+    "herkunft": "ei",
     "zustand": "trocken",
     "allergene": [
       "gluten",

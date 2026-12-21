@@ -132,6 +132,11 @@ export const NUTRITION_PLAN = {
   /** Plausible Mengen je Zutat (g); fettreiche Lebensmittel (≥ 50 g Fett/100 g) höchstens fatRichMaxGrams. */
   maxGramsPerItem: 800,
   fatRichMaxGrams: 60,
+  /**
+   * Eigene Höchstmengen pro Tag und Zutat (g). Paranüsse: sehr viel Selen (~1.900 µg/100 g) –
+   * die EFSA-Tageshöchstmenge liegt bei 255 µg (efsa2023selen), also höchstens etwa 2 Nüsse.
+   */
+  perFoodMaxGrams: { paranuesse: 10 } as Readonly<Record<string, number>>,
   maxItemsPerMeal: 8,
   /** Abwechslung: so viele verschiedene Lebensmittel pro Woche mindestens; Gemüse an jedem Tag. */
   minDifferentFoodsPerWeek: 20,

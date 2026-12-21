@@ -3,7 +3,7 @@
 
 import type { NutritionWeek } from './day-targets';
 import type { NutritionPlan } from './plan-schema';
-import { dayTotals, scaleDay, type Totals } from './validate-plan';
+import { dayTotals, scaleDay, scaledDayErrors, type Totals } from './validate-plan';
 
 export interface CurrentWeek {
   plan: NutritionPlan;
@@ -14,7 +14,11 @@ export interface CurrentWeek {
   needsNew: boolean;
 }
 
-export function currentWeekPlan(plan: NutritionPlan, created: NutritionWeek, now: NutritionWeek): CurrentWeek {
+/**
+ * @param weightKg Wenn angegeben, prüft der Code angeglichene Tage erneut (Eiweiß pro Mahlzeit, Makros,
+ *   Höchstmengen). Verstößt ein Tag dagegen, muss der Plan neu erstellt werden (Prüfbericht 5.6, F6).
+ */
+export function currentWeekPlan(plan: NutritionPlan, created: NutritionWeek, now: NutritionWeek, weightKg?: number): CurrentWeek {
   let adjusted = false;
   let needsNew = now.mealsPerDay !== created.mealsPerDay;
   const totals: CurrentWeek['totals'] = {};
@@ -28,6 +32,8 @@ export function currentWeekPlan(plan: NutritionPlan, created: NutritionWeek, now
       else {
         meals = r.meals;
         adjusted = true;
+        const tg = now.days.find((d) => d.day === t.tag)!.targets;
+        if (weightKg !== undefined && scaledDayErrors(meals, tg, weightKg, t.tag).length > 0) needsNew = true;
       }
     }
     totals[t.tag] = dayTotals(meals);

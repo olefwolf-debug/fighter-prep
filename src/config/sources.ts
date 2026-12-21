@@ -30,7 +30,7 @@ export const SOURCE_IDS = [
   'andersson2017', 'wright2021', 'fernandezgalvan2022', 'calatayud2015', 'konrad2024', 'arntz2023', 'lum2020', 'garciacarrillo2023',
   'hadjisavvas2024', 'ivanic2024', 'kons2020', 'kons2018', 'serafim2023',
   // Ernährung (Schritt 5)
-  'jaeger2017', 'schoenfeld2018', 'ricci2025',
+  'jaeger2017', 'schoenfeld2018', 'ricci2025', 'efsa2023selen',
 ] as const;
 export type SourceId = (typeof SOURCE_IDS)[number];
 export type Ref = readonly (SourceId | typeof APP_STANDARD)[];

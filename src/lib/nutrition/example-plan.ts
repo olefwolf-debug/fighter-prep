@@ -8,7 +8,7 @@ import type { FighterProfile } from '@/types/profile';
 import type { NutritionWeek } from './day-targets';
 import type { NutritionPlan } from './plan-schema';
 
-const PROTEINS = ['haehnchenbrust', 'putenbrust', 'thunfisch_dose', 'kabeljau', 'rindersteak', 'seelachs', 'garnelen', 'eiklar', 'griech_joghurt_mager', 'huettenkaese', 'tofu', 'tempeh', 'edamame'];
+const PROTEINS = ['haehnchenbrust', 'putenbrust', 'thunfisch_dose', 'kabeljau', 'rindersteak', 'seelachs', 'garnelen', 'eiklar', 'griech_joghurt_mager', 'huettenkaese', 'tofu', 'tempeh', 'edamame', 'rote_linsen', 'linsen', 'kichererbsen', 'schwarze_bohnen'];
 const CARBS = ['reis', 'nudeln', 'haferflocken', 'quinoa', 'couscous', 'bulgur', 'vollkornreis', 'hirse', 'kartoffeln'];
 const VEG = ['brokkoli', 'paprika_rot', 'zucchini', 'spinat', 'karotten', 'blumenkohl', 'gruene_bohnen', 'tomaten'];
 const FATS = ['olivenoel', 'rapsoel', 'kokosoel'];
@@ -27,18 +27,21 @@ function solve3(m: number[][], r: number[]): number[] {
   return [0, 1, 2].map((c) => det(m.map((row, i) => row.map((v, j) => (j === c ? r[i] : v)))) / d);
 }
 
-const pick = (ids: string[], allowed: Set<string>, i: number): Food => {
-  const ok = ids.filter((id) => allowed.has(id));
-  return FOOD_BY_ID.get(ok.length ? ok[i % ok.length] : ids[i % ids.length])!;
+/** Erstes passendes erlaubtes Lebensmittel; sonst irgendein erlaubtes der Gruppe – nie ein verbotenes. */
+const pick = (ids: string[], allowed: Food[], group: Food['gruppe'], i: number): Food => {
+  const ok = ids.filter((id) => allowed.some((f) => f.id === id));
+  if (ok.length) return FOOD_BY_ID.get(ok[i % ok.length])!;
+  const same = allowed.filter((f) => f.gruppe === group).sort((a, b) => b.pro100g.protein - a.pro100g.protein);
+  return same[i % same.length] ?? allowed[i % allowed.length];
 };
 
 export function examplePlan(profile: FighterProfile, week: NutritionWeek): NutritionPlan {
-  const allowed = new Set(foodsForProfile(profile.nutrition).foods.map((f) => f.id));
+  const allowed = foodsForProfile(profile.nutrition).foods;
   const n = week.mealsPerDay;
   return {
     tage: week.days.map((d, i) => {
-      const foods = [pick(PROTEINS, allowed, i), pick(CARBS, allowed, i), pick(FATS, allowed, i)];
-      const veg = pick(VEG, allowed, i);
+      const foods = [pick(PROTEINS, allowed, 'protein', i), pick(CARBS, allowed, 'kohlenhydrate', i), pick(FATS, allowed, 'fett', i)];
+      const veg = pick(VEG, allowed, 'gemuese', i);
       const v = veg.pro100g;
       const rest = [
         d.targets.proteinG - (v.protein * VEG_G * n) / 100,

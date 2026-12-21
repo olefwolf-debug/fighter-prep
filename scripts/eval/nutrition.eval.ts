@@ -15,11 +15,19 @@ const run = out ? it : it.skip;
 
 run('Anfrage für den echten Ernährungsplan vorbereiten', () => {
   const today = localIsoDate(new Date());
-  const id = process.env.EVAL_ONLY || 'mma-profi-8w';
-  const base = PERSONAS.find((p) => p.id === id)!.build(today);
+  const id = [process.env.EVAL_ONLY || 'mma-profi-8w', process.env.EVAL_DIET, process.env.EVAL_INTOLERANCES, process.env.EVAL_MEALS && `${process.env.EVAL_MEALS}-mahlzeiten`].filter(Boolean).join('-').toLowerCase();
+  const personaId = process.env.EVAL_ONLY || 'mma-profi-8w';
+  const base = PERSONAS.find((p) => p.id === personaId)!.build(today);
   const profile: FighterProfile = {
     ...base,
-    nutrition: { ...base.nutrition, wanted: true, diet: base.nutrition.diet ?? 'omnivor', mealsPerDay: base.nutrition.mealsPerDay ?? 4 },
+    nutrition: {
+      ...base.nutrition,
+      wanted: true,
+      shoppingList: true,
+      diet: (process.env.EVAL_DIET as FighterProfile['nutrition']['diet']) || base.nutrition.diet || 'omnivor',
+      intolerances: process.env.EVAL_INTOLERANCES ? process.env.EVAL_INTOLERANCES.split(',') : base.nutrition.intolerances,
+      mealsPerDay: Number(process.env.EVAL_MEALS) || base.nutrition.mealsPerDay || 4,
+    },
   };
   writeFileSync(
     out!,
@@ -28,6 +36,7 @@ run('Anfrage für den echten Ernährungsplan vorbereiten', () => {
       today,
       body: { profile, today, deviceId: 'evaltestlauf01' },
       names: Object.fromEntries(FOODS.map((f) => [f.id, f.name])),
+      micros: Object.fromEntries(FOODS.map((f) => [f.id, [f.pro100g.calcium_mg ?? 0, f.pro100g.eisen_mg ?? 0, f.pro100g.natrium_mg ?? 0]])),
       dayTypes: DAY_TYPE_LABEL,
     }),
   );

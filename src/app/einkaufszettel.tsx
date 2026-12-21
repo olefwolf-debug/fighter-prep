@@ -45,7 +45,8 @@ export default function ShoppingListScreen() {
         if (p && n) {
           // Dieselben Mengen wie auf der Plan-Seite (ggf. an die Ziele dieser Woche angepasst).
           const targets = weekTargets(p, localIsoDate(new Date()), t?.plan ?? null);
-          setPlan(targets ? currentWeekPlan(n.plan, n.week, targets.week).plan : n.plan);
+          // Kein Ziel mehr (z. B. Kampfwoche): kein Einkaufszettel für einen Plan, der nicht mehr gilt.
+          setPlan(targets ? currentWeekPlan(n.plan, n.week, targets.week, targets.basis.weight.currentKg).plan : null);
           setChecked(await loadShoppingChecks(n.createdAt));
         }
       });

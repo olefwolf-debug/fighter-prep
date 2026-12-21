@@ -7,8 +7,19 @@ import type { FighterProfile } from '@/types/profile';
 
 import { extraSessionsOn, nutritionWeek, type NutritionWeek } from './day-targets';
 
+/**
+ * Ab Beginn der Kampfwoche gilt der normale Ernährungsplan nicht mehr – Kampfwoche, Wiegen und
+ * Auffüllen gehören zum Weightcut-Teil (Schritt 6). Prüfbericht 5.6, F5.
+ */
+export function inFightWeek(profile: FighterProfile, todayIso: string): boolean {
+  if (!profile.fightDate) return false;
+  const basis = calcPlanBasis(profile, new Date(`${todayIso}T12:00:00`));
+  return todayIso >= basis.dates.fightWeekStart;
+}
+
 /** Ziele dieser Woche. Unter 18 immer Gewicht halten („Wachstum hat Vorrang“). null = kein Ernährungsplan möglich. */
 export function weekTargets(profile: FighterProfile, todayIso: string, trainingPlan?: DisplayPlan | null): { week: NutritionWeek; basis: PlanBasis } | null {
+  if (inFightWeek(profile, todayIso)) return null;
   const today = new Date(`${todayIso}T12:00:00`);
   let basis = calcPlanBasis(profile, today);
   if (!basis.targets && profile.age < 18) basis = calcPlanBasisNoFight({ ...profile, fightDate: null }, today);

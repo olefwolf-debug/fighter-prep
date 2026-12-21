@@ -13,6 +13,9 @@ export const FOOD_BY_ID: ReadonlyMap<string, Food> = new Map(FOODS.map((f) => [f
 
 type Diet = NonNullable<FighterProfile['nutrition']['diet']>;
 
+const SEAFOOD_ALLERGENS: Allergen[] = ['fisch', 'krebstiere', 'weichtiere'];
+const ANIMAL_ALLERGENS: Allergen[] = [...SEAFOOD_ALLERGENS, 'ei', 'milch'];
+
 const VEGETARIAN: Origin[] = ['pflanzlich', 'milch', 'ei', 'honig'];
 /** Erlaubte Herkunft je Ernährungsform. null = alles erlaubt. */
 const DIET_ORIGINS: Record<Diet, Origin[] | null> = {
@@ -48,6 +51,39 @@ const INTOLERANCE_ALLERGENS: Record<string, Allergen[]> = {
 };
 
 const norm = (s: string) => s.toLowerCase().normalize('NFC').trim();
+/** Für Vergleiche: Umlaute vereinheitlichen, damit „Erdnuss“ auch „Erdnüsse“ trifft. */
+const fold = (s: string) => norm(s).replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
+
+/**
+ * Freitext-Unverträglichkeiten → Allergene (Prüfbericht 5.6, F1). Kommt eines der Wörter im Eintrag vor,
+ * wird das Allergen gesperrt. Lieber einmal zu viel aussortieren als eine allergische Reaktion riskieren.
+ */
+const ALLERGEN_KEYWORDS: [string[], Allergen[]][] = [
+  [['erdnus'], ['erdnuss']],
+  [['nuss', 'nuess', 'mandel', 'cashew', 'pistazie', 'macadamia', 'pekan', 'walnus', 'haselnus'], ['schalenfruechte']],
+  [['gluten', 'zoeliakie', 'weizen', 'dinkel', 'roggen', 'gerste', 'hafer'], ['gluten']],
+  [['laktose', 'lactose', 'milch', 'molke', 'kasein', 'casein'], ['milch']],
+  [['eier', 'huehnerei', 'eiweissallergie'], ['ei']],
+  [['soja'], ['soja']],
+  [['fisch'], ['fisch']],
+  [['krebstier', 'krustentier', 'schalentier', 'garnele', 'krabbe', 'shrimp', 'meeresfruecht'], ['krebstiere', 'weichtiere']],
+  [['muschel', 'tintenfisch', 'weichtier'], ['weichtiere']],
+  [['sellerie'], ['sellerie']],
+  [['senf'], ['senf']],
+  [['sesam'], ['sesam']],
+  [['lupine'], ['lupine']],
+  [['sulfit', 'schwefel'], ['sulfite']],
+];
+
+/** Allergene, die ein Freitext meint (z. B. „Nussallergie“ → Schalenfrüchte). */
+export function allergensInText(text: string): Allergen[] {
+  const t = fold(text);
+  const out = new Set<Allergen>();
+  for (const [words, allergens] of ALLERGEN_KEYWORDS) if (words.some((w) => t.includes(w))) allergens.forEach((a) => out.add(a));
+  // „Ei“ als eigenes Wort (nicht in „Eisen“, „Eiweiß“ usw.)
+  if (/(^|[^a-z])ei([^a-z]|$)/.test(t)) out.add('ei');
+  return [...out];
+}
 /** Einfache Stammform für den Namensvergleich („Tomaten“ → „tomate“, „Pilze“ → „pilz“). */
 const stem = (w: string) => w.replace(/(en|n|e|s)$/u, '');
 
@@ -78,11 +114,14 @@ export function textTerms(text: string): string[] {
 }
 
 function nameMatches(food: Food, term: string): boolean {
-  const name = norm(food.name);
+  const name = fold(food.name);
   const s = stem(term);
   if ((ORIGIN_TERMS[term] ?? ORIGIN_TERMS[s] ?? []).includes(food.herkunft)) return true;
-  if (s.length >= 3 && name.includes(s)) return true;
-  return (SYNONYMS[s] ?? []).some((syn) => name.includes(syn));
+  const fs = fold(s);
+  if (fs.length >= 3 && name.includes(fs)) return true;
+  // „Haselnuss“ → auch „Haselnüsse“: Stammform ohne doppeltes s vergleichen
+  if (fs.endsWith('ss') && fs.length >= 5 && name.includes(fs.slice(0, -2))) return true;
+  return (SYNONYMS[s] ?? []).some((syn) => name.includes(fold(syn)));
 }
 
 export interface FoodFilterResult {
@@ -100,14 +139,19 @@ export function foodsForProfile(nutrition: FighterProfile['nutrition']): FoodFil
     const key = norm(raw);
     const mapped = INTOLERANCE_ALLERGENS[key];
     if (mapped) mapped.forEach((a) => blocked.add(a));
-    else freeTerms.push(...textTerms(raw));
+    else {
+      allergensInText(raw).forEach((a) => blocked.add(a));
+      freeTerms.push(...textTerms(raw));
+    }
   }
   const dislikeTerms = textTerms(nutrition.dislikes);
 
   const foods: Food[] = [];
   const excluded: FoodFilterResult['excluded'] = [];
   for (const f of FOODS) {
-    if (origins && !origins.includes(f.herkunft)) {
+    // Doppelte Sicherung: vegan nie mit tierischen Allergenen, vegetarisch nie mit Fisch/Meeresfrüchten.
+    const animal = nutrition.diet === 'vegan' ? ANIMAL_ALLERGENS : nutrition.diet === 'vegetarisch' ? SEAFOOD_ALLERGENS : [];
+    if ((origins && !origins.includes(f.herkunft)) || f.allergene.some((a) => animal.includes(a))) {
       excluded.push({ id: f.id, reason: 'Ernährungsform' });
       continue;
     }

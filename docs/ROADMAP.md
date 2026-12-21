@@ -8,7 +8,7 @@ Grundsatz: Der Code rechnet, die KI plant. Stand: 21.12.2026.
 | 2 | Eingabe-Formular | erledigt |
 | 3 | Berechnungen und Sicherheitsgrenzen (Planbasis) | erledigt |
 | 4 | Trainingsplan (Phasen, Grenzen, KI-Plan, Kalender, Trainingsqualität) | erledigt |
-| 5 | Ernährungsplan (Ziele je Tag, Lebensmittel-Liste, KI-Plan, Einkaufszettel, Bildschirme) | 5.1–5.5 erledigt, 5.6 Prüfen offen – siehe `docs/plan-schritt5-ernaehrung.md` |
+| 5 | Ernährungsplan (Ziele je Tag, Lebensmittel-Liste, KI-Plan, Einkaufszettel, Bildschirme, Prüfung) | erledigt (21.12.2026) – offene Fachfragen in `docs/pruefbericht-ernaehrung-5-6.md` |
 | 6 | Weightcut, dazu Gewichts-Tagebuch („keine Resultate“ passt der Code an, nie die KI) | offen |
 | 7 | Plan-Ansicht, PDF/Teilen, Veröffentlichen (Hosting, damit Tester-Handys den Server erreichen) | offen |
 | 8 | Erinnerungen aufs Handy | offen |
