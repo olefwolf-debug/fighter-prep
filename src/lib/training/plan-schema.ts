@@ -36,6 +36,7 @@ export const TrainingPlanSchema = z.object({
       sessions: z.array(
         z.object({
           day: z.enum(['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so']),
+          startTime: z.string().describe('Startzeit HH:MM, komplett in einem freien Zeitfenster'),
           title: z.string(),
           kind: z.enum(SESSION_KINDS),
           durationMin: z.number().int(),

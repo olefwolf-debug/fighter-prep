@@ -125,8 +125,10 @@ export function DayView({
               <Text style={styles.rest}>Keine Zusatzeinheit an diesem Tag.</Text>
             ) : (
               <>
-                <Text style={styles.hint}>Uhrzeit frei wählbar – am besten mit Abstand zu deinem Training.</Text>
-                {day.extra.map((s, i) => (
+                {day.extra.some((s) => !s.startTime) ? (
+                  <Text style={styles.hint}>Uhrzeit frei wählbar – am besten mit Abstand zu deinem Training.</Text>
+                ) : null}
+                {[...day.extra].sort((a, b) => (a.startTime || '99').localeCompare(b.startTime || '99')).map((s, i) => (
                   <ExtraItem key={`${day.iso}-${i}`} s={s} />
                 ))}
               </>

@@ -5,10 +5,12 @@ import { z } from 'zod';
 
 import { INPUT_LIMITS as L } from '@/config/input-limits';
 import { MEALS } from '@/config/safety-config';
+import { TRAINING } from '@/config/training-config';
 import { WEIGHT_LOSS } from '@/config/weight-loss-config';
 import { MAX_YEARS_AHEAD } from '@/lib/calendar';
 import { sanitizeFreeText } from '@/lib/free-text';
 import { NutritionFeedbackSchema } from '@/lib/nutrition/feedback';
+import { toMin } from '@/lib/training/availability';
 import { PlanFeedbackSchema } from '@/lib/training/feedback';
 import { SPORTS } from '@/types/profile';
 
@@ -27,6 +29,11 @@ const longText = z.string().max(L.long);
 const shortText = z.string().max(L.short);
 /** Freitext, der auf dem Server zusätzlich bereinigt und hart gekürzt wird (Schutz gegen Manipulation). */
 const cleanText = (max: number) => z.preprocess((v) => sanitizeFreeText(v, max), z.string().max(max));
+const DAY_KEYS = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'] as const;
+/** Freies Zeitfenster: Ende nach Beginn, mindestens TRAINING.minWindowMin lang. */
+const timeWindow = z
+  .object({ start: time, end: time })
+  .refine((w) => toMin(w.end) - toMin(w.start) >= TRAINING.minWindowMin, 'Zeitfenster zu kurz oder Ende vor Beginn');
 
 export const FighterProfileSchema = z.object({
   sport: z.enum(SPORTS),
@@ -82,6 +89,10 @@ export const FighterProfileSchema = z.object({
     .default(null),
   cutSupervised: z.boolean().default(false),
   wishes: cleanText(L.wishes).default(''),
+  availability: z
+    .object(Object.fromEntries(DAY_KEYS.map((d) => [d, z.array(timeWindow).max(TRAINING.maxWindowsPerDay)])) as Record<(typeof DAY_KEYS)[number], z.ZodArray<typeof timeWindow>>)
+    .nullable()
+    .default(null),
 })
   // Ohne Kampfdatum: keine Wiegezeit und kein Weightcut. Mit Kampfdatum: Wiegezeit und Zielgewicht Pflicht.
   .refine(

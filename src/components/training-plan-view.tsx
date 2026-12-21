@@ -74,6 +74,7 @@ export function ExtraItem({ s }: { s: DisplaySession }) {
           <Text style={styles.toggle}>{open ? '▲' : '▼'}</Text>
         </View>
         <Text style={styles.meta}>
+          {s.startTime ? `${s.startTime} Uhr · ` : ''}
           {SESSION_KIND_LABEL[s.kind] ?? s.kind} · {s.durationMin} Min. · Intensität {s.intensity}
         </Text>
         {!open ? <Text style={styles.more}>{s.exercises.length === 1 ? '1 Übung anzeigen' : `${s.exercises.length} Übungen anzeigen`}</Text> : null}

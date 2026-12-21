@@ -85,7 +85,7 @@ describe('Zusatzeinheiten der aktuellen Phase', () => {
   } as unknown as DisplayPlan;
 
   it('findet die Einheiten der Phase, in der das Datum liegt', () => {
-    expect(extraSessionsOn(plan, phases, TODAY)).toEqual([{ day: 'di', durationMin: 40, intensity: 6 }]);
+    expect(extraSessionsOn(plan, phases, TODAY)).toEqual([{ day: 'di', durationMin: 40, intensity: 6, startTime: expect.any(String) }]);
   });
   it('kein Plan oder Datum außerhalb → keine Einheiten', () => {
     expect(extraSessionsOn(null, phases, TODAY)).toEqual([]);

@@ -9,10 +9,12 @@ import { Disclaimer } from '@/components/disclaimer';
 import { Button, Checkbox, ChoiceChips, MultiChips, Section, TextField, YesNo } from '@/components/form';
 import { DateField } from '@/components/picker-field';
 import { FightFormatFields } from '@/components/fight-format-fields';
+import { AvailabilityEditor } from '@/components/availability-editor';
 import { SessionEditor } from '@/components/session-editor';
 import { fightChanged, isOutdated } from '@/lib/plan-store';
 import {
   applyDraftPatch,
+  draftAvailabilityHint,
   formatGermanDate,
   profileToDraft,
   validateDraft,
@@ -335,6 +337,7 @@ export default function InputScreen() {
       </Section>
 
       <Section title="Zusatztraining">
+        <AvailabilityEditor draft={draft} errors={errors} onChange={set} hint={draftAvailabilityHint(draft)} />
         <MultiChips
           label="Welche Ausrüstung hast du für Zusatztraining?"
           options={EQUIPMENT}

@@ -25,7 +25,10 @@ export const DAY_TYPE_LABEL: Record<DayType, string> = {
 };
 
 /** Eine Einheit mit Tag, Dauer und Intensität – aus dem Vereinstraining oder dem Zusatzplan. */
-export type DaySession = Pick<TrainingSession, 'day' | 'durationMin' | 'intensity'>;
+export type DaySession = Pick<TrainingSession, 'day' | 'durationMin' | 'intensity'> & {
+  /** Startzeit HH:MM (Zusatzeinheiten ab 21.12.2026; ältere Pläne: leer). */
+  startTime?: string;
+};
 
 export interface NutritionDay {
   day: Weekday;
@@ -46,6 +49,8 @@ export interface NutritionWeek {
   proteinPerMealG: number;
   /** Hinweise für die Anzeige. */
   warnings: string[];
+  /** Zusatzeinheiten dieser Woche (für das Timing der Mahlzeiten). Fehlt in älteren gespeicherten Plänen. */
+  extraSessions?: DaySession[];
 }
 
 /** Zusatzeinheiten der Phase, in der das Datum liegt (leer ohne Plan oder außerhalb der Phasen). */
@@ -54,7 +59,7 @@ export function extraSessionsOn(plan: DisplayPlan | null | undefined, phases: Tr
   const idx = phases.findIndex((p) => p.startIso <= dateIso && dateIso <= p.endIso);
   if (idx < 0) return [];
   const planPhase = plan.phases.find((p) => p.phase === phases[idx].key);
-  return (planPhase?.sessions ?? []).map((s) => ({ day: s.day, durationMin: s.durationMin, intensity: s.intensity }));
+  return (planPhase?.sessions ?? []).map((s) => ({ day: s.day, durationMin: s.durationMin, intensity: s.intensity, startTime: s.startTime || '' }));
 }
 
 /**
@@ -114,5 +119,5 @@ export function nutritionWeek(
 
   const mealsPerDay = validMeals(profile.nutrition.mealsPerDay ?? MEALS.default);
   const maxProtein = Math.max(...days.map((d) => d.targets.proteinG));
-  return { days, mealsPerDay, proteinPerMealG: Math.round(maxProtein / mealsPerDay), warnings };
+  return { days, mealsPerDay, proteinPerMealG: Math.round(maxProtein / mealsPerDay), warnings, extraSessions };
 }

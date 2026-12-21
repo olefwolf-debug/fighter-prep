@@ -142,6 +142,26 @@ export interface FighterProfile {
   wishes?: string;
   /** Eigenes Kampfformat (21.12.2026). null/fehlt = Standard laut Regelwerk des Verbands. */
   fightFormat?: FightFormat | null;
+  /**
+   * Freie Zeit für Zusatztraining (21.12.2026). null/fehlt = keine Angabe (KI wählt Tage frei).
+   * Sonst für jeden Wochentag 0–2 Fenster; leere Liste = an dem Tag keine Zeit.
+   */
+  availability?: Availability | null;
+}
+
+/** Ein freies Zeitfenster, z. B. 06:30–08:00. */
+export interface TimeWindow {
+  start: string;
+  end: string;
+}
+
+export type Availability = Record<Weekday, TimeWindow[]>;
+
+/** Zeitfenster im Formular (noch ungeprüft). */
+export interface WindowDraft {
+  id: string;
+  start: string;
+  end: string;
 }
 
 /** Selbst eingegebenes Kampfformat: Runden und Minuten pro Runde. */
@@ -200,6 +220,13 @@ export interface ProfileDraft {
   /** Eigenes Kampfformat (leer = Standard). */
   fightRounds?: string;
   roundMinutes?: string;
+  /** „Ich möchte angeben, wann ich Zeit habe“. Fehlt in älteren Entwürfen. */
+  availabilityOn?: boolean;
+  availability?: Record<Weekday, WindowDraft[]>;
+}
+
+export function emptyAvailabilityDraft(): Record<Weekday, WindowDraft[]> {
+  return { mo: [], di: [], mi: [], do: [], fr: [], sa: [], so: [] };
 }
 
 export function newId(): string {
@@ -245,5 +272,7 @@ export function emptyDraft(): ProfileDraft {
     wishes: '',
     fightRounds: '',
     roundMinutes: '',
+    availabilityOn: false,
+    availability: emptyAvailabilityDraft(),
   };
 }

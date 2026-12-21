@@ -16,6 +16,7 @@ import { exerciseById } from '@/data/exercises';
 import { findForbiddenTerms, findTerms } from '@/lib/safety';
 import { isKnownSport, WEEKDAYS, type FighterProfile, type Sport, type Weekday } from '@/types/profile';
 
+import { checkSessionTimes } from './availability';
 import type { FilteredExercise } from './exercise-filter';
 import type { PlanExercise, PlanSession, TrainingPlan } from './plan-schema';
 import { fightDays, weekLoad, type TrainingPhase } from './phases';
@@ -127,6 +128,9 @@ export function validatePlan(plan: TrainingPlan, phases: TrainingPhase[], profil
         }
       }
     }
+
+    // Uhrzeiten: im freien Zeitfenster, genug Abstand zu anderen Einheiten am selben Tag.
+    errors.push(...checkSessionTimes(phasePlan.sessions, profile, label));
 
     // Höchstens 2 Einheiten pro Tag.
     for (const [day, count] of Object.entries(perDay)) {

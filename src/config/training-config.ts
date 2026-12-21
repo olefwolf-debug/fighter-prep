@@ -67,6 +67,25 @@ export const TRAINING = {
   maxIntensityOnHardDay: 4,
   /** Kürzeste sinnvolle Zusatzeinheit in Minuten. */
   minDurationMin: 10,
+  // ----- Uhrzeiten und Zeitfenster (21.12.2026) -----
+  /** Höchstens so viele freie Zeitfenster pro Wochentag im Formular. */
+  maxWindowsPerDay: 2,
+  /** Kürzestes Zeitfenster in Minuten (= kürzeste Zusatzeinheit). */
+  minWindowMin: 20,
+  /**
+   * Abstand zwischen zwei Einheiten am selben Tag (Ende der einen bis Beginn der anderen), in Minuten.
+   * Nach Ausdauer-/Intervalltraining ist die Kraftleistung bis zu 8 Stunden gemindert (sporer2003);
+   * für volle Anpassung empfehlen robineau2016 mindestens 6 Stunden zwischen gegensätzlichen Einheiten.
+   * 3 Stunden sind ein App-Standard als Untergrenze, damit Doppeltage überhaupt möglich bleiben –
+   * offene Frage an Ole/Fachperson (docs/plan-zeitfenster.md).
+   */
+  minGapSameDayMin: 180,
+  /** Leichte Zusatzeinheit (Mobilität, lockere Erholung bis Intensität lightMaxIntensity): kürzerer Abstand. */
+  minGapLightMin: 60,
+  lightMaxIntensity: 4,
+  /** Ohne Zeitfenster: Zusatzeinheiten nur zwischen diesen Uhrzeiten. */
+  earliestStart: '06:00',
+  latestEnd: '22:00',
 };
 
 /**

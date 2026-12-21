@@ -23,7 +23,7 @@ export const SOURCE_IDS = [
   'acsm2009', 'acsm2026', 'swinton2024', 'oranchuk2019', 'garrett2023', 'eliason2023', 'chavarronieto2021',
   // Belastung und Regeneration (Teil D)
   'ralston2017', 'robinson2024', 'grgic2022', 'jukic2023', 'dunn2022', 'schumann2022', 'huiberts2024', 'bosquet2007', 'mujika2003', 'foster2001', 'haddad2017',
-  'vachon2021', 'pyne2009', 'sousa2019', 'issurin2008',
+  'vachon2021', 'pyne2009', 'sousa2019', 'issurin2008', 'sporer2003', 'robineau2016',
   // Übungsbibliothek (Teil A)
   'seitz2014', 'asghari2025', 'lin2026', 'ramirezcampillo2023', 'berton2018', 'suchomel2018', 'liao2022', 'zhang2023',
   'rodriguezperea2023', 'dong2023', 'lin2024', 'zhang2025', 'vandyk2019', 'haroy2019', 'seitzhaff2016', 'alattar2022', 'rivera2017',

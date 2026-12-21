@@ -1,10 +1,11 @@
 // Feste Regeln aus Erfahrungsstand, Wiedereinstieg und Verletzungen – im Code, nicht in der KI.
 
 import { INJURY_REGIONS, type BodyRegion } from '@/config/injury-regions';
-import type { PhaseKey } from '@/config/training-config';
+import { TRAINING, type PhaseKey } from '@/config/training-config';
 import { normalize } from '@/lib/safety';
 import type { FighterProfile } from '@/types/profile';
 
+import { availabilityHint } from './availability';
 import { needsConservativePlan } from './phases';
 
 /** Alle Freitexte, in denen Verletzungen/Beschwerden stehen können. */
@@ -63,5 +64,7 @@ export function trainingNotices(profile: FighterProfile): string[] {
       );
     }
   }
+  const timeHint = availabilityHint(profile, Math.max(...Object.values(TRAINING.phaseLimits).map((l) => l.maxExtraSessionsPerWeek)));
+  if (timeHint) notes.push(timeHint);
   return notes;
 }

@@ -42,6 +42,7 @@ const phases: TrainingPhase[] = [
 
 const session = (day: TrainingPlan['phases'][number]['sessions'][number]['day'], title: string) => ({
   day,
+  startTime: '07:00',
   title,
   kind: 'kraft' as const,
   durationMin: 30,

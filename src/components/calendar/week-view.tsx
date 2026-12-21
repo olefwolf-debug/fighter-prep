@@ -53,7 +53,7 @@ function DayRow({ day, todayIso, onPick }: { day: CalendarDay; todayIso: string;
             <Text style={styles.extraText} numberOfLines={1}>
               {s.title}
             </Text>
-            <Text style={styles.extraMeta}>{s.durationMin} Min.</Text>
+            <Text style={styles.extraMeta}>{s.startTime ? `${s.startTime} · ` : ''}{s.durationMin} Min.</Text>
           </View>
         ))}
       </View>

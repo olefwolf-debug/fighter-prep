@@ -6,6 +6,7 @@ import { BODYWEIGHT, TRAINING } from '@/config/training-config';
 import { HARD_ENDURANCE_METHODS, PARAM_FIELDS, TRAINING_METHODS, type MethodId, type ParamKey } from '@/config/training-methods';
 import { isKnownSport, WEEKDAYS, type FighterProfile, type Weekday } from '@/types/profile';
 
+import { daysWithTime, freeSlots, toMin } from './availability';
 import { profileEquipmentFor, type FilteredExercise } from './exercise-filter';
 import { fightDays, weekLoad, type TrainingPhase } from './phases';
 import type { PlanExercise, PlanSession, TrainingPlan } from './plan-schema';
@@ -17,9 +18,11 @@ export function exampleDays(profile: FighterProfile): Weekday[] {
   const load = weekLoad(profile);
   const free = load.freeDays.slice(0, Math.max(0, load.freeDays.length - 1));
   const lightRegular = WEEKDAYS.map((d) => d.value).filter((d) => load.sessionsPerDay[d] === 1 && !load.hardDays.includes(d));
-  return [...free, ...lightRegular];
+  const withTime = new Set(daysWithTime(profile));
+  return [...free, ...lightRegular].filter((d) => withTime.has(d));
 }
 
+const LOAD_PHASES: readonly string[] = ['aufbau', 'spezifik', 'peak', 'belastung'];
 const MOBILITY: readonly MethodId[] = ['mobilitaet', 'rumpf_anti_rotation', 'nacken_isometrie'];
 const CONDITIONING: readonly MethodId[] = [...HARD_ENDURANCE_METHODS, 'grundlagenausdauer'];
 
@@ -66,6 +69,7 @@ export function exampleSessions(profile: FighterProfile, phases: TrainingPhase[]
   const cap = TRAINING.hardSessionIntensity - 1; // nie „hart“ → kein Konflikt mit dem Vortag harter Einheiten
   const out: Record<string, PlanSession[]> = {};
 
+  const usedInLoad = new Set<string>();
   for (const phase of phases) {
     const phaseDays = phase.key === 'taper' && fd ? days.filter((d) => d !== fd.fightDay && d !== fd.weighInDay) : days;
     const maxI = Math.min(phase.limits.maxIntensity, cap);
@@ -99,6 +103,7 @@ export function exampleSessions(profile: FighterProfile, phases: TrainingPhase[]
       ];
       sessions.push({
         day: 'mo', // wird unten gesetzt
+        startTime: '',
         title: bucket.title,
         kind: bucket.kind === 'intervalle' && exercises.every((e) => e.methode === 'grundlagenausdauer') ? 'ausdauer' : bucket.kind,
         durationMin: Math.max(TRAINING.minDurationMin, Math.min(30, phase.limits.maxDurationMin)),
@@ -108,8 +113,25 @@ export function exampleSessions(profile: FighterProfile, phases: TrainingPhase[]
         note: '',
       });
     }
-    const count = Math.min(phase.limits.maxExtraSessionsPerWeek, phaseDays.length, sessions.length);
-    out[phase.key] = sessions.slice(0, count).map((s, i) => ({ ...s, day: phaseDays[i] }));
+    // Jede Einheit an einen eigenen Tag, Startzeit = Beginn des ersten freien Abschnitts, in den sie passt.
+    // Passen nicht alle Einheiten in die freie Zeit, kommen in Belastungsphasen zuerst die Schwerpunkte,
+    // die in einer früheren Belastungsphase noch fehlten – so kommt jeder Pflicht-Schwerpunkt irgendwo vor.
+    const placed: PlanSession[] = [];
+    const freeDays = [...phaseDays];
+    const isLoad = LOAD_PHASES.includes(phase.key);
+    const short = phaseDays.length < Math.min(sessions.length, phase.limits.maxExtraSessionsPerWeek);
+    const order = isLoad && short ? [...sessions.filter((s) => !usedInLoad.has(s.title)), ...sessions.filter((s) => usedInLoad.has(s.title))] : sessions;
+    for (const s of order) {
+      if (placed.length >= phase.limits.maxExtraSessionsPerWeek) break;
+      const light = s.intensity <= TRAINING.lightMaxIntensity;
+      const idx = freeDays.findIndex((d) => freeSlots(profile, d, light).some((w) => toMin(w.end) - toMin(w.start) >= s.durationMin));
+      if (idx < 0) continue;
+      const day = freeDays.splice(idx, 1)[0];
+      const slot = freeSlots(profile, day, light).find((w) => toMin(w.end) - toMin(w.start) >= s.durationMin)!;
+      placed.push({ ...s, day, startTime: slot.start });
+    }
+    out[phase.key] = placed;
+    if (isLoad) placed.forEach((s) => usedInLoad.add(s.title));
   }
   return out;
 }

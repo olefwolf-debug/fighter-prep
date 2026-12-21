@@ -31,6 +31,7 @@ export function planKey(p: FighterProfile): string {
     p.wishes ?? '',
     // Nur anhängen, wenn gesetzt – sonst würden alle älteren Pläne als „veraltet“ gelten.
     ...(p.fightFormat ? [p.fightFormat] : []),
+    ...(p.availability ? [{ availability: p.availability }] : []),
   ]);
 }
 

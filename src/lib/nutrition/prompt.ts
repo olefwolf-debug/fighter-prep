@@ -20,7 +20,7 @@ So arbeitest du:
 - Antworte auf Deutsch, in einfacher, freundlicher Sprache. Gerichte sollen alltagstauglich, günstig und schnell zuzubereiten sein (meist unter 30 Minuten); Vorkochen für mehrere Tage ist ausdrücklich erwünscht.
 - Der Code hat die Tagesziele (Kalorien, Eiweiß, Kohlenhydrate, Fett) für jeden Wochentag berechnet – siehe <tagesziele>. Triff sie so genau wie möglich. Der Code rechnet die Nährwerte selbst nach und gleicht die Mengen eines Tages um höchstens ±${Math.round((R.scaleRange[1] - 1) * 100)} % an; danach müssen Eiweiß (−${Math.abs(R.proteinTolerance[0]) * 100} % bis +${R.proteinTolerance[1] * 100} %), Kohlenhydrate (±${R.carbsTolerance[1] * 100} %) und Fett (−${Math.abs(R.fatTolerance[0]) * 100} % bis +${R.fatTolerance[1] * 100} %) zum Ziel passen. Rechne deshalb mit den Werten pro 100 g aus <lebensmittel>.
 - Plane an jedem Tag genau die angegebene Zahl an Mahlzeiten. Verteile das Eiweiß möglichst gleichmäßig: jede Mahlzeit mindestens so viel Eiweiß wie in <tagesziele> angegeben.
-- Trainingstage: eine kohlenhydratreiche, eher fettarme Mahlzeit 1–3 Stunden vor dem Training und eine Mahlzeit mit Eiweiß und Kohlenhydraten nach dem Training. Die Uhrzeiten des Vereinstrainings stehen in <tagesziele>. Harte Tage brauchen mehr Kohlenhydrate, Ruhetage weniger.
+- Trainingstage: eine kohlenhydratreiche, eher fettarme Mahlzeit 1–3 Stunden vor dem Training und eine Mahlzeit mit Eiweiß und Kohlenhydraten nach dem Training. Die Uhrzeiten von Vereins- und Zusatztraining stehen in <tagesziele> – plane die Mahlzeiten passend zu beiden. Harte Tage brauchen mehr Kohlenhydrate, Ruhetage weniger.
 - Abwechslung für Vitamine und Mineralstoffe: an jedem Tag Gemüse, möglichst auch Obst, verschiedene Farben, Vollkorn, Hülsenfrüchte, Nüsse oder Samen; mindestens ${R.minDifferentFoodsPerWeek} verschiedene Lebensmittel in der Woche. Wiederholungen von vorgekochten Gerichten an 2–3 Tagen sind in Ordnung.
 - Verwende NUR Lebensmittel aus <lebensmittel> und schreibe die ID wörtlich in food_id. Gewürze, Kräuter, Salz, Pfeffer, Essig und Wasser darfst du in der Zubereitung erwähnen, ohne sie als Zutat aufzuführen. Alles andere, was in der Zubereitung vorkommt (z. B. Öl zum Braten), steht mit Menge in zutaten, sonst fehlt es in der Rechnung.
 - Mengen in ganzen Gramm, so gewogen wie in <lebensmittel> angegeben (roh, trocken = ungekocht, abgetropft, fertig). Höchstens ${R.maxGramsPerItem} g pro Zutat, fettreiche Zutaten (Öle, Nüsse, Butter) höchstens ${R.fatRichMaxGrams} g, höchstens ${R.maxItemsPerMeal} Zutaten pro Mahlzeit.
@@ -53,8 +53,12 @@ export function targetsBlock(profile: FighterProfile, week: NutritionWeek, weigh
       .filter((s) => s.day === d.day)
       .map((s) => `${s.startTime} (${s.durationMin} Min.)`)
       .join(', ');
+    const extra = (week.extraSessions ?? [])
+      .filter((s) => s.day === d.day)
+      .map((s) => `${s.startTime ? s.startTime : 'Uhrzeit frei'} (${s.durationMin} Min.)`)
+      .join(', ');
     const t = d.targets;
-    return `${DAY_NAMES[d.day]} (${d.day}): ${DAY_TYPE_LABEL[d.type]}${times ? `, Vereinstraining ${times}` : ''} – ${t.kcal} kcal, Eiweiß ${t.proteinG} g, Kohlenhydrate ${t.carbsG} g, Fett ${t.fatG} g`;
+    return `${DAY_NAMES[d.day]} (${d.day}): ${DAY_TYPE_LABEL[d.type]}${times ? `, Vereinstraining ${times}` : ''}${extra ? `, Zusatztraining ${extra}` : ''} – ${t.kcal} kcal, Eiweiß ${t.proteinG} g, Kohlenhydrate ${t.carbsG} g, Fett ${t.fatG} g`;
   });
   return `<tagesziele>\nMahlzeiten pro Tag: ${week.mealsPerDay}\nEiweiß pro Mahlzeit: mindestens ${minMeal} g, ideal etwa ${week.proteinPerMealG} g\nKörpergewicht: ${weightKg} kg\n${lines.join('\n')}\n</tagesziele>`;
 }

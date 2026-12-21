@@ -6,7 +6,24 @@ import { MEALS, validMeals } from '@/config/safety-config';
 import { WEIGHT_LOSS } from '@/config/weight-loss-config';
 import { MAX_YEARS_AHEAD, fightDateBounds } from '@/lib/calendar';
 import { charCount, sanitizeFreeText } from '@/lib/free-text';
-import { EQUIPMENT, INTOLERANCES, isKnownSport, type Comeback, type FighterProfile, type ProfileDraft, type TrainingSession } from '@/types/profile';
+import { TRAINING } from '@/config/training-config';
+import { availabilityHint, toMin } from '@/lib/training/availability';
+import {
+  EQUIPMENT,
+  INTOLERANCES,
+  WEEKDAYS,
+  emptyAvailabilityDraft,
+  isKnownSport,
+  newId,
+  type Availability,
+  type Comeback,
+  type FighterProfile,
+  type ProfileDraft,
+  type TimeWindow,
+  type TrainingSession,
+  type Weekday,
+  type WindowDraft,
+} from '@/types/profile';
 
 export type ValidationErrors = Record<string, string>;
 
@@ -145,6 +162,9 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
     errors.sessions = `Bitte höchstens ${L.sessions} Trainingseinheiten eintragen.`;
   }
 
+  // Freie Zeiten für Zusatztraining (freiwillig)
+  const availability = validateAvailability(draft, errors);
+
   // Ausrüstung
   checkLength(errors, 'equipmentOther', draft.equipmentOther, L.short);
   checkLength(errors, 'injuries', draft.injuries, L.long);
@@ -240,6 +260,7 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
       cutSupervised: draft.experience === 'anfaenger' && !noFight && draft.weightCutWanted === true ? draft.cutSupervised === true : false,
       wishes: sanitizeFreeText(wishes, L.wishes),
       fightFormat,
+      availability,
     },
   };
 }
@@ -331,5 +352,67 @@ export function profileToDraft(p: FighterProfile): ProfileDraft {
     comebackClearance: p.comeback?.clearance ?? null,
     cutSupervised: p.cutSupervised ?? false,
     wishes: p.wishes ?? '',
+    availabilityOn: !!p.availability,
+    availability: availabilityToDraft(p.availability ?? null),
   };
+}
+
+/**
+ * Ehrlicher Hinweis direkt im Formular: Wie viele Zusatzeinheiten passen in die angegebenen Zeiten?
+ * Nutzt nur die schon gültigen Einheiten und Fenster.
+ */
+export function draftAvailabilityHint(draft: ProfileDraft): string | null {
+  const availability = validateAvailability(draft, {});
+  if (!availability) return null;
+  const trainingSessions: TrainingSession[] = draft.sessions.flatMap((s) => {
+    const start = normTime(s.startTime);
+    const dur = parseNumber(s.durationMin);
+    return s.day && start && dur ? [{ id: s.id, day: s.day, startTime: start, durationMin: dur, intensity: s.intensity ?? 5, type: '' }] : [];
+  });
+  const recommended = Math.max(...Object.values(TRAINING.phaseLimits).map((l) => l.maxExtraSessionsPerWeek));
+  return availabilityHint({ trainingSessions, availability } as FighterProfile, recommended);
+}
+
+/** Zeitfenster aus dem Formular prüfen. Nicht angehakt → null (= keine Angabe). */
+function validateAvailability(draft: ProfileDraft, errors: Record<string, string>): Availability | null {
+  if (!draft.availabilityOn) return null;
+  const src = draft.availability ?? emptyAvailabilityDraft();
+  const out = {} as Availability;
+  for (const { value: day, label } of WEEKDAYS) {
+    const list: TimeWindow[] = [];
+    for (const w of src[day] ?? []) {
+      const key = `availability.${day}.${w.id}`;
+      const start = normTime(w.start);
+      const end = normTime(w.end);
+      if (!start || !end) {
+        errors[key] = 'Bitte Beginn und Ende wählen.';
+        continue;
+      }
+      if (toMin(end) - toMin(start) < TRAINING.minWindowMin) {
+        errors[key] = `Das Ende muss mindestens ${TRAINING.minWindowMin} Minuten nach dem Beginn liegen.`;
+        continue;
+      }
+      if (list.some((x) => toMin(start) < toMin(x.end) && toMin(x.start) < toMin(end))) {
+        errors[key] = `Überschneidet sich mit einem anderen Zeitfenster am ${label}.`;
+        continue;
+      }
+      list.push({ start, end });
+    }
+    if (list.length > TRAINING.maxWindowsPerDay) errors.availability = `Höchstens ${TRAINING.maxWindowsPerDay} Zeitfenster pro Tag.`;
+    out[day] = list.sort((a, b) => a.start.localeCompare(b.start));
+  }
+  return out;
+}
+
+const normTime = (t: string): string | null => {
+  if (!isValidTime(t)) return null;
+  const [h, m] = t.trim().split(':');
+  return `${h.padStart(2, '0')}:${m}`;
+};
+
+function availabilityToDraft(a: Availability | null): Record<Weekday, WindowDraft[]> {
+  const out = emptyAvailabilityDraft();
+  if (!a) return out;
+  for (const { value } of WEEKDAYS) out[value] = (a[value] ?? []).map((w) => ({ id: newId(), start: w.start, end: w.end }));
+  return out;
 }

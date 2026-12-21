@@ -4,7 +4,7 @@
 import { validMeals } from '@/config/safety-config';
 import type { StoredTrainingPlan } from '@/lib/storage';
 import type { DisplayPlan, DisplaySession } from '@/lib/training/plan-schema';
-import { emptyDraft, type FighterProfile, type ProfileDraft } from '@/types/profile';
+import { emptyDraft, type Availability, type FighterProfile, type ProfileDraft, type Weekday } from '@/types/profile';
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
@@ -40,7 +40,23 @@ export function migrateProfile(raw: unknown): FighterProfile | null {
       isObject(p.fightFormat) && typeof p.fightFormat.rounds === 'number' && typeof p.fightFormat.roundMin === 'number'
         ? { rounds: p.fightFormat.rounds, roundMin: p.fightFormat.roundMin }
         : null,
+    availability: migrateAvailability(p.availability),
   };
+}
+
+const DAYS: Weekday[] = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'];
+
+/** Zeitfenster absichern: alles Unlesbare → keine Angabe (null). */
+function migrateAvailability(raw: unknown): Availability | null {
+  if (!isObject(raw)) return null;
+  const out = {} as Availability;
+  for (const d of DAYS) {
+    out[d] = arr(raw[d])
+      .filter(isObject)
+      .filter((w) => typeof w.start === 'string' && typeof w.end === 'string')
+      .map((w) => ({ start: w.start as string, end: w.end as string }));
+  }
+  return out;
 }
 
 /** Formular-Entwurf: fehlende Felder aus dem leeren Entwurf übernehmen. */
@@ -71,6 +87,8 @@ function migrateSession(raw: unknown): DisplaySession | null {
   return {
     ...(raw as unknown as DisplaySession),
     title: str(raw.title, 'Zusatzeinheit'),
+    // Alte Pläne (vor 21.12.2026) haben keine Uhrzeit → leer, die Anzeige lässt sie dann weg.
+    startTime: str(raw.startTime),
     durationMin: num(raw.durationMin),
     intensity: num(raw.intensity),
     equipment: arr(raw.equipment).filter((x): x is string => typeof x === 'string'),

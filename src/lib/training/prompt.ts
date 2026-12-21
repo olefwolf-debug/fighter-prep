@@ -21,6 +21,7 @@ import {
   type ParamKey,
 } from '@/config/training-methods';
 import { promptSafe } from '@/lib/free-text';
+import { availabilityLines } from '@/lib/training/availability';
 import {
   COMEBACK_REASONS,
   EXPERIENCES,
@@ -213,6 +214,9 @@ ${experienceLines(profile)}
 
 Reguläres Training pro Woche (bleibt unverändert):
 ${regular}
+
+${availabilityLines(profile)}
+
 Tage mit harter regulärer Einheit (Intensität ≥ ${TRAINING.hardSessionIntensity}): ${load.hardDays.join(', ') || 'keine'} – dort Zusatzeinheiten höchstens Intensität ${TRAINING.maxIntensityOnHardDay}.
 ${restDayLine}
 
