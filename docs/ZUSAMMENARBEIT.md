@@ -31,6 +31,7 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 | Wer | Was | Dateien | Seit |
 |-----|-----|---------|------|
+| Cloud-Chat (Zweig `claude/paket4-kalender`) | Paket 4 (Übungsbibliothek an KI) + Kalender: Gesamtansicht, Zurück-Button | `src/lib/training/*`, `src/ai/*`, `src/components/training-plan-view.tsx`, `src/components/calendar/*`, `src/app/kalender.tsx`, `src/app/trainingsplan.tsx`, `src/lib/plan-calendar.ts`, `src/lib/migrate.ts`, `src/lib/demo.ts`, `docs/sources.md` | 21.12.2026 |
 
 ## Verlauf
 

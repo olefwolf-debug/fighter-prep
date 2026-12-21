@@ -208,3 +208,22 @@ Jede Übung gehört zu einer Belegs-Gruppe (`EVIDENCE` in `src/data/exercises/ty
 **Bewusst nicht aufgenommen:** Sit-ups/Crunches und Russian Twist mit Last (Rumpfstudien sprechen eher für Stabilisations- und Wurfübungen; Wirbelsäule unter Beugung und Drehung), Kniebeugen auf wackligem Untergrund (weniger Kraft, kein Vorteil belegt), Nackenbrücke auf dem Kopf (hohe Last auf die Halswirbelsäule, ohne Trainer zu riskant), schwere Strongman-Steine (`serafim2023`), Schattenboxen mit Hanteln (verändert die Schlagtechnik, kein Beleg), Schlitten (keine passende Ausrüstung in der App; Widerstandssprints mit Band stattdessen).
 
 **App-Standard in der Bibliothek:** Relevanz 0–2 je Sportart, Schwierigkeit 1–3, „für Jugendliche geeignet“ (ohne Trainer-Aufsicht vorsichtig: keine Gewichtheben-Übungen mit Langhantel, kein Niedersprung, keine schweren Klimmzüge mit Zusatzgewicht), Höchstschwierigkeit 2 für Anfänger und im Wiedereinstieg nach Verletzung/Krankheit oder ab 1 Monat Pause, „Komplettes Fitnessstudio“ = Kurz- und Langhantel, Kettlebell, Klimmzugstange, Band, Medizinball, Handtuch, Ergometer, Rudergerät.
+
+## 11. Anschluss an die KI und Prüfregeln (Paket 4)
+
+Seit Paket 4 bekommt die KI pro Anfrage nur die vorgefilterte Übungsliste (`planExercises` in `src/lib/training/plan-exercises.ts` = Filter aus Abschnitt 10, zusätzlich ohne Übungen, deren Name einen bei Beschwerden gesperrten Begriff enthält), das Sportprofil und die erlaubten Methoden je Phase mit ihren Parameterbereichen (Abschnitt 6). Sie antwortet pro Übung nur mit `exercise_id` + `methode` + Parametern; Name, Ausführung und Technik zeigt die App aus der Bibliothek. Der Leitfaden `src/ai/training-guide.md` fasst diese Datei und die Config in eigenen Worten zusammen (keine neuen Zahlen).
+
+Neue Prüfregeln in `validate-plan.ts` – Quelle bzw. `APP_STANDARD`:
+
+| Regel | Wert | Quelle |
+|---|---|---|
+| Übung nur aus der gefilterten Liste, Methode muss zur Übung passen und für Erfahrung/Alter erlaubt sein | – | Abschnitte 6 und 10 |
+| Methode nur in ihren Phasen und nur, wenn ihre Mindest-Intensität unter der Phasen-Grenze liegt | – | `training-methods.ts` (Phasen je Methode) |
+| Parameter (Sätze, Wdh., Halten, Belastung, Pause, Dauer, % 1RM, Reserve, Intensität) im Bereich der Methode; fremde Parameter nicht erlaubt; % 1RM darf fehlen (Körpergewicht) | Bereiche aus `training-methods.ts` | Abschnitt 6; „% 1RM darf fehlen“ `APP_STANDARD` |
+| Intensität einer Übung ≤ Intensität der Einheit | – | `APP_STANDARD` |
+| Schnellkraft-Methoden und harte Intervalle nicht in derselben Einheit | Gruppen `POWER_METHODS`, `HARD_ENDURANCE_METHODS` | `schumann2022`; Zuordnung der Methoden zu den Gruppen `APP_STANDARD` |
+| Keine Zusatzeinheit mit Intensität ≥ 8 am Vortag einer harten regulären Einheit | Schwelle = `hardSessionIntensity` (8) | `LOAD_RULES.noHardBeforeHardClubSession` (`APP_STANDARD`) |
+| Sport-Passung 1: Qualitäten mit Gewichtung 3 müssen in einer Belastungsphase (Aufbau, Spezifik, Peak, Belastung) mit einer passenden Methode vorkommen – nur wenn das machbar ist | `SPORT_FIT.topQualityWeight`, `SPORT_FIT.qualityPhases` | `APP_STANDARD` (Gewichtungen selbst: Abschnitte 2–4) |
+| Sport-Passung 2: mindestens 40 % der Übungen mit Relevanz 2 für die Sportart, wenn die Liste mindestens 5 solche Übungen enthält | `SPORT_FIT.minShareTopRelevance`, `minTopRelevanceOptions` | `APP_STANDARD` |
+
+**Fitness-Ermüdungs-Modell im Leitfaden:** als einfaches Denkmodell beschrieben (ohne Zahlen, `APP_STANDARD`); keine eigene Quelle in dieser Liste. Die praktische Folgerung (Umfang runter, Intensität halten) ist durch `bosquet2007` und `mujika2003` belegt.

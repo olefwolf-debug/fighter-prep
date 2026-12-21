@@ -8,8 +8,8 @@ import type { FighterProfile } from '@/types/profile';
 
 import type { PlanFeedback } from './feedback';
 import { calcPhases, noRoomForExtra, type TrainingPhase } from './phases';
-import { TrainingPlanSchema, type TrainingPlan } from './plan-schema';
-import { TRAINING_SYSTEM_PROMPT, buildTrainingUserPrompt } from './prompt';
+import { TrainingPlanSchema, type DisplayPlan, type TrainingPlan } from './plan-schema';
+import { buildTrainingSystem, buildTrainingUserPrompt } from './prompt';
 import { validatePlan } from './validate-plan';
 
 export const MODEL = 'claude-opus-5-5';
@@ -26,7 +26,10 @@ export interface ModelReply {
   stopReason: string | null;
 }
 
-export type CallModel = (messages: ConversationMessage[]) => Promise<ModelReply>;
+export type SystemBlocks = Anthropic.Beta.BetaTextBlockParam[];
+
+/** messages = Gespräch; system = stabiler Teil (mit Cache-Markierung) + Datenblöcke dieser Anfrage. */
+export type CallModel = (messages: ConversationMessage[], system: SystemBlocks) => Promise<ModelReply>;
 
 export class PlanGenerationError extends Error {
   constructor(
@@ -39,14 +42,14 @@ export class PlanGenerationError extends Error {
 
 /** Der echte Aufruf bei Anthropic. */
 export function createClaudeCaller(client: Anthropic = new Anthropic()): CallModel {
-  return async (messages) => {
+  return async (messages, system) => {
     const response = await client.beta.messages.parse({
       model: MODEL,
       max_tokens: 16000,
       betas: ['server-side-fallback-2026-07-01'],
       fallbacks: 'default',
       output_config: { effort: 'medium', format: betaZodOutputFormat(TrainingPlanSchema) },
-      system: TRAINING_SYSTEM_PROMPT,
+      system,
       messages,
     });
     return {
@@ -85,7 +88,7 @@ export interface GenerateOptions {
   /** „Plan anpassen“: Rückmeldung des Kämpfers (Datenblock, lockert nie Grenzen). */
   feedback?: PlanFeedback | null;
   /** Bisheriger Plan als Kurzfassung für die Anpassung. */
-  previous?: TrainingPlan | null;
+  previous?: DisplayPlan | null;
 }
 
 export async function generateTrainingPlan(
@@ -102,11 +105,12 @@ export async function generateTrainingPlan(
   // Kein Platz für Zusatztraining: ohne (bezahlten) KI-Aufruf direkt erklären.
   if (noRoomForExtra(profile)) return { plan: noExtraTrainingPlan(phases), phases };
 
+  const system = buildTrainingSystem(profile, phases);
   const messages: ConversationMessage[] = [{ role: 'user', content: buildTrainingUserPrompt(profile, phases, todayIso, options.feedback, options.previous) }];
   let lastErrors: string[] = [];
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-    const reply = await callModel(messages);
+    const reply = await callModel(messages, system);
 
     if (reply.stopReason === 'refusal') {
       throw new PlanGenerationError('Die KI hat die Anfrage abgelehnt. Bitte prüfe deine Freitext-Angaben.', 422);

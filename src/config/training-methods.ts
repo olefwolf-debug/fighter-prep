@@ -285,3 +285,29 @@ export function methodsForPhase(ids: readonly MethodId[], phase: PhaseKey, exper
   }
   return [...out.values()];
 }
+
+/**
+ * Schnellkraft-Methoden und harte Ausdauer-Methoden: nicht in derselben Einheit
+ * (Schnellkraft leidet in derselben Einheit, ab 3 h Abstand nicht mehr – schumann2022, LOAD_RULES.hoursEnduranceToPower).
+ * Welche Methode in welche Gruppe gehört, ist App-Standard (Zuordnung nach Ziel der Methode).
+ */
+export const POWER_METHODS: readonly MethodId[] = ['schnellkraft_kontrast', 'plyometrie', 'ballistik_medizinball', 'rotation_explosiv'];
+export const HARD_ENDURANCE_METHODS: readonly MethodId[] = ['runden_hiit', 'sprint_intervalle', 'tempo_intervalle'];
+
+/** Parameter einer Methode → Feld im Antwortformat der KI (Paket 4). */
+export const PARAM_FIELDS = {
+  sets: 'saetze',
+  reps: 'wdh',
+  holdSec: 'halten_s',
+  workSec: 'belastung_s',
+  restSec: 'pause_s',
+  durationMin: 'dauer_min',
+  loadPct1RM: 'last_prozent_1rm',
+  rir: 'rir',
+  intensity: 'intensitaet',
+} as const satisfies Record<Exclude<keyof MethodParams, 'perWeek'>, string>;
+export type ParamKey = keyof typeof PARAM_FIELDS;
+export type ParamField = (typeof PARAM_FIELDS)[ParamKey];
+
+/** Diese Parameter dürfen fehlen, auch wenn die Methode einen Bereich hat (z. B. % 1RM bei Körpergewicht). */
+export const OPTIONAL_PARAMS: readonly ParamKey[] = ['loadPct1RM'];

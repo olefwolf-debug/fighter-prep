@@ -48,6 +48,7 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "test": "jest",
+    "leitfaden": "node scripts/leitfaden.mjs",
     "vorschau:bauen": "node scripts/vorschau.mjs",
     "vorschau": "node scripts/vorschau.mjs --hochladen"
   },

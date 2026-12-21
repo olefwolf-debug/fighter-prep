@@ -2,6 +2,7 @@
 // Fehlende neue Felder bekommen Standardwerte, damit nichts kaputtgeht. Unbrauchbares → null.
 
 import type { StoredTrainingPlan } from '@/lib/storage';
+import type { DisplayPlan, DisplaySession } from '@/lib/training/plan-schema';
 import { emptyDraft, type FighterProfile, type ProfileDraft } from '@/types/profile';
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -48,20 +49,60 @@ export function migrateDraft(raw: unknown): ProfileDraft | null {
   return draft;
 }
 
-/** Gespeicherter Trainingsplan: neue Felder ergänzen. */
+const str = (v: unknown, fallback = '') => (typeof v === 'string' ? v : fallback);
+const num = (v: unknown, fallback = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
+const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+
+/**
+ * Einheit absichern: Fehlende Felder bekommen harmlose Werte, damit die Anzeige nie abstürzt.
+ * Übungen im alten Format ({ name, dose }) bleiben erhalten – die Anzeige erkennt sie und zeigt „Alter Plan – neu erstellen“.
+ */
+function migrateSession(raw: unknown): DisplaySession | null {
+  if (!isObject(raw)) return null;
+  const exercises = arr(raw.exercises)
+    .filter(isObject)
+    .map((e) =>
+      typeof e.exercise_id === 'string'
+        ? (e as unknown as DisplaySession['exercises'][number])
+        : { name: str(e.name, 'Übung'), dose: str(e.dose) },
+    );
+  return {
+    ...(raw as unknown as DisplaySession),
+    title: str(raw.title, 'Zusatzeinheit'),
+    durationMin: num(raw.durationMin),
+    intensity: num(raw.intensity),
+    equipment: arr(raw.equipment).filter((x): x is string => typeof x === 'string'),
+    note: str(raw.note),
+    exercises,
+  };
+}
+
+/** Gespeicherter Trainingsplan: neue Felder ergänzen, alte Formate lesbar halten. */
 export function migrateStoredPlan(raw: unknown): StoredTrainingPlan | null {
   if (!isObject(raw) || !isObject(raw.plan) || !Array.isArray(raw.phases) || !isObject(raw.profile)) return null;
   const profile = migrateProfile(raw.profile);
   if (!profile) return null;
   const s = raw as unknown as StoredTrainingPlan;
+  const plan = raw.plan as Record<string, unknown>;
+  const phases = arr(plan.phases)
+    .filter(isObject)
+    .map((p) => ({
+      ...(p as unknown as DisplayPlan['phases'][number]),
+      focus: str(p.focus),
+      explanation: str(p.explanation),
+      sessions: arr(p.sessions).map(migrateSession).filter((x): x is DisplaySession => x !== null),
+    }));
   return {
     ...s,
     profile,
     version: typeof s.version === 'number' ? s.version : 1,
     plan: {
-      ...s.plan,
-      wuensche_umgesetzt: s.plan.wuensche_umgesetzt ?? [],
-      wuensche_nicht_umgesetzt: s.plan.wuensche_nicht_umgesetzt ?? [],
+      ...(plan as unknown as DisplayPlan),
+      phases,
+      injuryNote: str(plan.injuryNote),
+      generalTips: arr(plan.generalTips).filter((x): x is string => typeof x === 'string'),
+      wuensche_umgesetzt: arr(plan.wuensche_umgesetzt).filter((x): x is string => typeof x === 'string'),
+      wuensche_nicht_umgesetzt: arr(plan.wuensche_nicht_umgesetzt).filter((x): x is string => typeof x === 'string'),
     },
   };
 }

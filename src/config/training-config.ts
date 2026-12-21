@@ -219,6 +219,33 @@ export const TAPER_EVIDENCE = {
   frequencyReductionMaxPct: { value: 20, ref: ['mujika2003'], note: 'Häufigkeit höchstens um ca. 20 % senken.' },
 } satisfies Record<string, SourcedRule<unknown>>;
 
+/**
+ * Sport-Passung (Paket 4): Der KI-Plan muss erkennbar zur Sportart passen. Prüfung in validate-plan.ts.
+ * Alle Werte sind App-Standard (keine Studienzahlen) – die Gewichtungen selbst stammen aus den Sportprofilen.
+ */
+export const SPORT_FIT = {
+  /** Qualitäten mit dieser Gewichtung im Sportprofil müssen im Plan mit einer passenden Methode vorkommen (sofern machbar). */
+  topQualityWeight: {
+    value: 3,
+    ref: [APP_STANDARD],
+    note: 'Höchste Stufe der App-Skala 0–3. Nur Pflicht, wenn eine passende Methode für Erfahrung, Alter, Phasen-Intensität und vorhandene Übungen überhaupt möglich ist.',
+  },
+  /** Nur in diesen Phasen zählen die Pflicht-Schwerpunkte (Taper, Kampfwoche, Einstieg und Entlastung sollen nicht überladen werden). */
+  qualityPhases: {
+    value: ['aufbau', 'spezifik', 'peak', 'belastung'] as const,
+    ref: [APP_STANDARD],
+    note: 'Ein Camp nur aus Taper und Kampfwoche hat keine Schwerpunkt-Pflicht; die Relevanz-Regel gilt trotzdem.',
+  },
+  /** Mindestanteil der Übungen im Plan mit Relevanz 2 („sehr passend“) für die Sportart. */
+  minShareTopRelevance: {
+    value: 0.4,
+    ref: [APP_STANDARD],
+    note: 'Gilt nur, wenn die gefilterte Liste genug sehr passende Übungen enthält (minTopRelevanceOptions). Verhindert Pläne, die für jede Sportart gleich aussehen könnten.',
+  },
+  /** Ab so vielen sehr passenden Übungen in der gefilterten Liste gilt der Mindestanteil. */
+  minTopRelevanceOptions: { value: 5, ref: [APP_STANDARD], note: 'Bei sehr wenig Ausrüstung kann die Auswahl klein sein – dann keine Anteils-Pflicht.' },
+} satisfies Record<string, SourcedRule<unknown>>;
+
 /** Monitoring für später: Session-RPE = RPE (0–10) × Minuten. */
 export const MONITORING = {
   sessionRpe: { value: 'RPE × Minuten', ref: ['foster2001', 'haddad2017', 'slimani2017rpe'], note: 'Gültig auch im Kampfsport.' },

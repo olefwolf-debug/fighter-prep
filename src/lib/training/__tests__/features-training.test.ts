@@ -5,6 +5,9 @@ import { calcPlanBasis } from '@/lib/calc/plan-basis';
 import { TrainingPlanRequestSchema } from '@/lib/profile-schema';
 import type { FighterProfile } from '@/types/profile';
 
+import { exerciseById } from '@/data/exercises';
+
+import { examplePlan, exampleParams } from '../example-plan';
 import { generateTrainingPlan, type CallModel, type ModelReply } from '../generate';
 import { calcPhases, comebackWeeks, needsConservativePlan } from '../phases';
 import type { TrainingPlan } from '../plan-schema';
@@ -41,30 +44,14 @@ function profile(o: Partial<FighterProfile> = {}): FighterProfile {
   };
 }
 
-function planFor(p: FighterProfile, exercise = 'Rudern mit Kurzhantel'): TrainingPlan {
-  return {
-    phases: calcPhases(p, TODAY).map((ph) => ({
-      phase: ph.key,
-      focus: 'Fokus',
-      explanation: 'Erklärung',
-      sessions: [
-        {
-          day: 'di' as const,
-          title: 'Kraft Oberkörper',
-          kind: 'kraft' as const,
-          durationMin: Math.min(30, ph.limits.maxDurationMin),
-          intensity: Math.min(4, ph.limits.maxIntensity),
-          equipment: ['Kurzhanteln'],
-          exercises: [{ name: exercise, dose: '3 × 10' }],
-          note: '',
-        },
-      ],
-    })),
-    injuryNote: p.injuries || p.comeback ? 'Wird geschont.' : '',
-    generalTips: ['Viel schlafen'],
-    wuensche_umgesetzt: [],
-    wuensche_nicht_umgesetzt: [],
-  };
+/** Gültiger Plan (neues Format); optional wird in der ersten Einheit eine Übung ergänzt. */
+function planFor(p: FighterProfile, extraExerciseId?: string): TrainingPlan {
+  const plan = examplePlan(p, calcPhases(p, TODAY));
+  if (extraExerciseId) {
+    const ex = exerciseById(extraExerciseId)!;
+    plan.phases[0].sessions[0].exercises.push(exampleParams(ex.id, ex.methoden[0]));
+  }
+  return plan;
 }
 
 const reply = (plan: TrainingPlan | null, stopReason = 'end_turn'): ModelReply => ({
@@ -90,7 +77,7 @@ describe('Erfahrungsstand', () => {
     const p = profile({ experience: 'anfaenger' });
     expect(maxTestsForbidden(p, 'peak')).toBe(true);
     const plan = planFor(p);
-    plan.phases[0].sessions[0].exercises.push({ name: '1RM Test Kreuzheben', dose: '1 × 1' });
+    plan.phases[0].sessions[0].note = '1RM Test Kreuzheben';
     expect(validatePlan(plan, calcPhases(p, TODAY), p).join(' ')).toMatch(/Maximaltest/);
     expect(buildTrainingUserPrompt(p, calcPhases(p, TODAY), TODAY)).toContain('Keine Maximaltests');
   });
@@ -157,9 +144,9 @@ describe('Wiedereinstieg', () => {
   it('verletzte Region (Knie) → keine Sprünge/Kniebeugen', () => {
     const p = back({ reason: 'verletzung', clearance: true, note: 'Kreuzband links operiert' });
     expect(injuredRegions(p)).toContain('knie');
-    const plan = planFor(p, 'Box Jumps');
-    expect(validatePlan(plan, calcPhases(p, TODAY), p).join(' ')).toMatch(/Knie/);
-    expect(validatePlan(planFor(p, 'Rudern mit Kurzhantel'), calcPhases(p, TODAY), p)).toEqual([]);
+    const plan = planFor(p, 'kastensprung');
+    expect(validatePlan(plan, calcPhases(p, TODAY), p).join(' ')).toMatch(/Knie|nicht freigegeben/);
+    expect(validatePlan(planFor(p), calcPhases(p, TODAY), p)).toEqual([]);
     expect(buildTrainingUserPrompt(p, calcPhases(p, TODAY), TODAY)).toMatch(/Knie/);
   });
 

@@ -5,7 +5,7 @@
 import type { PhaseKey } from '@/config/training-config';
 import { monthGrid, toIso } from '@/lib/calendar';
 import { weekdayOf, type FightDays, type TrainingPhase } from '@/lib/training/phases';
-import type { PlanSession, TrainingPlan } from '@/lib/training/plan-schema';
+import type { DisplayPlan, DisplaySession } from '@/lib/training/plan-schema';
 import type { TrainingSession } from '@/types/profile';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -20,7 +20,7 @@ export interface CalendarDay {
   /** Reguläres Training an diesem Tag, nach Uhrzeit sortiert. */
   regular: TrainingSession[];
   /** Zusatzeinheiten aus dem Plan. */
-  extra: PlanSession[];
+  extra: DisplaySession[];
   isFight: boolean;
   isWeighIn: boolean;
 }
@@ -59,7 +59,7 @@ export function phaseOn(phases: TrainingPhase[], iso: string): TrainingPhase | n
 export function calendarDay(
   iso: string,
   phases: TrainingPhase[],
-  plan: TrainingPlan,
+  plan: DisplayPlan,
   regular: TrainingSession[],
   fight?: FightDays,
 ): CalendarDay {

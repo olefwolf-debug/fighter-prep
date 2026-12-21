@@ -8,7 +8,8 @@ import { Chip } from '@/components/form';
 import { phaseColor } from '@/config/phase-colors';
 import { formatGermanDate } from '@/lib/profile-validation';
 import { phaseDurationLabel, type FightDays, type TrainingPhase } from '@/lib/training/phases';
-import type { PlanSession, TrainingPlan } from '@/lib/training/plan-schema';
+import { exerciseDisplay } from '@/lib/training/exercise-dose';
+import { isLegacyExercise, type AnyExercise, type DisplayPlan, type DisplaySession } from '@/lib/training/plan-schema';
 import { SESSION_KIND_LABEL } from '@/lib/training/session-kinds';
 import { colors, radius } from '@/theme';
 import { WEEKDAYS, type TrainingSession } from '@/types/profile';
@@ -29,32 +30,64 @@ function RegularItem({ s }: { s: TrainingSession }) {
   );
 }
 
-export function ExtraItem({ s }: { s: PlanSession }) {
+/** Eine Übung: Name und Dosierung; antippen zeigt Ausführung und Technik aus der Bibliothek. */
+function ExerciseRow({ e }: { e: AnyExercise }) {
+  const [open, setOpen] = useState(false);
+  if (isLegacyExercise(e)) {
+    return (
+      <View style={styles.exercise}>
+        <Text style={styles.exName}>• {e.name}</Text>
+        {e.dose ? <Text style={styles.exDose}>{e.dose}</Text> : null}
+      </View>
+    );
+  }
+  const d = exerciseDisplay(e);
+  return (
+    <Pressable onPress={() => setOpen((o) => !o)} role="button" aria-expanded={open} style={styles.exercise} hitSlop={4}>
+      <View style={styles.exHead}>
+        <Text style={styles.exName}>• {d.name}</Text>
+        {d.exercise ? <Text style={styles.exToggle}>{open ? 'weniger' : 'Wie geht das?'}</Text> : null}
+      </View>
+      <Text style={styles.exDose}>{d.dose}</Text>
+      <Text style={styles.exMethod}>{d.method}</Text>
+      {open && d.exercise ? (
+        <View style={styles.exDetails}>
+          <Text style={styles.exText}>{d.exercise.ausfuehrung}</Text>
+          {d.exercise.technik.map((t, i) => (
+            <Text key={i} style={styles.exText}>
+              ✓ {t}
+            </Text>
+          ))}
+        </View>
+      ) : null}
+    </Pressable>
+  );
+}
+
+export function ExtraItem({ s }: { s: DisplaySession }) {
   const [open, setOpen] = useState(false);
   return (
-    <Pressable onPress={() => setOpen((o) => !o)} role="button" aria-expanded={open} style={styles.extra}>
-      <View style={styles.extraHead}>
-        <Text style={styles.extraTitle}>{s.title}</Text>
-        <Text style={styles.toggle}>{open ? '▲' : '▼'}</Text>
-      </View>
-      <Text style={styles.meta}>
-        {SESSION_KIND_LABEL[s.kind]} · {s.durationMin} Min. · Intensität {s.intensity}
-      </Text>
+    <View style={styles.extra}>
+      <Pressable onPress={() => setOpen((o) => !o)} role="button" aria-expanded={open} style={styles.extraTop}>
+        <View style={styles.extraHead}>
+          <Text style={styles.extraTitle}>{s.title}</Text>
+          <Text style={styles.toggle}>{open ? '▲' : '▼'}</Text>
+        </View>
+        <Text style={styles.meta}>
+          {SESSION_KIND_LABEL[s.kind] ?? s.kind} · {s.durationMin} Min. · Intensität {s.intensity}
+        </Text>
+        {!open ? <Text style={styles.more}>{s.exercises.length === 1 ? '1 Übung anzeigen' : `${s.exercises.length} Übungen anzeigen`}</Text> : null}
+      </Pressable>
       {open ? (
         <View style={styles.details}>
           {s.equipment.length > 0 ? <Text style={styles.meta}>Ausrüstung: {s.equipment.join(', ')}</Text> : null}
           {s.exercises.map((e, i) => (
-            <View key={i} style={styles.exercise}>
-              <Text style={styles.exName}>• {e.name}</Text>
-              <Text style={styles.exDose}>{e.dose}</Text>
-            </View>
+            <ExerciseRow key={i} e={e} />
           ))}
           {s.note ? <Text style={styles.note}>{s.note}</Text> : null}
         </View>
-      ) : (
-        <Text style={styles.more}>Übungen anzeigen</Text>
-      )}
-    </Pressable>
+      ) : null}
+    </View>
   );
 }
 
@@ -66,7 +99,7 @@ export function TrainingPlanView({
   fight,
   onOpenCalendar,
 }: {
-  plan: TrainingPlan;
+  plan: DisplayPlan;
   phases: TrainingPhase[];
   regular: TrainingSession[];
   todayIso: string;
@@ -167,14 +200,20 @@ const styles = StyleSheet.create({
     padding: 10,
     gap: 3,
   },
+  extraTop: { gap: 3 },
   extraHead: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   extraTitle: { fontSize: 15, fontWeight: '700', color: colors.text, flexShrink: 1 },
   toggle: { fontSize: 12, color: colors.textFaint },
   more: { fontSize: 13, color: colors.primary, fontWeight: '600', marginTop: 2 },
-  details: { gap: 6, marginTop: 4 },
-  exercise: { gap: 1 },
-  exName: { fontSize: 14, color: colors.text, fontWeight: '600' },
-  exDose: { fontSize: 13, color: colors.textMuted, marginLeft: 12 },
+  details: { gap: 10, marginTop: 6 },
+  exercise: { gap: 2, paddingVertical: 2 },
+  exHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
+  exName: { fontSize: 15, color: colors.text, fontWeight: '600', flexShrink: 1 },
+  exToggle: { fontSize: 12, color: colors.primary, fontWeight: '600' },
+  exDose: { fontSize: 14, color: colors.text, marginLeft: 12, lineHeight: 19 },
+  exMethod: { fontSize: 12, color: colors.textFaint, marginLeft: 12 },
+  exDetails: { marginLeft: 12, marginTop: 4, gap: 3, backgroundColor: '#f9fafb', borderRadius: 6, padding: 8 },
+  exText: { fontSize: 13, color: colors.textMuted, lineHeight: 18 },
   note: { fontSize: 13, color: colors.textMuted, fontStyle: 'italic' },
   legend: { fontSize: 12, color: colors.textFaint, marginTop: 4 },
 });

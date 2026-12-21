@@ -111,3 +111,16 @@ export function filterForProfile(profile: FighterProfile, minRelevance: Relevanz
 export function shortList(list: readonly FilteredExercise[], sport: Sport): { id: string; name: string; methoden: MethodId[]; relevanz: Relevanz }[] {
   return list.map(({ exercise, methods }) => ({ id: exercise.id, name: exercise.name_de, methoden: methods, relevanz: exercise.sport_relevanz[sport] }));
 }
+
+/**
+ * Welcher Ausrüstungs-Eintrag des Profils deckt diese Bibliotheks-Ausrüstung ab? (Für das Feld „equipment“ im Plan.)
+ * 'keine' und 'Laufen' → „Nur Körpergewicht“. Nicht vorhanden → null.
+ */
+export function profileEquipmentFor(a: Ausruestung, profileEquipment: readonly string[], bodyweight: string): string | null {
+  if ((ALWAYS as readonly string[]).includes(a)) return bodyweight;
+  const exact = profileEquipment.find((e) => e !== 'Komplettes Fitnessstudio' && (PROFILE_EQUIPMENT[e] ?? []).includes(a));
+  if (exact) return exact;
+  return profileEquipment.includes('Komplettes Fitnessstudio') && PROFILE_EQUIPMENT['Komplettes Fitnessstudio'].includes(a)
+    ? 'Komplettes Fitnessstudio'
+    : null;
+}

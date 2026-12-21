@@ -7,12 +7,12 @@ import { LIMIT_REACHED_TEXT } from '@/lib/plan-store';
 import { deviceId, loadUsage, saveUsage } from '@/lib/storage';
 import type { PlanFeedback } from '@/lib/training/feedback';
 import type { TrainingPhase } from '@/lib/training/phases';
-import type { TrainingPlan } from '@/lib/training/plan-schema';
+import type { DisplayPlan, TrainingPlan } from '@/lib/training/plan-schema';
 import type { FighterProfile } from '@/types/profile';
 
 export interface RequestOptions {
   feedback?: PlanFeedback | null;
-  previous?: TrainingPlan | null;
+  previous?: DisplayPlan | null;
 }
 
 export class LimitReachedError extends Error {

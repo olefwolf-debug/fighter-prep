@@ -5,7 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { migrateDraft, migrateProfile, migrateStoredPlan } from '@/lib/migrate';
 import type { TrainingPhase } from '@/lib/training/phases';
-import type { TrainingPlan } from '@/lib/training/plan-schema';
+import type { DisplayPlan } from '@/lib/training/plan-schema';
 import type { FighterProfile, ProfileDraft } from '@/types/profile';
 
 const DRAFT_KEY = 'fighterprep:draft:v1';
@@ -19,7 +19,8 @@ const DEVICE_KEY = 'fighterprep:device:v1';
 export const SHOPPING_CHECKS_KEY = 'fighterprep:shopping-checks:v1';
 
 export interface StoredTrainingPlan {
-  plan: TrainingPlan;
+  /** Neues Format (Paket 4) oder alter Plan mit Text-Übungen – siehe isLegacyPlan. */
+  plan: DisplayPlan;
   phases: TrainingPhase[];
   createdAt: string; // ISO-Zeitpunkt
   /** Das Profil, mit dem der Plan erstellt wurde – um Änderungen zu erkennen. */

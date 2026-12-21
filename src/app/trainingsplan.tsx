@@ -10,6 +10,7 @@ import { requestTrainingPlan } from '@/lib/api';
 import { localIsoDate } from '@/lib/calendar';
 import { isOutdated } from '@/lib/plan-store';
 import { fightDays } from '@/lib/training/phases';
+import { isLegacyPlan } from '@/lib/training/plan-schema';
 import { trainingNotices } from '@/lib/training/rules';
 import {
   deleteCandidatePlan,
@@ -152,6 +153,7 @@ export default function TrainingPlanScreen() {
   }
 
   const outdated = isOutdated(stored, profile);
+  const legacy = !!stored && isLegacyPlan(stored.plan);
   const todayIso = localIsoDate(new Date());
   const fightPassed = profile.fightDate !== null && profile.fightDate < todayIso;
   const notices = trainingNotices(profile);
@@ -201,6 +203,17 @@ export default function TrainingPlanScreen() {
         </View>
       ) : null}
 
+      {legacy && !loading && !fightPassed ? (
+        <View style={styles.warnBox}>
+          <Text style={styles.boxTitle}>Alter Plan – neu erstellen</Text>
+          <Text style={styles.warnText}>
+            Dieser Plan stammt aus einer älteren App-Version. Neue Pläne nutzen die geprüfte Übungsbibliothek mit Anleitung zu jeder Übung und
+            passen genauer zu deiner Sportart. Dein alter Plan bleibt sichtbar, bis du ihn neu erstellst.
+          </Text>
+          <Button title="Plan neu erstellen" onPress={() => create(profile, stored)} />
+        </View>
+      ) : null}
+
       {candidate && !loading ? (
         <View style={styles.candidateBox}>
           <Text style={styles.boxTitle}>Dein angepasster Plan ist fertig</Text>
@@ -231,13 +244,13 @@ export default function TrainingPlanScreen() {
         <>
           <Button
             title={loading ? 'Wird erstellt …' : stored ? 'Plan neu erstellen' : 'Trainingsplan erstellen'}
-            variant={stored && !outdated ? 'secondary' : 'primary'}
+            variant={stored && !outdated && !legacy ? 'secondary' : 'primary'}
             onPress={() => {
               if (!loading) create(profile, stored);
             }}
             disabled={loading}
           />
-          {stored && !outdated && !loading ? (
+          {stored && !outdated && !legacy && !loading ? (
             <Button title="Plan anpassen" variant="secondary" onPress={() => router.push('/plan-anpassen')} />
           ) : null}
         </>

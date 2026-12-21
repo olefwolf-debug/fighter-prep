@@ -2,6 +2,7 @@ import { TRAINING } from '@/config/training-config';
 import { FighterProfileSchema, TrainingPlanRequestSchema } from '@/lib/profile-schema';
 import type { FighterProfile } from '@/types/profile';
 
+import { examplePlan, exampleParams } from '../example-plan';
 import { generateTrainingPlan, type CallModel, type ModelReply } from '../generate';
 import { calcPhases, fightDays, phaseDurationLabel, weekLoad } from '../phases';
 import type { TrainingPlan } from '../plan-schema';
@@ -33,32 +34,9 @@ function profile(overrides: Partial<FighterProfile> = {}): FighterProfile {
   };
 }
 
-/** Ein gültiger Plan für die gegebenen Phasen. */
+/** Ein gültiger Plan (neues Format) für die gegebenen Phasen – vom Code gebaut. */
 function goodPlan(p: FighterProfile = profile()): TrainingPlan {
-  const phases = calcPhases(p, TODAY);
-  return {
-    phases: phases.map((ph) => ({
-      phase: ph.key,
-      focus: 'Fokus',
-      explanation: 'Erklärung',
-      sessions: [
-        {
-          day: 'di' as const,
-          title: 'Kraft Ganzkörper',
-          kind: 'kraft' as const,
-          durationMin: Math.min(30, ph.limits.maxDurationMin),
-          intensity: Math.min(5, ph.limits.maxIntensity),
-          equipment: ['Kurzhanteln'],
-          exercises: [{ name: 'Goblet Squat', dose: '3 × 10' }],
-          note: '',
-        },
-      ],
-    })),
-    injuryNote: '',
-    generalTips: ['Viel schlafen'],
-    wuensche_umgesetzt: [],
-    wuensche_nicht_umgesetzt: [],
-  };
+  return examplePlan(p, calcPhases(p, TODAY));
 }
 
 describe('Phasen rückwärts vom Kampf', () => {
@@ -210,12 +188,13 @@ describe('Prüfung des KI-Plans', () => {
   it('Verletzungen müssen erklärt werden', () => {
     const hurt = profile({ injuries: 'Knie links' });
     const plan = goodPlan(hurt);
+    plan.injuryNote = '';
     expect(validatePlan(plan, calcPhases(hurt, TODAY), hurt).join(' ')).toContain('injuryNote');
     plan.injuryNote = 'Keine Sprünge, Knie geschont.';
-    // Goblet Squat belastet das Knie → wird erkannt.
-    expect(validatePlan(plan, calcPhases(hurt, TODAY), hurt).join(' ')).toContain('verletzten Bereich Knie');
-    for (const p of plan.phases) for (const x of p.sessions) x.exercises = [{ name: 'Hüftheben', dose: '3 × 12' }];
     expect(validatePlan(plan, calcPhases(hurt, TODAY), hurt)).toEqual([]);
+    // Goblet-Kniebeuge belastet das Knie → wird erkannt (Name aus der Bibliothek).
+    plan.phases[0].sessions[0].exercises.push(exampleParams('goblet_kniebeuge', 'kraft_grundlage'));
+    expect(validatePlan(plan, calcPhases(hurt, TODAY), hurt).join(' ')).toContain('verletzten Bereich Knie');
   });
 
   it('verbotene Inhalte werden abgelehnt', () => {
