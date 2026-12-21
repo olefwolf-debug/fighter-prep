@@ -5,12 +5,13 @@
 //   npm run eval:plans -- --probelauf          → ohne KI, mit Code-Beispielplänen (keine Kosten)
 //   npm run eval:plans -- --bestaetigt         → echte KI, alle Testpersonen (14 Pläne)
 //   npm run eval:plans -- --bestaetigt --nur=boxen-anfaenger,ringen-jugend-16
+//   npm run eval:plans -- --bestaetigt --ernaehrung [--nur=mma-profi-8w]   → 1 echter Ernährungsplan (über npx expo start)
 //   npm run eval:plans -- --bestaetigt --unterscheidbarkeit   → zusätzlich 7 Pläne (gleiche Person, jede Sportart)
 //
 // Der API-Schlüssel wird nur aus .env gelesen und nie ausgegeben. Ergebnis: docs/eval/testplaene-<Datum>.md und .html
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -48,10 +49,62 @@ if (!dry) {
   }
 }
 
-const r = spawnSync('npx', ['jest', '--testMatch', '**/scripts/eval/*.eval.ts', '--runInBand', '--verbose=false'], {
+if (args.includes('--ernaehrung')) {
+  await nutritionEval();
+  process.exit(0);
+}
+
+const r = spawnSync('npx', ['jest', '--testMatch', '**/scripts/eval/plans.eval.ts', '--runInBand', '--verbose=false'], {
   cwd: root,
   env,
   stdio: 'inherit',
   shell: process.platform === 'win32',
 });
 process.exit(r.status ?? 1);
+
+/** 1 echter Ernährungsplan über den laufenden Expo-Server (npx expo start, Port 8081). */
+async function nutritionEval() {
+  const tmp = join(root, 'docs', 'eval', '.ernaehrung-anfrage.json');
+  const prep = spawnSync('npx', ['jest', '--testMatch', '**/scripts/eval/nutrition.eval.ts', '--verbose=false'], {
+    cwd: root,
+    env: { ...env, EVAL_NUTRITION_OUT: tmp },
+    stdio: 'inherit',
+    shell: process.platform === 'win32',
+  });
+  if (prep.status !== 0) process.exit(1);
+  const { id, today, body, names, dayTypes } = JSON.parse(readFileSync(tmp, 'utf8'));
+  unlinkSync(tmp);
+  const url = (process.env.EVAL_SERVER || 'http://localhost:8081') + '/api/nutrition-plan';
+  const t0 = Date.now();
+  let res;
+  try {
+    res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  } catch {
+    console.error('Server nicht erreichbar. Läuft „npx expo start“?');
+    process.exit(1);
+  }
+  const data = await res.json();
+  console.log(`Antwort nach ${Math.round((Date.now() - t0) / 1000)} s, Status ${res.status}`);
+  if (!res.ok) {
+    console.error(data.error);
+    process.exit(1);
+  }
+  const r = (n) => Math.round(n);
+  const lines = [`# Ernährungsplan (echte KI) – ${id}, ${today}`, '', 'Nährwerte vom Code nachgerechnet (nach dem Angleichen der Mengen).', ''];
+  for (const t of data.plan.tage) {
+    const d = data.week.days.find((x) => x.day === t.tag);
+    const s = data.totals[t.tag];
+    lines.push(`## ${t.tag} – ${dayTypes[d.type]}`, '');
+    lines.push(`Ziel: ${d.targets.kcal} kcal, E ${d.targets.proteinG} g, KH ${d.targets.carbsG} g, F ${d.targets.fatG} g  `);
+    lines.push(`Plan: ${r(s.kcal)} kcal, E ${r(s.protein)} g, KH ${r(s.kh)} g, F ${r(s.fett)} g, Ballaststoffe ${r(s.ballaststoffe)} g`, '');
+    for (const m of t.mahlzeiten) {
+      lines.push(`**${m.name}** (${m.zeitpunkt}): ${m.gericht}  `);
+      lines.push(m.zutaten.map((z) => `${z.gramm} g ${names[z.food_id] ?? z.food_id}`).join(', ') + '  ');
+      lines.push(`_${m.zubereitung}_`, '');
+    }
+  }
+  lines.push('## Tipps', '', ...data.plan.tipps.map((x) => `- ${x}`), '');
+  const file = join(root, 'docs', 'eval', `ernaehrungsplan-${today}-${id}.md`);
+  writeFileSync(file, lines.join('\n'));
+  console.log('Gespeichert:', file);
+}

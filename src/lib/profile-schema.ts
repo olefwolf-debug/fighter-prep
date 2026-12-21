@@ -108,3 +108,16 @@ export const TrainingPlanRequestSchema = z
     message: 'Kampfdatum außerhalb des erlaubten Zeitraums',
     path: ['profile', 'fightDate'],
   });
+
+/** Anfrage für den Ernährungsplan: wie beim Trainingsplan, dazu optional der aktuelle Trainingsplan (Verbrauch der Zusatzeinheiten). */
+export const NutritionPlanRequestSchema = z
+  .object({
+    profile: FighterProfileSchema,
+    today: isoDate,
+    deviceId: z.string().regex(/^[a-z0-9]{8,40}$/).optional(),
+    trainingPlan: z.unknown().optional(),
+  })
+  .refine(({ profile, today }) => profile.fightDate === null || (profile.fightDate > today && profile.fightDate <= addYears(today, MAX_YEARS_AHEAD)), {
+    message: 'Kampfdatum außerhalb des erlaubten Zeitraums',
+    path: ['profile', 'fightDate'],
+  });

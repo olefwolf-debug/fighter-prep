@@ -114,3 +114,27 @@ export const ENERGY = {
   metBase: 3,
   metPerIntensity: 0.9,
 };
+
+/**
+ * Prüfregeln für den KI-Ernährungsplan (Schritt 5.3). Alles App-Standard (vorsichtig, von einer Fachperson prüfen lassen).
+ * Die KI wählt Lebensmittel und Mengen; der Code rechnet die Nährwerte selbst nach und gleicht die Mengen
+ * eines Tages an das Kalorienziel an (Faktor innerhalb von scaleRange). Danach müssen die Makros passen.
+ */
+export const NUTRITION_PLAN = {
+  /** Mengen eines Tages darf der Code höchstens so weit anpassen (0,85 = −15 %, 1,15 = +15 %). */
+  scaleRange: [0.85, 1.15] as const,
+  /** Erlaubte Abweichung nach dem Angleichen (Anteil vom Tagesziel). Protein darf etwas höher sein. */
+  proteinTolerance: [-0.1, 0.25] as const,
+  carbsTolerance: [-0.15, 0.15] as const,
+  fatTolerance: [-0.1, 0.25] as const,
+  /** Mindestens so viel Eiweiß in jeder Mahlzeit (g/kg) – knapp unter den 0,25 g/kg der ISSN (jaeger2017). */
+  minProteinPerMealPerKg: 0.2,
+  /** Plausible Mengen je Zutat (g); fettreiche Lebensmittel (≥ 50 g Fett/100 g) höchstens fatRichMaxGrams. */
+  maxGramsPerItem: 800,
+  fatRichMaxGrams: 60,
+  maxItemsPerMeal: 8,
+  /** Abwechslung: so viele verschiedene Lebensmittel pro Woche mindestens; Gemüse an jedem Tag. */
+  minDifferentFoodsPerWeek: 20,
+  /** Mengen werden auf diese Schritte gerundet (g). */
+  roundToGrams: 5,
+} as const;

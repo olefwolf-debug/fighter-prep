@@ -41,7 +41,7 @@ Stand: 21.12.2026. Entwurf, wartet auf Oles OK. Grundsatz wie beim Training: **D
 **5.6 Prüfen**
 - Tests mit den Testpersonen (Allergien, vegan, halal, Jugendliche).
 - Danach den Ernährungs-Prüfer-Agenten drüberschauen lassen.
-- Echte KI-Pläne nur aus Oles Freikontingent (aktuell 24 frei).
+- Echte KI-Pläne nur aus Oles Freikontingent (Stand 21.12.: 23 frei).
 
 ## Entscheidungen von Ole (21.12.2026)
 
@@ -54,4 +54,10 @@ Stand: 21.12.2026. Entwurf, wartet auf Oles OK. Grundsatz wie beim Training: **D
 
 - **5.1 erledigt:** Mahlzeiten-Auswahl im Formular; Ziele je Wochentag (`src/lib/nutrition/day-targets.ts`) mit Vereins- und Zusatztraining; Energieverfügbarkeit ≥ 30 kcal/kg Magermasse wird jetzt pro Tag nach Abzug des Trainingsverbrauchs geprüft (strenger als vorher).
 - **5.2 erledigt:** Lebensmittel-Liste mit 165 Lebensmitteln (USDA, heruntergeladen mit Oles OK), Filter für Ernährungsform, Unverträglichkeiten, Abneigungen.
-- **Nächster Schritt 5.3:** KI-Ernährungsplan mit Nachrechnen im Code.
+- **5.3 erledigt (Technik, noch ohne Bildschirm):** Server-Schnittstelle `/api/nutrition-plan`. Die KI wählt nur Lebensmittel-IDs und Gramm (`src/lib/nutrition/plan-schema.ts`), der Code rechnet alles nach (`validate-plan.ts`):
+  - Mengen eines Tages werden um höchstens ±15 % an das Kalorienziel angeglichen (die KI kann nicht perfekt rechnen). Danach müssen Eiweiß (−10 % bis +25 %), Kohlenhydrate (±15 %) und Fett (−10 % bis +25 %) passen. Die Kalorien liegen dadurch fast genau auf dem Ziel (statt „ca. 5 %“ wie oben geplant: genauer bei kcal, etwas Spielraum bei den Makros).
+  - Abgelehnt werden außerdem: unbekannte oder nicht erlaubte Lebensmittel, falsche Mahlzeitenzahl, weniger als 0,2 g/kg Eiweiß in einer Mahlzeit, ein Tag ohne Gemüse, weniger als 20 verschiedene Lebensmittel pro Woche, unplausible Mengen, verbotene Begriffe. 1 Korrekturversuch.
+  - Unter 18: immer Ziele zum Gewicht halten.
+  - Alle Werte in `NUTRITION_PLAN` (`src/config/safety-config.ts`), App-Standard.
+  - Offen für 5.5: Bildschirm, Aufruf vom Handy, Mengen für die folgenden Wochen ohne neuen KI-Aufruf anpassen.
+- **Nächster Schritt 5.4:** Einkaufszettel.

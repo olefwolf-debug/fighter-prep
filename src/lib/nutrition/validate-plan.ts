@@ -1,0 +1,158 @@
+// Prüft den KI-Ernährungsplan und rechnet die Nährwerte selbst nach (die KI liefert nur IDs und Gramm).
+// Schritt 1: Mengen eines Tages an das Kalorienziel angleichen (nur in engen Grenzen).
+// Schritt 2: Regeln prüfen. Jede Verletzung wird als verständlicher Satz zurückgegeben (für den Korrekturversuch).
+
+import { NUTRITION_PLAN as R } from '@/config/safety-config';
+import { FOOD_BY_ID, nutrientsFor, type Food } from '@/data/foods';
+import { findForbiddenTerms } from '@/lib/safety';
+import type { Weekday } from '@/types/profile';
+
+import type { NutritionWeek } from './day-targets';
+import { WEEKDAYS, type NutritionMeal, type NutritionPlan } from './plan-schema';
+
+export interface Totals {
+  kcal: number;
+  protein: number;
+  fett: number;
+  kh: number;
+  ballaststoffe: number;
+}
+
+const ZERO: Totals = { kcal: 0, protein: 0, fett: 0, kh: 0, ballaststoffe: 0 };
+
+const add = (a: Totals, b: Totals): Totals => ({
+  kcal: a.kcal + b.kcal,
+  protein: a.protein + b.protein,
+  fett: a.fett + b.fett,
+  kh: a.kh + b.kh,
+  ballaststoffe: a.ballaststoffe + b.ballaststoffe,
+});
+
+export function mealTotals(meal: NutritionMeal): Totals {
+  return meal.zutaten.reduce((sum, it) => {
+    const f = FOOD_BY_ID.get(it.food_id);
+    return f ? add(sum, nutrientsFor(f, it.gramm)) : sum;
+  }, ZERO);
+}
+
+export function dayTotals(meals: NutritionMeal[]): Totals {
+  return meals.reduce((sum, m) => add(sum, mealTotals(m)), ZERO);
+}
+
+const DAY_NAMES: Record<Weekday, string> = { mo: 'Montag', di: 'Dienstag', mi: 'Mittwoch', do: 'Donnerstag', fr: 'Freitag', sa: 'Samstag', so: 'Sonntag' };
+const isFatRich = (f: Food) => f.pro100g.fett >= 50;
+/** Größere Mengen auf 5 g runden, kleine (z. B. Öl, Nüsse) auf 1 g – sonst verschiebt das Runden die Kalorien zu stark. */
+const roundGrams = (g: number) => (g >= 50 ? Math.round(g / R.roundToGrams) * R.roundToGrams : Math.max(1, Math.round(g)));
+
+/** Mengen eines Tages so angleichen, dass die Kalorien zum Ziel passen – nur innerhalb von R.scaleRange. */
+export function scaleDay(meals: NutritionMeal[], targetKcal: number): { meals: NutritionMeal[]; factor: number } {
+  const actual = dayTotals(meals).kcal;
+  if (actual <= 0) return { meals, factor: 1 };
+  const factor = targetKcal / actual;
+  if (factor < R.scaleRange[0] || factor > R.scaleRange[1]) return { meals, factor };
+  return {
+    factor,
+    meals: meals.map((m) => ({ ...m, zutaten: m.zutaten.map((it) => ({ ...it, gramm: roundGrams(it.gramm * factor) })) })),
+  };
+}
+
+export interface CheckResult {
+  /** Plan mit angeglichenen Mengen. */
+  plan: NutritionPlan;
+  errors: string[];
+  totals: Partial<Record<Weekday, Totals>>;
+}
+
+const pct = (n: number) => `${Math.round(n * 100)} %`;
+
+/**
+ * @param week Ziele je Wochentag (aus nutritionWeek)
+ * @param allowedIds Lebensmittel, die für diese Person erlaubt sind (aus foodsForProfile)
+ */
+export function checkNutritionPlan(plan: NutritionPlan, week: NutritionWeek, allowedIds: ReadonlySet<string>, weightKg: number): CheckResult {
+  const errors: string[] = [];
+  const totals: CheckResult['totals'] = {};
+
+  // Tage vollständig und jeder genau einmal
+  const seen = plan.tage.map((t) => t.tag);
+  for (const d of WEEKDAYS) {
+    const n = seen.filter((x) => x === d).length;
+    if (n !== 1) errors.push(`${DAY_NAMES[d]} muss genau einmal vorkommen (gefunden: ${n}).`);
+  }
+
+  // Zutaten prüfen (vor dem Angleichen, damit unbekannte IDs die Rechnung nicht verfälschen)
+  const used = new Set<string>();
+  for (const t of plan.tage) {
+    for (const m of t.mahlzeiten) {
+      if (m.zutaten.length === 0 || m.zutaten.length > R.maxItemsPerMeal) {
+        errors.push(`${DAY_NAMES[t.tag]}, ${m.name}: 1 bis ${R.maxItemsPerMeal} Zutaten pro Mahlzeit.`);
+      }
+      for (const it of m.zutaten) {
+        const f = FOOD_BY_ID.get(it.food_id);
+        if (!f) {
+          errors.push(`${DAY_NAMES[t.tag]}, ${m.name}: unbekanntes Lebensmittel „${it.food_id}“. Nur IDs aus <lebensmittel>.`);
+          continue;
+        }
+        if (!allowedIds.has(f.id)) {
+          errors.push(`${DAY_NAMES[t.tag]}, ${m.name}: „${f.id}“ ist für diese Person nicht erlaubt (Ernährungsform, Unverträglichkeit oder Abneigung).`);
+        }
+        const max = isFatRich(f) ? R.fatRichMaxGrams : R.maxGramsPerItem;
+        if (!(it.gramm >= 1 && it.gramm <= max)) {
+          errors.push(`${DAY_NAMES[t.tag]}, ${m.name}: ${f.id} mit ${it.gramm} g – erlaubt sind 1 bis ${max} g.`);
+        }
+        used.add(f.id);
+      }
+    }
+  }
+  if (used.size < R.minDifferentFoodsPerWeek) {
+    errors.push(`Zu wenig Abwechslung: ${used.size} verschiedene Lebensmittel in der Woche, mindestens ${R.minDifferentFoodsPerWeek}.`);
+  }
+
+  // Angleichen und Ziele prüfen
+  const scaledDays = plan.tage.map((t) => {
+    const target = week.days.find((d) => d.day === t.tag);
+    if (!target) return t;
+    const tg = target.targets;
+    const { meals, factor } = scaleDay(t.mahlzeiten, tg.kcal);
+    const name = DAY_NAMES[t.tag];
+
+    if (t.mahlzeiten.length !== week.mealsPerDay) {
+      errors.push(`${name}: genau ${week.mealsPerDay} Mahlzeiten planen (gefunden: ${t.mahlzeiten.length}).`);
+    }
+    const scaled = factor >= R.scaleRange[0] && factor <= R.scaleRange[1];
+
+    // Eiweiß pro Mahlzeit und Gemüse – unabhängig davon, ob sich der Tag angleichen lässt.
+    const minMealProtein = R.minProteinPerMealPerKg * weightKg;
+    for (const m of meals) {
+      const p = mealTotals(m).protein;
+      if (p < minMealProtein) {
+        errors.push(`${name}, ${m.name}: nur ${Math.round(p)} g Eiweiß, mindestens ${Math.round(minMealProtein)} g pro Mahlzeit.`);
+      }
+    }
+    const hasVeg = meals.some((m) => m.zutaten.some((it) => FOOD_BY_ID.get(it.food_id)?.gruppe === 'gemuese'));
+    if (!hasVeg) errors.push(`${name}: an jedem Tag Gemüse einplanen.`);
+
+    if (!scaled) {
+      const actual = Math.round(dayTotals(t.mahlzeiten).kcal);
+      errors.push(`${name}: ${actual} kcal statt ${tg.kcal} kcal – Mengen anpassen (höchstens ±${Math.round((R.scaleRange[1] - 1) * 100)} % Abweichung).`);
+      return t;
+    }
+    const sum = dayTotals(meals);
+    totals[t.tag] = sum;
+    const check = (label: string, actual: number, target: number, [lo, hi]: readonly [number, number]) => {
+      const dev = actual / target - 1;
+      if (dev < lo || dev > hi) {
+        errors.push(`${name}: ${label} ${Math.round(actual)} g statt ${target} g (erlaubt ${pct(lo)} bis +${pct(hi)}). Zusammensetzung ändern.`);
+      }
+    };
+    check('Eiweiß', sum.protein, tg.proteinG, R.proteinTolerance);
+    check('Kohlenhydrate', sum.kh, tg.carbsG, R.carbsTolerance);
+    check('Fett', sum.fett, tg.fatG, R.fatTolerance);
+    return { ...t, mahlzeiten: meals };
+  });
+
+  const forbidden = findForbiddenTerms(JSON.stringify(plan));
+  if (forbidden.length) errors.push(`Verbotene Inhalte gefunden (${forbidden.join(', ')}). Solche Methoden dürfen nie vorkommen.`);
+
+  return { plan: { ...plan, tage: scaledDays }, errors: [...new Set(errors)], totals };
+}
