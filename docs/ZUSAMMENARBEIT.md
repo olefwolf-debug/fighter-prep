@@ -34,6 +34,7 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 ## Verlauf
 
+- 21.12.2026 – PC-Chat: Recherche Phasen bei kurzen Camps (`docs/entscheidung-phasen-kurze-camps.md`, Vorschlag: bei ≤ 4 Wochen nur 1 Woche Taper, keine Einzel-Wochen – wartet auf Oles OK, Code unverändert). Plan für Schritt 5 Ernährung (`docs/plan-schritt5-ernaehrung.md`) – wartet auf Oles Antworten.
 - 21.12.2026 – PC-Chat: Zwei Prüfer-Agenten angelegt (`.claude/agents/trainings-pruefer.md`, `.claude/agents/ernaehrungs-pruefer.md`, Vorlagen von Ole). Sie ändern keinen Code und liefern nur einen Prüfbericht.
 - 21.12.2026 – PC-Chat: Trainingsqualität Paket 5 – 14 Testpersonen (`tests/fixtures/personas.ts`), automatische Prüfung aller Personen mit Mock-KI und Unterscheidbarkeit (`plan-metrics.ts`, `paket5.test.ts`), `npm run eval:plans` (echte KI nur mit `--bestaetigt`, sonst nur Hinweis; `--probelauf` kostenlos), Bewertungsbogen `docs/plan-review-rubric.md`, Abschlussbericht `docs/abschlussbericht-trainingsqualitaet.md`. Fund: Beschwerden-Erkennung kennt jetzt auch „Ellbogen“ und „Hüft…“.
 - 21.12.2026 – PC-Chat: Cloud-Zweig `claude/paket4-kalender` geprüft (echter KI-Plan Boxen ok, Kalender in Handygröße ok, Zeilenenden-Fix für den Leitfaden-Test) und mit OK von Ole nach `main` übernommen. Dazu neue Regel (Entscheidung Ole): schwach belegte Übungen (Hüftheben/Hip Thrust, Kettlebell, Tragen/Strongman) nur ohne besser belegte Alternative; Griff-Übungen nur bei Sportarten mit Ringen/Bodenkampf (`preferBetterEvidence` in `src/lib/training/exercise-filter.ts`).

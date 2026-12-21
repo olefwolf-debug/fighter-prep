@@ -1,0 +1,51 @@
+# Plan Schritt 5: Ernährungsplan
+
+Stand: 21.12.2026. Entwurf, wartet auf Oles OK. Grundsatz wie beim Training: **Der Code rechnet, die KI plant.**
+
+## Was es schon gibt
+
+- Bedarf (Grundumsatz × 1,4 plus Trainingsverbrauch), Kalorien-Untergrenzen, Gewichtsverlust-Limits, Diät-Wochenplan und Makros je Trainings- und Ruhetag (`src/lib/calc/*`, Schritt 3).
+- Im Formular: Ernährungsplan ja/nein, Ernährungsform, Unverträglichkeiten, Abneigungen, Einkaufszettel ja/nein, Wünsche.
+- Unter 18: kein Abnehmen, nur „Gewicht halten“.
+
+## Was Schritt 5 baut (in kleinen Teilen, jeweils geprüft)
+
+**5.1 Rechnen im Code**
+- Der Verbrauch der Zusatzeinheiten aus dem Trainingsplan kommt zum Tagesbedarf dazu. Bisher zählt nur das Vereinstraining.
+- Ziele je Tagesart: Ruhetag, Trainingstag, Tag mit harter Einheit. Kohlenhydrate richten sich nach der Belastung, sind aber an Trainingstagen nie unter 3 g/kg (ISSN 2025). Protein 1,8–2,0 g/kg, im Defizit eher mehr. Fett mindestens 0,8 g/kg.
+- Protein verteilt auf 4–5 Mahlzeiten mit je ca. 0,3–0,4 g/kg. Kohlenhydrate vor und nach intensiven Einheiten.
+- Die Werte gelten bis zum Beginn der Kampfwoche. Kampfwoche und die Zeit nach dem Wiegen gehören zu Schritt 6 (Weightcut).
+
+**5.2 Lebensmittel-Liste** (wie die Übungsbibliothek)
+- Ca. 150 übliche Lebensmittel mit Nährwerten pro 100 g. Quelle: öffentliche Nährwertdatenbank, z. B. USDA FoodData Central (frei nutzbar).
+- Je Lebensmittel ist hinterlegt:
+  - die 14 EU-Hauptallergene (z. B. Gluten, Milch, Nüsse)
+  - für welche Ernährungsform es passt (vegan, vegetarisch, pescetarisch, halal)
+  - grob der Preis (günstig, mittel, teuer)
+- Der Code filtert vorher. Die KI sieht nur Lebensmittel, die zu Ernährungsform und Unverträglichkeiten passen.
+
+**5.3 KI-Plan**
+- Die KI wählt Lebensmittel aus der Liste plus Grammzahl und stellt daraus Mahlzeiten und Rezepte zusammen.
+- **Der Code rechnet die Nährwerte selbst nach.** Weicht ein Tag mehr als ca. 5 % von den Zielen ab, wird der Plan abgelehnt und die KI bekommt einen Korrekturversuch, wie beim Training.
+- Auch abgelehnt werden: Abneigungen, verbotene Methoden und Begriffe (bestehende Liste), unbekannte Lebensmittel.
+- Umfang: ein Wochenplan (7 Tage) für die aktuelle Diätwoche, angepasst an die Trainingstage. Für die folgenden Wochen passt der Code die Mengen an das neue Kalorienziel an, ohne neuen KI-Aufruf.
+
+**5.4 Einkaufszettel** (wenn gewünscht)
+- Der Code zählt die Mengen der Woche zusammen, sortiert nach Abteilung (Obst und Gemüse, Kühlregal …), mit Abhaken. Nochmal Allergen-Prüfung.
+
+**5.5 Anzeige und Zusatzfunktionen**
+- Neuer Bildschirm „Ernährungsplan“ mit Tag, Mahlzeiten und Zutaten, Zielen je Tag und Einkaufszettel.
+- „Plan anpassen“ und Wünsche („weniger Kochen“, „günstiger“) auch für die Ernährung.
+- Ohne Kampfdatum: Plan zum Gewicht halten.
+
+**5.6 Prüfen**
+- Tests mit den Testpersonen (Allergien, vegan, halal, Jugendliche).
+- Danach den Ernährungs-Prüfer-Agenten drüberschauen lassen.
+- Echte KI-Pläne nur aus Oles Freikontingent (aktuell 24 frei).
+
+## Fragen an Ole
+
+1. **Lebensmittel-Liste mit Nährwerten (Empfehlung)** oder die KI schätzt die Nährwerte selbst? Mit Liste stimmen die Zahlen sicher und Allergene sind zuverlässig ausgeschlossen. Dafür sind Gerichte auf die Lebensmittel der Liste beschränkt.
+2. **Jugendliche (unter 18):** Ernährungsplan zum Gewicht halten anbieten (Empfehlung: ja, mit Hinweis „Wachstum hat Vorrang“) oder gar keinen Ernährungsplan?
+3. **Nahrungsergänzung** (z. B. Kreatin, Koffein): weglassen (Empfehlung für den Prototyp) oder nur gut belegte mit Hinweis auf geprüfte Produkte (Kölner Liste)?
+4. **Wie viele Mahlzeiten pro Tag:** fest 4 (3 Mahlzeiten + 1 Snack) oder im Formular wählbar (3–6)?
