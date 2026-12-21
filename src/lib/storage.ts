@@ -4,6 +4,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { migrateDraft, migrateProfile, migrateStoredPlan } from '@/lib/migrate';
+import { checksFor, type ShoppingChecks } from '@/lib/nutrition/shopping-list';
 import type { TrainingPhase } from '@/lib/training/phases';
 import type { DisplayPlan } from '@/lib/training/plan-schema';
 import type { FighterProfile, ProfileDraft } from '@/types/profile';
@@ -65,6 +66,10 @@ export const saveCandidatePlan = (stored: StoredTrainingPlan) => save(CANDIDATE_
 export const deleteCandidatePlan = () => remove(CANDIDATE_KEY);
 /** Alten Plan vollständig entfernen: Plan, Vorschlag, Einkaufszettel-Haken. */
 export const deleteAllPlans = () => remove(TRAINING_KEY, CANDIDATE_KEY, SHOPPING_CHECKS_KEY);
+
+/** Einkaufszettel: abgehakte Lebensmittel, nur gültig für denselben Zettel (listKey). */
+export const loadShoppingChecks = async (listKey: string) => checksFor(await load(SHOPPING_CHECKS_KEY), listKey);
+export const saveShoppingChecks = (listKey: string, checked: string[]) => save(SHOPPING_CHECKS_KEY, { listKey, checked } satisfies ShoppingChecks);
 
 // ---------- Tageszähler für neue Pläne (Kosten-Schutz) ----------
 

@@ -63,4 +63,5 @@ Stand: 21.12.2026. Entwurf, wartet auf Oles OK. Grundsatz wie beim Training: **D
   - Unter 18: immer Ziele zum Gewicht halten.
   - Alle Werte in `NUTRITION_PLAN` (`src/config/safety-config.ts`), App-Standard.
   - Offen für 5.5: Bildschirm, Aufruf vom Handy, Mengen für die folgenden Wochen ohne neuen KI-Aufruf anpassen.
-- **Nächster Schritt 5.4:** Einkaufszettel.
+- **5.4 erledigt (Technik, noch ohne Bildschirm):** `src/lib/nutrition/shopping-list.ts`. Mengen der Woche zusammengezählt und aufgerundet (unter 1 kg auf 10 g, darüber auf 50 g; Eier in Stück, Milch und Säfte in ml), sortiert nach Abteilung in Supermarkt-Reihenfolge. Erneute Prüfung gegen die aktuellen Angaben (Ernährungsform, Unverträglichkeiten, Abneigungen): Treffer stehen nicht auf dem Zettel, sondern als Konflikt mit Hinweis „Plan anpassen“. Hinweise: Halal-Kennzeichnung bei Fleisch, Lab bei Käse (halal, vegetarisch, pescetarisch), „Zutatenliste prüfen“ bei verpackten Lebensmitteln, wenn Unverträglichkeiten oder eine besondere Ernährungsform angegeben sind. Abhaken wird gespeichert und gilt nur für denselben Zettel.
+- **Nächster Schritt 5.5:** Bildschirm „Ernährungsplan“ mit Einkaufszettel, „Ernährungsplan anpassen“, Aufruf vom Handy.
