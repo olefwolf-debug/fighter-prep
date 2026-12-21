@@ -34,6 +34,7 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 ## Verlauf
 
+- 21.12.2026 – PC-Chat: 1 echter KI-Trainingsplan mit Zeitfenstern (mma-profi-8w, wenig Zeit) über den Expo-Server: alle Einheiten im Fenster, Prüfung bestanden (docs/eval/testplaene-2026-12-21-zeitfenster.md). Neu: `eval:plans -- --server --zeitfenster` (Jest erreicht die KI nicht direkt). Budget 6/25.
 - 21.12.2026 – PC-Chat: Entscheidungen Ole zum Prüfbericht 5.6 umgesetzt: vorsichtigere Magermasse für Energie-Untergrenzen, B12-Hinweis bei vegan, Calcium/Eisen-Prüfung. Testperson mma-profi-8w Ziel 77,1 → 77,4 kg.
 - 21.12.2026 – PC-Chat: Paket „Zeitfenster fürs Zusatztraining“ (Formularfeld, Uhrzeiten der Zusatzeinheiten, Prüfung im Code, Kalender, Essenszeiten) – siehe `docs/plan-zeitfenster.md`.
 - 21.12.2026 – PC-Chat: Schritt 5.6 Prüfen erledigt (Tests mit Testpersonen, Prüfbericht `docs/pruefbericht-ernaehrung-5-6.md`, 3 echte KI-Pläne, Fehler behoben). Schritt 5 fertig.

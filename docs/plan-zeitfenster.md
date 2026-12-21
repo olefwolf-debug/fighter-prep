@@ -27,3 +27,7 @@ Ole hat am 21.12.2026 zugestimmt. Umgesetzt im PC-Chat.
 - **Mindestabstand 3 Stunden:** Die Studien sprechen eher für mehr Abstand. Nach Ausdauer- oder Intervalltraining ist die Kraft bis zu 8 Stunden gemindert (`sporer2003`). Für volle Anpassung empfehlen `robineau2016` mindestens 6 Stunden zwischen gegensätzlichen Einheiten.
 - 3 Stunden ist ein App-Standard, damit Doppeltage (z. B. morgens Kraft, abends Verein) überhaupt möglich bleiben.
 - Soll es bei 3 Stunden bleiben, oder auf 6 Stunden steigen? Dann wären Doppeltage seltener, und es passen weniger Zusatzeinheiten.
+
+## Test mit der echten KI (21.12.2026)
+
+Testperson MMA-Profi (5 Vereinseinheiten Mo–Fr 18:30) mit wenig Zeit: Di 07:00–08:30, Do 12:00–13:00, Sa 10:00–12:00, sonst keine Zeit. Die KI hat alle Zusatzeinheiten in die Fenster gelegt (Di 07:00, Do 12:00, Sa 10:00), mit mindestens 5 Stunden Abstand zum Vereinstraining. Code-Prüfung bestanden. Bericht: `docs/eval/testplaene-2026-12-21-zeitfenster.md`.

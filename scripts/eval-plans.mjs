@@ -7,6 +7,7 @@
 //   npm run eval:plans -- --bestaetigt --nur=boxen-anfaenger,ringen-jugend-16
 //   npm run eval:plans -- --bestaetigt --ernaehrung [--nur=mma-profi-8w] [--ernaehrungsform=vegan] [--unvertraeglich=Laktose,Soja] [--mahlzeiten=5]
 //                                              → 1 echter Ernährungsplan (über npx expo start)
+//   npm run eval:plans -- --bestaetigt --zeitfenster --nur=mma-profi-8w   → mit festen Test-Zeitfenstern (wenig Zeit)
 //   npm run eval:plans -- --bestaetigt --unterscheidbarkeit   → zusätzlich 7 Pläne (gleiche Person, jede Sportart)
 //
 // Der API-Schlüssel wird nur aus .env gelesen und nie ausgegeben. Ergebnis: docs/eval/testplaene-<Datum>.md und .html
@@ -34,6 +35,7 @@ if (!confirmed && !dry) {
 const env = { ...process.env, EVAL_PLANS: '1' };
 if (dry) env.EVAL_DRY = '1';
 if (same) env.EVAL_SAME = '1';
+if (args.includes('--zeitfenster')) env.EVAL_WINDOWS = '1';
 if (only) env.EVAL_ONLY = only;
 
 if (!dry) {
@@ -55,13 +57,46 @@ if (args.includes('--ernaehrung')) {
   process.exit(0);
 }
 
+if (args.includes('--server')) {
+  await trainingViaServer();
+}
+
 const r = spawnSync('npx', ['jest', '--testMatch', '**/scripts/eval/plans.eval.ts', '--runInBand', '--verbose=false'], {
   cwd: root,
   env,
   stdio: 'inherit',
   shell: process.platform === 'win32',
 });
+if (env.EVAL_TRAINING_IN && existsSync(env.EVAL_TRAINING_IN)) unlinkSync(env.EVAL_TRAINING_IN);
 process.exit(r.status ?? 1);
+
+/** --server: 1 echter Trainingsplan über den laufenden Expo-Server (nur mit --nur=<eine id>). Danach prüft Jest die Antwort. */
+async function trainingViaServer() {
+  const req = join(root, 'docs', 'eval', '.training-anfrage.json');
+  const resp = join(root, 'docs', 'eval', '.training-antwort.json');
+  const prep = spawnSync('npx', ['jest', '--testMatch', '**/scripts/eval/plans.eval.ts', '--verbose=false'], {
+    cwd: root,
+    env: { ...env, EVAL_TRAINING_OUT: req },
+    stdio: 'inherit',
+    shell: process.platform === 'win32',
+  });
+  if (prep.status !== 0 || !existsSync(req)) process.exit(1);
+  const body = readFileSync(req, 'utf8');
+  unlinkSync(req);
+  const url = (process.env.EVAL_SERVER || 'http://localhost:8081') + '/api/training-plan';
+  const t0 = Date.now();
+  let data;
+  try {
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+    data = await res.json();
+    console.log(`Antwort nach ${Math.round((Date.now() - t0) / 1000)} s, Status ${res.status}`);
+  } catch {
+    console.error('Server nicht erreichbar. Läuft „npx expo start“?');
+    process.exit(1);
+  }
+  writeFileSync(resp, JSON.stringify(data), 'utf8');
+  env.EVAL_TRAINING_IN = resp;
+}
 
 /** 1 echter Ernährungsplan über den laufenden Expo-Server (npx expo start, Port 8081). */
 async function nutritionEval() {
