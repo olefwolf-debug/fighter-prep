@@ -35,6 +35,7 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 ## Verlauf
 
+- 21.12.2026 – PC-Chat: Entscheidung Ole: Anfänger bekommen einen kleineren Cut und den Hinweis samt Grund (Formular, Übersicht); erfahrene Wiedereinsteiger einen regulären Cut (`smallCutOnly` / `recommendedDietOnly` in `rules.ts`).
 - 21.12.2026 – PC-Chat: Schritt 6.2 strengere Cut-Grenzen (höchstens 5,5/4,5/3,5/1,5 % je nach Erholungszeit, Wasser 3/3/2/1 %) und Stufen-Rechnung `src/lib/calc/cut-stages.ts` (`weight.cutStages`, Grundlage für 6.3). „Empfohlen“ = ohne Wasserverlust. Vorlauf-Suche (`firstDay`) durch Halbieren statt Tag für Tag. Nächstes: 6.3.
 - 21.12.2026 – PC-Chat: Schritt 6.1 Gewichts-Tagebuch fertig: Bildschirm `src/app/gewicht.tsx`, Rechnung in `src/lib/weight/` (Wochenschnitt gegen feste Startkurve, höchstens 150 kcal weniger pro Schritt und 300 insgesamt, bei zu schnellem Abnehmen mehr Essen), Werte in `src/config/diary-config.ts`. Mit Tagebuch kommen die Ziele in Übersicht, Ernährungsplan, Einkaufszettel und Server aus `progressBasis`. Erst ab 18. Nächstes: 6.2 neue Weightcut-Grenzen.
 - 21.12.2026 – PC-Chat: Schritt 6 (Weightcut) recherchiert: Plan, Methodenvergleich und Entwurf der Anleitung in `docs/plan-schritt6-weightcut.md`, Quellen in `docs/sources.md` Abschnitt 14. Kein Code geändert – wartet auf 6 Entscheidungen von Ole.

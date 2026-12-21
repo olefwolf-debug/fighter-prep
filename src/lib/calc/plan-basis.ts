@@ -10,7 +10,6 @@ import { calcMacros, type DayTargets } from '@/lib/calc/macros';
 import {
   calcWeightLossLimit,
   classifyLoss,
-  daysNeeded,
   firstDay,
   planChronic,
   type LimitInput,
@@ -20,7 +19,7 @@ import {
 } from '@/lib/calc/weight-limit';
 import { formatGermanDate } from '@/lib/profile-validation';
 import { hasFight } from '@/lib/training/phases';
-import { recommendedOnly } from '@/lib/training/rules';
+import { recommendedDietOnly, smallCutOnly } from '@/lib/training/rules';
 import type { FighterProfile } from '@/types/profile';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -127,11 +126,26 @@ export function limitInputFor(profile: FighterProfile, daysToWeighIn: number): L
   };
 }
 
-/** Wie daysNeeded, aber nur bis zur Stufe „empfohlen“ (Anfänger, Wiedereinstieg). */
-function daysNeededRecommended(input: LimitInput, lossKg: number, cutAllowed: boolean): number | null {
+/** Welche Grenzen für diesen Nutzer gelten. */
+interface LossRules {
+  cutAllowed: boolean;
+  /** Diät nur im empfohlenen Tempo. */
+  slowDiet: boolean;
+  /** Cut nur ohne Wasserverlust. */
+  smallCut: boolean;
+}
+
+function maxLoss(limit: WeightLossLimit, r: LossRules) {
+  const dietKg = r.slowDiet ? limit.chronic.recommendedKg : limit.chronic.maxKg;
+  const cutKg = !r.cutAllowed ? 0 : r.smallCut ? limit.acute.recommendedKg : limit.acute.maxKg;
+  return { dietKg, cutKg, totalKg: dietKg + cutKg };
+}
+
+/** Wie viele Tage bis zum Wiegen wären mit den Regeln dieses Nutzers nötig? null = auch in 2 Jahren nicht. */
+function daysNeededFor(input: LimitInput, lossKg: number, rules: LossRules): number | null {
   return firstDay(input.daysToWeighIn, (d) => {
     const l = calcWeightLossLimit({ ...input, daysToWeighIn: d });
-    return l.chronic.recommendedKg + (cutAllowed ? l.acute.recommendedKg : 0) >= lossKg - 1e-9;
+    return l.errors.length === 0 && maxLoss(l, rules).totalKg >= lossKg - 1e-9;
   });
 }
 
@@ -144,8 +158,6 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
 
   const current = profile.currentWeightKg;
   const target = profile.targetWeightKg ?? current;
-  // Anfänger und Wiedereinstieg: nur bis zur Stufe „empfohlen“ (feste Regel im Code).
-  const restrict = recommendedOnly(profile);
   const beginner = (profile.experience ?? 'fortgeschritten') === 'anfaenger';
 
   // Termine
@@ -170,8 +182,11 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
   const mode: PlanBasis['mode'] = totalLossKg >= 0.3 ? 'loss' : 'maintain';
   // Anfänger: akuter Cut nur mit bestätigter qualifizierter Betreuung.
   const cutAllowed = profile.weightCutWanted && !limit.minor && (!beginner || profile.cutSupervised === true);
+  // Anfänger: langsame Diät und kleiner Cut. Wiedereinstieg: langsame Diät, Cut regulär (feste Regeln im Code).
+  const rules: LossRules = { cutAllowed, slowDiet: recommendedDietOnly(profile), smallCut: smallCutOnly(profile) };
+  const maxKg = maxLoss(limit, rules);
   const limitRecommendedKg = limit.chronic.recommendedKg + (cutAllowed ? limit.acute.recommendedKg : 0);
-  const limitMaxKg = restrict ? limitRecommendedKg : limit.chronic.maxKg + (cutAllowed ? limit.acute.maxKg : 0);
+  const limitMaxKg = maxKg.totalKg;
 
   const base = {
     mode,
@@ -307,24 +322,35 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
       text: 'Als Anfänger plant die App keinen akuten Cut – außer du bestätigst, dass du ihn mit qualifizierter Betreuung machst (Abschnitt „Weightcut“).',
     });
   }
+  if (beginner && cutAllowed && limit.acute.maxPercent > 0) {
+    messages.push({
+      level: 'info',
+      text: `Als Anfänger bekommst du einen kleineren Weightcut: höchstens ${fmt(limit.acute.recommendedPercent)} % statt ${fmt(limit.acute.maxPercent)} % deines Gewichts. Der Grund: Du weißt noch nicht, wie dein Körper darauf reagiert, und erkennst Warnzeichen schwerer. Deshalb planen wir bei dir nichts, wofür du weniger trinken oder schwitzen musst – das ist der gefährlichste Teil.`,
+    });
+  } else if (cutAllowed && rules.smallCut) {
+    messages.push({
+      level: 'info',
+      text: `Nach deiner Verletzung oder Krankheit fehlt noch die ärztliche Freigabe. Deshalb planen wir höchstens ${fmt(limit.acute.recommendedPercent)} % Weightcut, ohne weniger zu trinken oder zu schwitzen.`,
+    });
+  }
 
   // 5) Vergleich mit dem Limit
   const rawLevel = classifyLoss(limit, totalLossKg, cutAllowed);
-  const level: TargetLevel = restrict && rawLevel === 'maximal' ? 'over' : rawLevel;
+  const level: TargetLevel = rawLevel !== 'none' && totalLossKg > limitMaxKg + 1e-9 ? 'over' : rawLevel;
   if (level === 'over') {
-    if (restrict && rawLevel === 'maximal') {
+    if (rawLevel === 'maximal') {
       messages.push({
         level: 'info',
         text: beginner
           ? 'Als Anfänger plant die App nur bis zur empfohlenen Grenze – nicht bis zur maximalen.'
-          : 'Im Wiedereinstieg plant die App nur bis zur empfohlenen Grenze – nicht bis zur maximalen.',
+          : 'Im Wiedereinstieg plant die App die Diät nur im empfohlenen Tempo, damit du dich gut wieder aufbauen kannst.',
       });
     }
     messages.push({
       level: 'error',
       text: `${fmt(totalLossKg)} kg bis zum Wiegen am ${formatGermanDate(msToIso(weighInMs))} sind nicht sicher erreichbar. Möglich sind höchstens ${fmt(round1(limitMaxKg))} kg (${fmt(round1((limitMaxKg / current) * 100))} % deines Gewichts).`,
     });
-    const days = restrict ? daysNeededRecommended(input, totalLossKg, cutAllowed) : daysNeeded(input, totalLossKg, cutAllowed);
+    const days = daysNeededFor(input, totalLossKg, rules);
     if (days !== null) {
       const weeks = Math.ceil(days / 7);
       const earliestFight = msToIso(todayMs + (days + weighInDaysBeforeFight) * DAY_MS);
@@ -335,7 +361,7 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
     recommendations.push(
       `Wechsle die Gewichtsklasse: Sicher erreichbar sind bis zum Wiegen etwa ${fmt(Math.ceil((current - limitMaxKg) * 10) / 10)} kg.`,
     );
-    if (!profile.weightCutWanted && !restrict && classifyLoss(limit, totalLossKg, true) !== 'over') {
+    if (!profile.weightCutWanted && !rules.smallCut && totalLossKg <= maxLoss(limit, { ...rules, cutAllowed: true }).totalKg + 1e-9) {
       recommendations.push(
         `Mit einem akuten Cut in der Kampfwoche (max. ${fmt(round1(limit.acute.maxKg))} kg) wäre dein Ziel erreichbar. Wähle dafür bei „Weightcut“ „Ja“ – nur mit Betreuung.`,
       );
@@ -359,14 +385,14 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
         cutVoluntary = cutKg > 0;
       }
     } else {
-      cutKg = Math.min(limit.acute.maxKg, Math.max(limit.acute.recommendedKg, totalLossKg - limit.chronic.maxKg));
+      cutKg = Math.min(maxKg.cutKg, Math.max(limit.acute.recommendedKg, totalLossKg - maxKg.dietKg));
     }
   }
   cutKg = Math.min(cutKg, totalLossKg);
   let dietLossKg = totalLossKg - cutKg;
-  if (dietLossKg > limit.chronic.maxKg) {
+  if (dietLossKg > maxKg.dietKg) {
     // Sicherheitsnetz (sollte nicht vorkommen): Diät nie über ihr Limit.
-    dietLossKg = limit.chronic.maxKg;
+    dietLossKg = maxKg.dietKg;
     cutKg = totalLossKg - dietLossKg;
   }
 

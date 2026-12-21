@@ -39,9 +39,17 @@ export function maxTestsForbidden(profile: FighterProfile, phase: PhaseKey): boo
   return phase === 'einstieg' || needsConservativePlan(profile);
 }
 
-/** Gewichtsverlust nur bis zur Stufe „empfohlen“ (Anfänger und Wiedereinstieg). */
-export function recommendedOnly(profile: FighterProfile): boolean {
+/** Diät nur im empfohlenen Tempo (Anfänger und Wiedereinstieg). */
+export function recommendedDietOnly(profile: FighterProfile): boolean {
   return (profile.experience ?? 'fortgeschritten') === 'anfaenger' || !!profile.comeback;
+}
+
+/**
+ * Akuter Cut nur bis „empfohlen“ (= ohne Wasserverlust): Anfänger – und Wiedereinstieg nach Verletzung/Krankheit
+ * ohne ärztliche Freigabe. Erfahrene Wiedereinsteiger bekommen einen regulären Cut (Entscheidung Ole, 21.12.2026).
+ */
+export function smallCutOnly(profile: FighterProfile): boolean {
+  return (profile.experience ?? 'fortgeschritten') === 'anfaenger' || needsConservativePlan(profile);
 }
 
 /** Feste Hinweise zum Training – werden immer angezeigt, unabhängig von der KI. */

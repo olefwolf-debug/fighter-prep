@@ -448,8 +448,9 @@ export default function InputScreen() {
           {show.cutSupervised ? (
             <>
               <Text style={styles.note}>
-                Als Anfänger plant die App einen akuten Cut nur, wenn du ihn mit qualifizierter Betreuung machst (Trainer:in,
-                Ärztin/Arzt oder Ernährungsfachkraft) – und nur bis zur empfohlenen Grenze.
+                Als Anfänger bekommst du einen kleineren Weightcut als erfahrene Kämpfer. Der Grund: Du weißt noch nicht, wie dein
+                Körper darauf reagiert, und erkennst Warnzeichen schwerer. Weniger trinken und schwitzen plant die App deshalb nicht ein.
+                Außerdem brauchst du qualifizierte Betreuung (Trainer:in, Ärztin/Arzt oder Ernährungsfachkraft).
               </Text>
               <Checkbox
                 label="Ich mache den Weightcut mit qualifizierter Betreuung"

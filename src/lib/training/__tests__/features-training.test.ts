@@ -12,7 +12,7 @@ import { generateTrainingPlan, type CallModel, type ModelReply } from '../genera
 import { calcPhases, comebackWeeks, needsConservativePlan } from '../phases';
 import type { TrainingPlan } from '../plan-schema';
 import { TRAINING_SYSTEM_PROMPT, buildTrainingUserPrompt } from '../prompt';
-import { injuredRegions, maxTestsForbidden, recommendedOnly, trainingNotices } from '../rules';
+import { injuredRegions, maxTestsForbidden, recommendedDietOnly, smallCutOnly, trainingNotices } from '../rules';
 import { validatePlan } from '../validate-plan';
 
 const TODAY = '2027-01-01';
@@ -84,11 +84,14 @@ describe('Erfahrungsstand', () => {
 
   it('Anfänger: Weightcut nur mit Betreuung und nur bis „empfohlen“', () => {
     const p = profile({ experience: 'anfaenger', weightCutWanted: true, targetWeightKg: 73 });
-    expect(recommendedOnly(p)).toBe(true);
+    expect(recommendedDietOnly(p)).toBe(true);
+    expect(smallCutOnly(p)).toBe(true);
     const without = calcPlanBasis(p, new Date(2027, 0, 1, 12));
     expect(without.weight.cutKg).toBe(0);
     const supervised = calcPlanBasis({ ...p, cutSupervised: true }, new Date(2027, 0, 1, 12));
     expect(supervised.level).not.toBe('maximal');
+    expect(supervised.weight.dehydrationPercent).toBe(0);
+    expect(supervised.messages.map((m) => m.text).join(' ')).toMatch(/kleineren Weightcut.*Der Grund/);
     expect(supervised.weight.cutPercent).toBeLessThanOrEqual(supervised.limit.acute.recommendedPercent + 1e-9);
   });
 
@@ -150,12 +153,42 @@ describe('Wiedereinstieg', () => {
     expect(buildTrainingUserPrompt(p, calcPhases(p, TODAY), TODAY)).toMatch(/Knie/);
   });
 
-  it('Wiedereinstieg → Gewichtsverlust nur bis „empfohlen“', () => {
-    const p = back({ weightCutWanted: true } as never);
-    expect(recommendedOnly({ ...p, weightCutWanted: true })).toBe(true);
-    const b = calcPlanBasis({ ...p, weightCutWanted: true, targetWeightKg: 74 }, new Date(2027, 0, 1, 12));
-    expect(b.level).not.toBe('maximal');
-    expect(b.weight.cutPercent).toBeLessThanOrEqual(b.limit.acute.recommendedPercent + 1e-9);
+  describe('Weightcut im Wiedereinstieg', () => {
+    const at = new Date(2027, 0, 1, 12);
+    /** Ziel, das mehr als den kleinen Cut braucht: Diät im empfohlenen Tempo + 4 % Cut. */
+    const withCut = (p: FighterProfile) => {
+      const wanted = { ...p, weightCutWanted: true, cutSupervised: true };
+      const l = calcPlanBasis(wanted, at).limit;
+      const diet = l.chronic.recommendedKg;
+      return calcPlanBasis({ ...wanted, targetWeightKg: Math.round((p.currentWeightKg - diet) * 0.96 * 10) / 10 }, at);
+    };
+
+    it.each([
+      ['sonstiger Grund', { reason: 'sonstiges' as const, clearance: null }],
+      ['Verletzung mit Freigabe', { reason: 'verletzung' as const, clearance: true }],
+    ])('erfahren, %s: regulärer Cut, Diät weiter langsam', (_n, c) => {
+      const p = back(c);
+      expect(smallCutOnly(p)).toBe(false);
+      const b = withCut(p);
+      expect(b.status).not.toBe('rejected');
+      expect(b.weight.cutPercent).toBeGreaterThan(b.limit.acute.recommendedPercent);
+      expect(b.weight.cutPercent).toBeLessThanOrEqual(b.limit.acute.maxPercent + 1e-9);
+      expect(b.weight.dietLossKg).toBeLessThanOrEqual(b.limit.chronic.recommendedKg + 0.06);
+    });
+
+    it('Verletzung ohne Freigabe: nur kleiner Cut, mit Begründung', () => {
+      const p = back({ reason: 'verletzung', clearance: false });
+      expect(smallCutOnly(p)).toBe(true);
+      const b = withCut(p);
+      expect(b.status).toBe('rejected');
+      expect(b.messages.map((m) => m.text).join(' ')).toContain('ärztliche Freigabe');
+    });
+
+    it('Anfänger im Wiedereinstieg: bleibt beim kleinen Cut', () => {
+      const p = { ...back({ reason: 'sonstiges', clearance: null }), experience: 'anfaenger' as const };
+      expect(smallCutOnly(p)).toBe(true);
+      expect(withCut(p).status).toBe('rejected');
+    });
   });
 });
 
