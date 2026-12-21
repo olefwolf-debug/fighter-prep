@@ -10,8 +10,9 @@ import type { TrainingSession } from '@/types/profile';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export type CalendarLevel = 'monat' | 'woche' | 'tag';
-export const CALENDAR_LEVELS: CalendarLevel[] = ['monat', 'woche', 'tag'];
+/** Zoomstufen von weit weg nach nah: ganzer Plan → Monat → Woche → Tag. */
+export type CalendarLevel = 'gesamt' | 'monat' | 'woche' | 'tag';
+export const CALENDAR_LEVELS: CalendarLevel[] = ['gesamt', 'monat', 'woche', 'tag'];
 
 export interface CalendarDay {
   iso: string;
@@ -127,6 +128,27 @@ export function monthsInRange(startIso: string, endIso: string): { year: number;
   return out;
 }
 
+export interface OverviewMonth {
+  year: number;
+  month0: number;
+  /** Raster Mo–So mit ISO-Daten (null = Feld ohne Tag) – immer der GANZE Monat. */
+  grid: (string | null)[][];
+  /** Liegt der Monat nur teilweise im Plan? (Tage außerhalb werden blass gezeigt.) */
+  partial: boolean;
+  /** Anzahl Tage dieses Monats, die im Plan liegen. */
+  daysInPlan: number;
+}
+
+/** Gesamtansicht: alle Monate der Vorbereitung als ganze Monate, auch die nur angeschnittenen am Anfang und Ende. */
+export function overviewMonths(startIso: string, endIso: string): OverviewMonth[] {
+  return monthsInRange(startIso, endIso).map(({ year, month0 }) => {
+    const grid = monthIsoGrid(year, month0);
+    const days = grid.flat().filter((d): d is string => d !== null);
+    const daysInPlan = days.filter((d) => d >= startIso && d <= endIso).length;
+    return { year, month0, grid, partial: daysInPlan < days.length, daysInPlan };
+  });
+}
+
 /** Datum in den Zeitraum zwingen (Navigation bleibt innerhalb der Vorbereitung). */
 export function clampIso(iso: string, startIso: string, endIso: string): string {
   return iso < startIso ? startIso : iso > endIso ? endIso : iso;
@@ -140,6 +162,7 @@ export function zoomLevel(level: CalendarLevel, direction: 'rein' | 'raus'): Cal
 
 /** Schritt vor/zurück je nach Zoomstufe: ein Monat, eine Woche oder ein Tag. */
 export function stepIso(iso: string, level: CalendarLevel, delta: 1 | -1): string {
+  if (level === 'gesamt') return iso; // Gesamtansicht zeigt schon alles – kein Blättern
   if (level === 'tag') return addDays(iso, delta);
   if (level === 'woche') return addDays(iso, 7 * delta);
   const [y, m] = iso.split('-').map(Number);

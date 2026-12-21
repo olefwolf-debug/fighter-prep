@@ -1,17 +1,22 @@
 // Kalenderansicht der ganzen Vorbereitung – wie ein Handykalender:
-// Monat → Woche → Tag. Zoomen per Umschalter, Antippen eines Tages oder mit zwei Fingern.
+// Gesamt → Monat → Woche → Tag. Zoomen per Umschalter, Antippen eines Tages/Monats oder mit zwei Fingern.
+// Oben rechts (an derselben Stelle wie der Kalender-Button im Trainingsplan) führt der Plan-Button zurück –
+// mit derselben Umblätter-Animation, nur andersherum.
 
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { GestureDetector, GestureHandlerRootView, usePinchGesture } from 'react-native-gesture-handler';
 
+import { PlanButton } from '@/components/calendar/calendar-icon';
 import { DayView } from '@/components/calendar/day-view';
+import { OverviewView } from '@/components/calendar/overview-view';
 import { Legend, longDayTitle, monthTitle, weekTitle } from '@/components/calendar/shared';
 import { MonthView } from '@/components/calendar/month-view';
 import { WeekView } from '@/components/calendar/week-view';
-import { localIsoDate } from '@/lib/calendar';
+import { localIsoDate, toIso } from '@/lib/calendar';
 import {
+  CALENDAR_LEVELS,
   calendarDay,
   clampIso,
   initialIso,
@@ -25,23 +30,31 @@ import { fightDays } from '@/lib/training/phases';
 import { loadTrainingPlan, type StoredTrainingPlan } from '@/lib/storage';
 import { colors, radius } from '@/theme';
 
-const LEVEL_LABEL: Record<CalendarLevel, string> = { monat: 'Monat', woche: 'Woche', tag: 'Tag' };
+const LEVEL_LABEL: Record<CalendarLevel, string> = { gesamt: 'Gesamt', monat: 'Monat', woche: 'Woche', tag: 'Tag' };
 const useNativeDriver = Platform.OS !== 'web';
 
 /** Ab diesem Faktor zählt Auf-/Zuziehen mit zwei Fingern als Zoom. */
 const PINCH_IN = 1.15;
 const PINCH_OUT = 0.87;
 
-/** Die Seite dreht sich beim Öffnen herein (Gegenstück zum Umdrehen auf der Trainingsplan-Seite). */
-function useFlipIn() {
+/**
+ * Die Seite dreht sich beim Öffnen herein (Gegenstück zum Umdrehen auf der Trainingsplan-Seite)
+ * und beim Zurück-Button wieder hinaus – danach dreht sich die Trainingsplan-Seite herein.
+ */
+function useFlip() {
   const [flip] = useState(() => new Animated.Value(1));
   useEffect(() => {
     Animated.timing(flip, { toValue: 0, duration: 260, useNativeDriver }).start();
   }, [flip]);
-  return {
+  const flipOut = useCallback(
+    (done: () => void) => Animated.timing(flip, { toValue: 1, duration: 260, useNativeDriver }).start(() => done()),
+    [flip],
+  );
+  const style = {
     transform: [{ perspective: 1200 }, { rotateY: flip.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-90deg'] }) }],
     opacity: flip.interpolate({ inputRange: [0, 0.85, 1], outputRange: [1, 1, 0] }),
   };
+  return { style, flipOut };
 }
 
 export default function KalenderScreen() {
@@ -50,8 +63,20 @@ export default function KalenderScreen() {
   const [focusIso, setFocusIso] = useState<string | null>(null);
   const [zoomDir, setZoomDir] = useState<'rein' | 'raus'>('rein');
   const [zoom] = useState(() => new Animated.Value(1));
-  const flipStyle = useFlipIn();
+  const { style: flipStyle, flipOut } = useFlip();
+  const leaving = useRef(false);
   const todayIso = localIsoDate(new Date());
+
+  /** Zurück zur Trainingsplanansicht: Kalender wegdrehen, dann zurück (Trainingsplan dreht sich herein). */
+  const backToPlan = useCallback(() => {
+    if (leaving.current) return;
+    leaving.current = true;
+    flipOut(() => {
+      if (router.canGoBack()) router.back();
+      // Kalender direkt geöffnet (z. B. Seite neu geladen): Trainingsplan ersetzen und dort hereindrehen.
+      else router.replace({ pathname: '/trainingsplan', params: { von: 'kalender' } });
+    });
+  }, [flipOut]);
 
   useFocusEffect(
     useCallback(() => {
@@ -80,7 +105,7 @@ export default function KalenderScreen() {
   const changeLevel = useCallback(
     (next: CalendarLevel) => {
       if (next === level) return;
-      setZoomDir(['monat', 'woche', 'tag'].indexOf(next) > ['monat', 'woche', 'tag'].indexOf(level) ? 'rein' : 'raus');
+      setZoomDir(CALENDAR_LEVELS.indexOf(next) > CALENDAR_LEVELS.indexOf(level) ? 'rein' : 'raus');
       setLevel(next);
     },
     [level],
@@ -92,6 +117,14 @@ export default function KalenderScreen() {
       changeLevel('tag');
     },
     [changeLevel],
+  );
+
+  const pickMonth = useCallback(
+    (year: number, month0: number) => {
+      if (range) setFocusIso(clampIso(toIso(year, month0, 1), range.startIso, range.endIso));
+      changeLevel('monat');
+    },
+    [changeLevel, range],
   );
 
   const pinch = usePinchGesture({
@@ -131,7 +164,18 @@ export default function KalenderScreen() {
     setFocusIso(level === 'monat' ? clampIso(next, range.startIso, range.endIso) : next);
   };
   const title =
-    level === 'monat' ? monthTitle(cy, cm - 1) : level === 'woche' ? weekTitle(weekOf(current)) : longDayTitle(current);
+    level === 'gesamt'
+      ? 'Ganzer Plan'
+      : level === 'monat'
+        ? monthTitle(cy, cm - 1)
+        : level === 'woche'
+          ? weekTitle(weekOf(current))
+          : longDayTitle(current);
+  const subtitle =
+    level === 'gesamt'
+      ? `${longDayTitle(range.startIso).slice(4)} – ${longDayTitle(range.endIso).slice(4)}`
+      : 'antippen zum Herauszoomen';
+  const arrows = level !== 'gesamt';
 
   const zoomStyle = {
     opacity: zoom,
@@ -142,58 +186,81 @@ export default function KalenderScreen() {
     <GestureHandlerRootView style={styles.root}>
       <Animated.View style={[styles.root, flipStyle]}>
         <ScrollView contentContainerStyle={styles.container}>
-          {/* Zoomstufe wählen */}
-          <View style={styles.segment} role="tablist">
-            {(['monat', 'woche', 'tag'] as CalendarLevel[]).map((l) => (
-              <Pressable
-                key={l}
-                onPress={() => changeLevel(l)}
-                role="tab"
-                aria-selected={l === level}
-                style={[styles.segmentItem, l === level && styles.segmentActive]}
-              >
-                <Text style={[styles.segmentText, l === level && styles.segmentTextActive]}>{LEVEL_LABEL[l]}</Text>
-              </Pressable>
-            ))}
+          {/* Kopfzeile wie im Trainingsplan: links die Auswahl, rechts der quadratische Button an derselben Stelle */}
+          <View style={styles.topBar}>
+            <View style={styles.segment} role="tablist">
+              {CALENDAR_LEVELS.map((l) => (
+                <Pressable
+                  key={l}
+                  onPress={() => changeLevel(l)}
+                  role="tab"
+                  aria-selected={l === level}
+                  style={[styles.segmentItem, l === level && styles.segmentActive]}
+                >
+                  <Text style={[styles.segmentText, l === level && styles.segmentTextActive]} numberOfLines={1}>
+                    {LEVEL_LABEL[l]}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            <PlanButton onPress={backToPlan} />
           </View>
 
           {/* Blättern */}
           <View style={styles.nav}>
-            <Pressable
-              onPress={() => step(-1)}
-              disabled={!canStep(-1)}
-              role="button"
-              aria-label="Zurück"
-              hitSlop={8}
-              style={[styles.navBtn, !canStep(-1) && styles.navDisabled]}
-            >
-              <Text style={styles.navArrow}>‹</Text>
-            </Pressable>
+            {arrows ? (
+              <Pressable
+                onPress={() => step(-1)}
+                disabled={!canStep(-1)}
+                role="button"
+                aria-label="Zurück"
+                hitSlop={8}
+                style={[styles.navBtn, !canStep(-1) && styles.navDisabled]}
+              >
+                <Text style={styles.navArrow}>‹</Text>
+              </Pressable>
+            ) : (
+              <View style={styles.navSpacer} />
+            )}
             <Pressable
               onPress={() => changeLevel(zoomLevel(level, 'raus'))}
-              disabled={level === 'monat'}
+              disabled={level === 'gesamt'}
               role="button"
-              aria-label={level === 'monat' ? title : `${title} – herauszoomen`}
+              aria-label={level === 'gesamt' ? title : `${title} – herauszoomen`}
               style={styles.navTitleWrap}
             >
               <Text style={styles.navTitle}>{title}</Text>
-              {level !== 'monat' ? <Text style={styles.navUp}>antippen zum Herauszoomen</Text> : null}
+              <Text style={styles.navUp}>{subtitle}</Text>
             </Pressable>
-            <Pressable
-              onPress={() => step(1)}
-              disabled={!canStep(1)}
-              role="button"
-              aria-label="Weiter"
-              hitSlop={8}
-              style={[styles.navBtn, !canStep(1) && styles.navDisabled]}
-            >
-              <Text style={styles.navArrow}>›</Text>
-            </Pressable>
+            {arrows ? (
+              <Pressable
+                onPress={() => step(1)}
+                disabled={!canStep(1)}
+                role="button"
+                aria-label="Weiter"
+                hitSlop={8}
+                style={[styles.navBtn, !canStep(1) && styles.navDisabled]}
+              >
+                <Text style={styles.navArrow}>›</Text>
+              </Pressable>
+            ) : (
+              <View style={styles.navSpacer} />
+            )}
           </View>
 
           <GestureDetector gesture={pinch}>
             <Animated.View style={[styles.card, zoomStyle]}>
-              {level === 'monat' ? (
+              {level === 'gesamt' ? (
+                <OverviewView
+                  startIso={range.startIso}
+                  endIso={range.endIso}
+                  phases={stored.phases}
+                  dayInfo={dayInfo}
+                  todayIso={todayIso}
+                  onPickDay={pickDay}
+                  onPickMonth={pickMonth}
+                />
+              ) : level === 'monat' ? (
                 <MonthView
                   year={cy}
                   month0={cm - 1}
@@ -226,8 +293,9 @@ const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
   muted: { fontSize: 15, color: colors.textMuted, textAlign: 'center' },
   container: { padding: 20, gap: 14, maxWidth: 720, width: '100%', alignSelf: 'center', paddingBottom: 48 },
-  segment: { flexDirection: 'row', backgroundColor: '#e5e7eb', borderRadius: 10, padding: 3 },
-  segmentItem: { flex: 1, paddingVertical: 8, borderRadius: 8, alignItems: 'center' },
+  topBar: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  segment: { flex: 1, flexDirection: 'row', backgroundColor: '#e5e7eb', borderRadius: 10, padding: 3 },
+  segmentItem: { flex: 1, paddingVertical: 7, paddingHorizontal: 2, borderRadius: 8, alignItems: 'center' },
   segmentActive: { backgroundColor: colors.card, boxShadow: '0 1px 2px rgba(0,0,0,0.12)' },
   segmentText: { fontSize: 14, color: colors.textMuted, fontWeight: '600' },
   segmentTextActive: { color: colors.text },
@@ -243,6 +311,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   navDisabled: { opacity: 0.35 },
+  navSpacer: { width: 38, height: 38 },
   navArrow: { fontSize: 24, lineHeight: 26, color: colors.text, marginTop: -2 },
   navTitleWrap: { flex: 1, alignItems: 'center' },
   navTitle: { fontSize: 17, fontWeight: '700', color: colors.text, textAlign: 'center' },

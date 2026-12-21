@@ -46,7 +46,8 @@ function WishList({ stored }: { stored: StoredTrainingPlan }) {
 }
 
 export default function TrainingPlanScreen() {
-  const { neu } = useLocalSearchParams<{ neu?: string }>();
+  // von=kalender: Kalender wurde direkt geöffnet und hat diese Seite ersetzt → trotzdem hereindrehen.
+  const { neu, von } = useLocalSearchParams<{ neu?: string; von?: string }>();
   const [profile, setProfile] = useState<FighterProfile | null | undefined>(undefined);
   const [stored, setStored] = useState<StoredTrainingPlan | null>(null);
   const [candidate, setCandidate] = useState<StoredTrainingPlan | null>(null);
@@ -55,8 +56,8 @@ export default function TrainingPlanScreen() {
   const autoStarted = useRef(false);
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   // Umblätter-Animation zum Kalender: 0 = Seite liegt normal, 1 = um 90° weggedreht.
-  const [flip] = useState(() => new Animated.Value(0));
-  const flipped = useRef(false);
+  const [flip] = useState(() => new Animated.Value(von === 'kalender' ? 1 : 0));
+  const flipped = useRef(von === 'kalender');
 
   const openCalendar = useCallback(() => {
     if (flipped.current) return;
@@ -208,9 +209,8 @@ export default function TrainingPlanScreen() {
           <Text style={styles.boxTitle}>Alter Plan – neu erstellen</Text>
           <Text style={styles.warnText}>
             Dieser Plan stammt aus einer älteren App-Version. Neue Pläne nutzen die geprüfte Übungsbibliothek mit Anleitung zu jeder Übung und
-            passen genauer zu deiner Sportart. Dein alter Plan bleibt sichtbar, bis du ihn neu erstellst.
+            passen genauer zu deiner Sportart. Tippe auf „Plan neu erstellen“ – dein alter Plan bleibt sichtbar, bis der neue fertig ist.
           </Text>
-          <Button title="Plan neu erstellen" onPress={() => create(profile, stored)} />
         </View>
       ) : null}
 

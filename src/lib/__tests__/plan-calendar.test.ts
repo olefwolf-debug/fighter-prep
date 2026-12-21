@@ -9,6 +9,7 @@ import {
   mondayOf,
   monthIsoGrid,
   monthsInRange,
+  overviewMonths,
   phaseSegments,
   planRange,
   stepIso,
@@ -175,7 +176,9 @@ describe('Zoom und Blättern', () => {
     expect(zoomLevel('woche', 'rein')).toBe('tag');
     expect(zoomLevel('tag', 'rein')).toBe('tag');
     expect(zoomLevel('tag', 'raus')).toBe('woche');
-    expect(zoomLevel('monat', 'raus')).toBe('monat');
+    expect(zoomLevel('monat', 'raus')).toBe('gesamt');
+    expect(zoomLevel('gesamt', 'raus')).toBe('gesamt');
+    expect(zoomLevel('gesamt', 'rein')).toBe('monat');
   });
   it('stepIso je nach Stufe', () => {
     expect(stepIso('2027-01-31', 'tag', 1)).toBe('2027-02-01');
@@ -189,5 +192,39 @@ describe('Zoom und Blättern', () => {
     expect(dayHourRange([t('18:00', 75)])).toEqual({ fromHour: 17, toHour: 21 });
     expect(dayHourRange([t('05:45', 60), t('21:30', 90)])).toEqual({ fromHour: 4, toHour: 24 });
     expect(dayHourRange([t('23:00', 30)])).toEqual({ fromHour: 21, toHour: 24 });
+  });
+});
+
+describe('Gesamtansicht (alle Monate)', () => {
+  it('enthält alle Monate inkl. angeschnittener, jeweils als ganzer Monat', () => {
+    const months = overviewMonths('2026-12-20', '2027-02-13');
+    expect(months.map((m) => [m.year, m.month0])).toEqual([
+      [2026, 11],
+      [2027, 0],
+      [2027, 1],
+    ]);
+    // Dezember: ganzer Monat im Raster (1.–31.), aber nur 12 Tage im Plan.
+    const dec = months[0].grid.flat().filter((d) => d !== null);
+    expect(dec[0]).toBe('2026-12-01');
+    expect(dec).toHaveLength(31);
+    expect(months[0]).toMatchObject({ partial: true, daysInPlan: 12 });
+    expect(months[1]).toMatchObject({ partial: false, daysInPlan: 31 });
+    expect(months[2]).toMatchObject({ partial: true, daysInPlan: 13 });
+  });
+
+  it('Plan innerhalb eines Monats → genau ein (angeschnittener) Monat', () => {
+    const months = overviewMonths('2027-03-03', '2027-03-20');
+    expect(months).toHaveLength(1);
+    expect(months[0]).toMatchObject({ year: 2027, month0: 2, partial: true, daysInPlan: 18 });
+  });
+
+  it('Jahreswechsel und lange Pläne', () => {
+    const months = overviewMonths('2027-01-01', '2028-12-31');
+    expect(months).toHaveLength(24);
+    expect(months.every((m) => !m.partial)).toBe(true);
+  });
+
+  it('kein Blättern in der Gesamtansicht', () => {
+    expect(stepIso('2027-01-15', 'gesamt', 1)).toBe('2027-01-15');
   });
 });
