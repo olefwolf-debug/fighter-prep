@@ -31,10 +31,11 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 | Wer | Was | Dateien | Seit |
 |-----|-----|---------|------|
-| Cloud-Chat | Schritt 6.4 Auffüllen nach dem Wiegen + neue Testpersonen mit Weightcut (Zweig `claude/schritt-6-4-auffuellen`, nicht nach `main` mergen) | `src/lib/nutrition/`, `src/components/fight-week.tsx`, `src/config/weight-loss-config.ts`, `tests/fixtures/personas.ts` | 21.12.2026 |
+| Cloud-Chat | **Wartet auf Prüfung durch den PC-Chat:** Schritt 6.4 Auffüllen nach dem Wiegen + neue Testpersonen mit Weightcut (Zweig `claude/zealous-euler-ovy9ng`, nicht nach `main` mergen) | `src/lib/nutrition/`, `src/components/fight-week.tsx`, `src/components/refuel-plan.tsx`, `src/config/weight-loss-config.ts`, `src/app/uebersicht.tsx`, `src/lib/weight/diary.ts`, `tests/fixtures/personas.ts` | 21.12.2026 |
 
 ## Verlauf
 
+- 21.12.2026 – Cloud-Chat (Zweig `claude/zealous-euler-ovy9ng`, noch NICHT in `main`): **Schritt 6.4** Auffüllen nach dem Wiegen. `src/lib/nutrition/refuel.ts` rechnet Trinken, Kohlenhydrate und ein Beispiel-Essen (ohne KI), Texte in `refuel-text.ts`, Werte in `WEIGHT_LOSS.refuel`. Neu: 10 Testpersonen mit Weightcut (`CUT_PERSONAS`). Behoben: sehr kleiner Cut galt in 6.3 fälschlich als „nicht planbar“; Übersicht zeigte am Wiegetag „Ziel nicht erreichbar“. Bericht mit offenen Fragen: `docs/bericht-schritt-6-4.md`.
 - 21.12.2026 – PC-Chat: Zwei echte Kampfwochen-Pläne erstellt und geprüft (`docs/pruefbericht-kampfwoche-6-3.md`), Befunde behoben: Wiegetag wird abgefragt (`weighInDaysBeforeFight`), Gewichtskontrolle in den letzten 3 Tagen (`zu-schwer`), ehrliche Spanne, mehr Gesundheitsfragen. Neu: Zucker-Snack „Kurz vor dem Training“ (`NUTRITION_PLAN.quickCarbs`). Neu: `eval:plans -- --ernaehrung --kampfwoche=mann|frau`. Offen für Ole: Wirkung der Kohlenhydrat-Stufen vorsichtiger rechnen.
 - 21.12.2026 – PC-Chat: Schritt 6.3 Ernährung in der Kampfwoche: `src/lib/nutrition/fight-week.ts` rechnet je Tag Kohlenhydrate, Ballaststoffe, Natrium und Trinkmenge aus dem Gewicht zu Beginn der Kampfwoche (Tagebuch), Gesundheitsfragen vor dem Cut, KI wählt nur Lebensmittel, `validate-plan.ts` prüft. Werte in `WEIGHT_LOSS.fightWeekFood`. Nächstes: 6.4 Auffüllen.
 - 21.12.2026 – PC-Chat: Entscheidung Ole: Anfänger bekommen einen kleineren Cut und den Hinweis samt Grund (Formular, Übersicht); erfahrene Wiedereinsteiger einen regulären Cut (`smallCutOnly` / `recommendedDietOnly` in `rules.ts`).
