@@ -24,6 +24,8 @@ export const SHOPPING_CHECKS_KEY = 'fighterprep:shopping-checks:v1';
 const NUTRITION_KEY = 'fighterprep:nutrition:v1';
 /** Gewichts-Tagebuch – bleibt erhalten, wenn Pläne gelöscht werden. */
 const WEIGHT_KEY = 'fighterprep:weight:v1';
+/** Antwort auf die Gesundheitsfragen vor dem Cut – gilt nur für diesen Kampf. */
+const CUT_HEALTH_KEY = 'fighterprep:cut-health:v1';
 
 export interface StoredTrainingPlan {
   /** Neues Format (Paket 4) oder alter Plan mit Text-Übungen – siehe isLegacyPlan. */
@@ -100,8 +102,17 @@ export const loadWeightProgress = async (profile: FighterProfile | null, todayIs
   // Neues Ziel im Formular: Startpunkt gleich merken, sonst würde die Kurve jeden Tag neu beginnen.
   const next = withStart(diary, profile, todayIso);
   if (next !== diary) await saveWeightDiary(next);
-  return progressOf(next, profile, todayIso);
+  const progress = progressOf(next, profile, todayIso);
+  return progress?.fightWeek ? { ...progress, cutHealthOk: await loadCutHealth(profile) } : progress;
 };
+
+export async function loadCutHealth(profile: FighterProfile): Promise<boolean | null> {
+  const raw = (await load(CUT_HEALTH_KEY)) as { fightDate?: unknown; ok?: unknown } | null;
+  return raw && raw.fightDate === profile.fightDate && typeof raw.ok === 'boolean' ? raw.ok : null;
+}
+/** ok = null löscht die Antwort (Fragen erscheinen wieder). */
+export const saveCutHealth = (profile: FighterProfile, ok: boolean | null) =>
+  ok === null ? remove(CUT_HEALTH_KEY) : save(CUT_HEALTH_KEY, { fightDate: profile.fightDate, ok });
 
 /** Einkaufszettel: abgehakte Lebensmittel, nur gültig für denselben Zettel (listKey). */
 export const loadShoppingChecks = async (listKey: string) => checksFor(await load(SHOPPING_CHECKS_KEY), listKey);

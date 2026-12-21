@@ -149,6 +149,12 @@ Folge: Bei 80 kg wären höchstens 4,4 statt 6,4 kg Cut möglich. Mehr Ziele wü
 - Tagesansicht mit Zielgewicht. Liegt jemand am letzten Tag zu hoch, sagt die App „nicht sicher erreichbar“ statt „mehr schwitzen“.
 - Trinkmengen und Anleitung sind feste Texte aus dem Code. Die Sperrliste für KI-Texte bleibt, wie sie ist.
 
+**Stand 21.12.2026: 6.3 fertig.** Beim Bauen ergänzt (alles App-Standard, `fightWeekFood` in `src/config/weight-loss-config.ts`):
+- An Tagen mit weniger Kohlenhydraten rechnet die App mit lockerem Training (höchstens 60 Minuten).
+- Fett höchstens 2,2 g/kg, Eiweiß in Stufe 3 2,5 g/kg. Die Kalorien sinken dadurch etwas, nie unter die Untergrenzen.
+- Rein pflanzlich: höchstens 25 statt 10 g Ballaststoffe, mit Hinweis. Geht es mit den erlaubten Lebensmitteln gar nicht, sagt die App das ehrlich.
+- Die Gesundheitsfragen kommen schon jetzt vor dem Plan (nicht erst mit 6.5).
+
 **Reihenfolge:** 6.1 Tagebuch → 6.2 neue Grenzen und Rechnung → 6.3 Ernährung in der Kampfwoche → 6.4 Auffüllen → 6.5 Anleitung und Bildschirme → 6.6 Prüfen mit Testpersonen und Prüfer.
 
 ## 7. Entscheidungen von Ole (Vorschläge angenommen, 21.12.2026)

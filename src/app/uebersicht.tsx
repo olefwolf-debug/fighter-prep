@@ -6,6 +6,7 @@ import { Disclaimer } from '@/components/disclaimer';
 import { Button, Section } from '@/components/form';
 import { PlanBasisView } from '@/components/plan-basis-view';
 import { localIsoDate } from '@/lib/calendar';
+import { fightWeek } from '@/lib/nutrition/fight-week';
 import { calcPlanBasis } from '@/lib/calc/plan-basis';
 import { formatGermanDate } from '@/lib/profile-validation';
 import { loadProfile, loadWeightProgress } from '@/lib/storage';
@@ -70,18 +71,25 @@ export default function SummaryScreen() {
   const dayLabel = (d: string) => WEEKDAYS.find((w) => w.value === d)?.label ?? d;
 
   // Mit Gewichts-Tagebuch dieselben Ziele wie im Ernährungsplan.
-  const basis = progress ? progressBasis(profile, progress, localIsoDate(new Date())) : calcPlanBasis(profile);
+  const todayIso = localIsoDate(new Date());
+  // In der Kampfwoche zählt das Gewicht zu ihrem Beginn (wie im Ernährungsplan).
+  const fight = fightWeek(profile, todayIso, null, progress);
+  const basis =
+    fight.kind === 'ok' || fight.kind === 'nicht-erreichbar' ? fight.basis : progress ? progressBasis(profile, progress, todayIso) : calcPlanBasis(profile);
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.heading}>Deine Eckdaten</Text>
+      {fight.kind === 'ok' && fight.week.fightWeek?.cut && profile.nutrition.wanted ? (
+        <Text style={styles.next}>Kampfwoche: Was du an welchem Tag isst und trinkst, steht im Ernährungsplan. Die Tageswerte hier gelten nur für normale Tage.</Text>
+      ) : null}
       <PlanBasisView basis={basis} />
 
       <Section title="Deine Pläne">
         <Button title="Trainingsplan" onPress={() => router.push('/trainingsplan')} />
         {profile.nutrition.wanted ? <Button title="Ernährungsplan" onPress={() => router.push('/ernaehrungsplan')} /> : null}
         {profile.age >= 18 ? <Button title="Gewichts-Tagebuch" onPress={() => router.push('/gewicht')} /> : null}
-        <Text style={styles.next}>Der Weightcut-Plan folgt in einem nächsten Schritt.</Text>
+        <Text style={styles.next}>In der Kampfwoche zeigt der Ernährungsplan auch Trinken und Salz. Auffüllen nach dem Wiegen und die Weightcut-Anleitung folgen.</Text>
       </Section>
 
       <Text style={styles.heading}>Deine Angaben</Text>

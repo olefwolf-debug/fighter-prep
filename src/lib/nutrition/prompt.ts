@@ -6,6 +6,7 @@ import type Anthropic from '@anthropic-ai/sdk';
 
 import { INPUT_LIMITS } from '@/config/input-limits';
 import { NUTRITION_PLAN as R } from '@/config/safety-config';
+import { WEIGHT_LOSS as WL } from '@/config/weight-loss-config';
 import type { Food } from '@/data/foods';
 import { promptSafe } from '@/lib/free-text';
 import { dietLabel, type FighterProfile, type Weekday } from '@/types/profile';
@@ -39,10 +40,10 @@ Anpassen eines bestehenden Plans:
 const DAY_NAMES: Record<Weekday, string> = { mo: 'Montag', di: 'Dienstag', mi: 'Mittwoch', do: 'Donnerstag', fr: 'Freitag', sa: 'Samstag', so: 'Sonntag' };
 const ZUSTAND: Record<Food['zustand'], string> = { roh: 'roh', trocken: 'trocken/ungekocht', abgetropft: 'abgetropft', fertig: 'wie gekauft' };
 
-export function foodListBlock(foods: Food[]): string {
+export function foodListBlock(foods: Food[], withSodium = false): string {
   const lines = foods.map((f) => {
     const p = f.pro100g;
-    return `${f.id} | ${f.name} | ${f.gruppe} | ${ZUSTAND[f.zustand]} | ${p.kcal} kcal, E ${p.protein} g, KH ${p.kh} g, F ${p.fett} g, Ballastst. ${p.ballaststoffe} g, Ca ${p.calcium_mg ?? 0} mg, Fe ${p.eisen_mg ?? 0} mg`;
+    return `${f.id} | ${f.name} | ${f.gruppe} | ${ZUSTAND[f.zustand]} | ${p.kcal} kcal, E ${p.protein} g, KH ${p.kh} g, F ${p.fett} g, Ballastst. ${p.ballaststoffe} g, Ca ${p.calcium_mg ?? 0} mg, Fe ${p.eisen_mg ?? 0} mg${withSodium ? `, Na ${p.natrium_mg ?? 0} mg` : ''}`;
   });
   return `<lebensmittel>\nid | Name | Gruppe | gewogen | pro 100 g\n${lines.join('\n')}\n</lebensmittel>`;
 }
@@ -65,10 +66,31 @@ export function targetsBlock(profile: FighterProfile, week: NutritionWeek, weigh
   return `<tagesziele>\nMahlzeiten pro Tag: ${week.mealsPerDay}\nEiweiß pro Mahlzeit: mindestens ${minMeal} g, ideal etwa ${week.proteinPerMealG} g\nCalcium: mindestens ${micro.calciumMg} mg pro Tag, Eisen: mindestens ${micro.ironMg} mg pro Tag (jeweils im Wochenschnitt)\nKörpergewicht: ${weightKg} kg\n${lines.join('\n')}\n</tagesziele>`;
 }
 
+/** Zusatzregeln für die Kampfwoche. Leer in normalen Wochen. Trinken und Salz erklärt der Code, nie die KI. */
+export function fightWeekBlock(week: NutritionWeek): string {
+  if (!week.fightWeek) return '';
+  const lines = week.days.map((d) => {
+    const c = d.fight?.cut;
+    if (!c) return `${DAY_NAMES[d.day]} (${d.day}): normaler Tag`;
+    const carbs = c.carbsMaxG === null ? '' : `, Kohlenhydrate höchstens ${c.carbsMaxG} g`;
+    return `${DAY_NAMES[d.day]} (${d.day}): ballaststoffarmer Tag – Ballaststoffe höchstens ${c.fiberMaxG} g, Natrium aus Lebensmitteln höchstens ${c.sodiumMg} mg${carbs}`;
+  });
+  return `<kampfwoche>
+Es ist die Woche vor dem Wiegen. Plane NUR diese Tage, in dieser Reihenfolge:
+${lines.join('\n')}
+Für diese Woche gilt abweichend von den allgemeinen Regeln:
+- An ballaststoffarmen Tagen sind die Grenzen hart; der Code rechnet sie nach. Nimm z. B. weißen Reis, Reisnudeln, Eier, mageres Fleisch oder Fisch, Tofu, Öl. Keine Hülsenfrüchte, kein Vollkorn, keine Nüsse und Samen, kaum Obst und Gemüse (kleine Mengen, geschält und gegart). Gemüse ist an diesen Tagen keine Pflicht. Nicht erlaubt: ${WL.fightWeekFood.unknownFiberFoods.join(', ')}.
+- Salzarme Lebensmittel wählen: keine Brühe, Sojasauce, Wurst, Schinken, wenig Käse und Brot. Salzmengen nennst du nicht, die zeigt der Code an.
+- Sind die Kohlenhydrate begrenzt, liefern Eiweiß und Fett die Energie (z. B. fetter Fisch, ganze Eier, Öl auf alle Mahlzeiten verteilt). Eiweiß darf dann bis 30 % über und Fett bis 35 % unter dem Ziel liegen; die Kalorien müssen stimmen.
+- Einfache, bekannte Gerichte in kleinen Portionen. Mindestens ${Math.min(WL.fightWeekFood.minDifferentFoods, 2 * week.days.length)} verschiedene Lebensmittel insgesamt genügen; Calcium- und Eisenziel gelten diese Woche nicht.
+- Schreibe nichts zum Trinken, zu Salz, zum Schwitzen oder zum Wiegen – das erklärt die App selbst.
+</kampfwoche>`;
+}
+
 export function buildNutritionSystem(profile: FighterProfile, week: NutritionWeek, foods: Food[], weightKg: number): Anthropic.Beta.BetaTextBlockParam[] {
   return [
     { type: 'text', text: NUTRITION_SYSTEM_STABLE, cache_control: { type: 'ephemeral' } },
-    { type: 'text', text: `${targetsBlock(profile, week, weightKg)}\n\n${foodListBlock(foods)}` },
+    { type: 'text', text: [targetsBlock(profile, week, weightKg), fightWeekBlock(week), foodListBlock(foods, week.fightWeek !== undefined)].filter(Boolean).join('\n\n') },
   ];
 }
 

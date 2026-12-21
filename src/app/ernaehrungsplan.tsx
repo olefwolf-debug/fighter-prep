@@ -6,19 +6,21 @@ import { useCallback, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Disclaimer } from '@/components/disclaimer';
+import { FightDayCard, FightWeekGate } from '@/components/fight-week';
 import { Button, Chip } from '@/components/form';
 import { VorschauBanner } from '@/components/vorschau-banner';
 import { FOOD_BY_ID } from '@/data/foods';
 import { requestNutritionPlan } from '@/lib/api';
 import { localIsoDate } from '@/lib/calendar';
 import { currentWeekPlan } from '@/lib/nutrition/current-week';
+import { fightWeek } from '@/lib/nutrition/fight-week';
 import { DAY_TYPE_LABEL } from '@/lib/nutrition/day-targets';
 import { dietHints } from '@/lib/nutrition/diet-hints';
 import type { NutritionMeal } from '@/lib/nutrition/plan-schema';
 import { microShortfalls, dayTotals as sumDay, mealTotals } from '@/lib/nutrition/validate-plan';
-import { inFightWeek, weekTargets } from '@/lib/nutrition/week-targets';
+import { weekTargets } from '@/lib/nutrition/week-targets';
 import { isNutritionOutdated } from '@/lib/plan-store';
-import { loadNutritionPlan, loadProfile, loadTrainingPlan, loadWeightProgress, saveNutritionPlan, type StoredNutritionPlan, type StoredTrainingPlan } from '@/lib/storage';
+import { loadNutritionPlan, loadProfile, loadTrainingPlan, loadWeightProgress, saveCutHealth, saveNutritionPlan, type StoredNutritionPlan, type StoredTrainingPlan } from '@/lib/storage';
 import type { WeightProgress } from '@/lib/weight/progress';
 import { colors, radius } from '@/theme';
 import { WEEKDAYS, type FighterProfile, type Weekday } from '@/types/profile';
@@ -115,13 +117,16 @@ export default function NutritionPlanScreen() {
   const outdated = isNutritionOutdated(stored, profile);
   const current = stored && targets && !outdated ? currentWeekPlan(stored.plan, stored.week, targets.week, targets.basis.weight.currentKg) : null;
   // Ohne gültige Ziele (z. B. Kampfwoche, Ziel nicht sicher erreichbar) den alten Plan nicht mehr zeigen.
-  const shown = targets ? (current?.plan ?? stored?.plan ?? null) : null;
+  const wrongWeek = targets !== null && stored !== null && stored.week.fightWeek?.weighIn !== targets.week.fightWeek?.weighIn;
+  const shown = targets && !wrongWeek && !current?.wrongWeek ? (current?.plan ?? stored?.plan ?? null) : null;
   const week = targets?.week ?? null;
-  const fightWeek = inFightWeek(profile, todayIso);
-  const dayPlan = shown?.tage.find((t) => t.tag === day);
-  const dayTarget = week?.days.find((d) => d.day === day);
-  const dayTotals = current?.totals[day] ?? (dayPlan ? sumDay(dayPlan.mahlzeiten) : null);
-  const needsNew = outdated || current?.needsNew === true;
+  const fight = fightWeek(profile, todayIso, training?.plan ?? null, progress);
+  // In der Kampfwoche nur die Tage bis zum Wiegen, der Reihe nach.
+  const shownDay = week && !week.days.some((d) => d.day === day) ? week.days[0].day : day;
+  const dayPlan = shown?.tage.find((t) => t.tag === shownDay);
+  const dayTarget = week?.days.find((d) => d.day === shownDay);
+  const dayTotals = current?.totals[shownDay] ?? (dayPlan ? sumDay(dayPlan.mahlzeiten) : null);
+  const needsNew = outdated || wrongWeek || current?.needsNew === true;
   const minor = profile.age < 18;
 
   return (
@@ -133,13 +138,14 @@ export default function NutritionPlanScreen() {
         </View>
       ) : null}
 
-      {fightWeek ? (
-        <View style={styles.warnBox}>
-          <Text style={styles.boxTitle}>Kampfwoche</Text>
-          <Text style={styles.warnText}>
-            Ab jetzt gilt der normale Ernährungsplan nicht mehr. Für Kampfwoche, Wiegen und Auffüllen kommt ein eigener Teil (Weightcut).
-          </Text>
-        </View>
+      {fight.kind !== 'keine' ? (
+        <FightWeekGate
+          state={fight}
+          onHealth={async (ok) => {
+            await saveCutHealth(profile, ok);
+            setProgress((p) => (p ? { ...p, cutHealthOk: ok } : p));
+          }}
+        />
       ) : !targets ? (
         <View style={styles.warnBox}>
           <Text style={styles.boxTitle}>Kein Ernährungsplan möglich</Text>
@@ -158,7 +164,7 @@ export default function NutritionPlanScreen() {
         </View>
       ) : null}
 
-      {shown && microShortfalls(shown, profile).length > 0 ? (
+      {shown && !week?.fightWeek && microShortfalls(shown, profile).length > 0 ? (
         <View style={styles.warnBox}>
           <Text style={styles.boxTitle}>Calcium/Eisen knapp</Text>
           <Text style={styles.warnText}>
@@ -193,11 +199,15 @@ export default function NutritionPlanScreen() {
         </View>
       ) : null}
 
-      {needsNew && stored && !loading ? (
+      {needsNew && stored && targets && !loading ? (
         <View style={styles.warnBox}>
           <Text style={styles.boxTitle}>Neu erstellen</Text>
           <Text style={styles.warnText}>
-            {outdated
+            {wrongWeek
+              ? week?.fightWeek
+                ? 'Die Kampfwoche hat begonnen. Dafür brauchst du einen eigenen Ernährungsplan bis zum Wiegen.'
+                : 'Dein letzter Plan war für die Kampfwoche. Erstelle einen neuen für die normale Woche.'
+              : outdated
               ? 'Deine Angaben haben sich seit der Erstellung geändert. Erstelle den Ernährungsplan neu – dein Trainingsplan bleibt, wie er ist.'
               : 'Deine Ziele für diese Woche haben sich stark geändert. Erstelle den Ernährungsplan neu, damit die Mengen passen.'}
           </Text>
@@ -237,8 +247,8 @@ export default function NutritionPlanScreen() {
           </View>
 
           <View style={styles.days}>
-            {WEEKDAYS.map((w) => (
-              <Chip key={w.value} label={w.label} active={day === w.value} onPress={() => setDay(w.value)} compact />
+            {(week.fightWeek ? week.days.map((d) => WEEKDAYS.find((w) => w.value === d.day)!) : WEEKDAYS).map((w) => (
+              <Chip key={w.value} label={w.label} active={shownDay === w.value} onPress={() => setDay(w.value)} compact />
             ))}
           </View>
 
@@ -254,7 +264,9 @@ export default function NutritionPlanScreen() {
             </View>
           ) : null}
 
-          {dayPlan?.mahlzeiten.map((m, i) => <Meal key={`${day}-${i}`} meal={m} />)}
+          {dayTarget?.fight && dayPlan ? <FightDayCard fight={dayTarget.fight} meals={dayPlan.mahlzeiten} /> : null}
+
+          {dayPlan?.mahlzeiten.map((m, i) => <Meal key={`${shownDay}-${i}`} meal={m} />)}
 
           {(shown.wuensche_umgesetzt.length > 0 || shown.wuensche_nicht_umgesetzt.length > 0) ? (
             <View style={styles.card}>

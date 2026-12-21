@@ -3,6 +3,7 @@
 
 import { DIARY } from '@/config/diary-config';
 import { WEIGHT_LOSS as WL } from '@/config/weight-loss-config';
+import { fightDates, shiftIso } from '@/lib/calc/fight-dates';
 import { nutritionWeek } from '@/lib/nutrition/day-targets';
 import type { FighterProfile } from '@/types/profile';
 
@@ -100,13 +101,33 @@ export function looksWrong(diary: WeightDiary, profile: FighterProfile, entry: W
   return Math.abs(entry.kg - near) / near > DIARY.askAboveShare;
 }
 
+/**
+ * Gewicht zu Beginn der Kampfwoche: Schnitt der letzten Tage bis zum Beginn, sonst der erste Eintrag danach
+ * (vor dem Wiegen). Bleibt danach fest, damit sich der Plan nicht täglich ändert.
+ */
+export function fightWeekStart(entries: WeightEntry[], profile: FighterProfile, todayIso: string): { iso: string; kg: number } | null {
+  const dates = fightDates(profile);
+  if (!dates || todayIso < dates.fightWeekStart) return null;
+  const before = entries.filter((e) => e.date >= shiftIso(dates.fightWeekStart, -WL.fightWeekFood.startWindowDays) && e.date <= dates.fightWeekStart);
+  if (before.length) return { iso: before[before.length - 1].date, kg: Math.round(mean(before.map((e) => e.kg)) * 10) / 10 };
+  const later = entries.find((e) => e.date > dates.fightWeekStart && e.date < dates.weighIn && e.date <= todayIso);
+  return later ? { iso: later.date, kg: later.kg } : null;
+}
+
 /** Werte für Berechnung und Server. null = kein Tagebuch (dann rechnet die App wie ohne). */
 export function progressOf(diary: WeightDiary, profile: FighterProfile, todayIso: string): WeightProgress | null {
   if (profile.age < WL.minAgeForWeightLoss) return null;
   const d = withStart(diary, profile, todayIso);
   if (!d.start) return null;
   const avg = stableAverage(d.entries, todayIso);
-  return { startIso: d.start.iso, startKg: d.start.kg, avgKg: avg === null ? null : Math.round(avg * 10) / 10, adjustKcal: d.adjustKcal };
+  const fight = fightWeekStart(d.entries, profile, todayIso);
+  return {
+    startIso: d.start.iso,
+    startKg: d.start.kg,
+    avgKg: avg === null ? null : Math.round(avg * 10) / 10,
+    adjustKcal: d.adjustKcal,
+    ...(fight ? { fightWeek: fight } : {}),
+  };
 }
 
 export type ReviewStatus =

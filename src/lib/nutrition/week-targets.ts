@@ -6,16 +6,18 @@ import type { DisplayPlan } from '@/lib/training/plan-schema';
 import { progressBasis, type WeightProgress } from '@/lib/weight/progress';
 import type { FighterProfile } from '@/types/profile';
 
+import { fightDates } from '@/lib/calc/fight-dates';
+
 import { extraSessionsOn, nutritionWeek, type NutritionWeek } from './day-targets';
+import { fightWeek } from './fight-week';
 
 /**
- * Ab Beginn der Kampfwoche gilt der normale Ernährungsplan nicht mehr – Kampfwoche, Wiegen und
- * Auffüllen gehören zum Weightcut-Teil (Schritt 6). Prüfbericht 5.6, F5.
+ * Ab Beginn der Kampfwoche gilt der normale Ernährungsplan nicht mehr, sondern der aus fight-week.ts
+ * (Prüfbericht 5.6, F5).
  */
 export function inFightWeek(profile: FighterProfile, todayIso: string): boolean {
-  if (!profile.fightDate) return false;
-  const basis = calcPlanBasis(profile, new Date(`${todayIso}T12:00:00`));
-  return todayIso >= basis.dates.fightWeekStart;
+  const dates = fightDates(profile);
+  return dates !== null && todayIso >= dates.fightWeekStart;
 }
 
 /**
@@ -27,7 +29,10 @@ export function weekTargets(
   trainingPlan?: DisplayPlan | null,
   progress?: WeightProgress | null,
 ): { week: NutritionWeek; basis: PlanBasis } | null {
-  if (inFightWeek(profile, todayIso)) return null;
+  if (inFightWeek(profile, todayIso)) {
+    const f = fightWeek(profile, todayIso, trainingPlan, progress);
+    return f.kind === 'ok' ? { week: f.week, basis: f.basis } : null;
+  }
   const today = new Date(`${todayIso}T12:00:00`);
   let basis = progress && profile.age >= 18 ? progressBasis(profile, progress, todayIso) : calcPlanBasis(profile, today);
   if (!basis.targets && profile.age < 18) basis = calcPlanBasisNoFight({ ...profile, fightDate: null }, today);

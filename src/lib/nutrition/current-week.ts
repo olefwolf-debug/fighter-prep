@@ -12,6 +12,8 @@ export interface CurrentWeek {
   adjusted: boolean;
   /** Ziele haben sich zu stark geändert – Plan neu erstellen. */
   needsNew: boolean;
+  /** Der Plan ist für eine andere Art Woche (normal statt Kampfwoche oder umgekehrt) – nicht mehr zeigen. */
+  wrongWeek: boolean;
 }
 
 /**
@@ -20,7 +22,8 @@ export interface CurrentWeek {
  */
 export function currentWeekPlan(plan: NutritionPlan, created: NutritionWeek, now: NutritionWeek, weightKg?: number): CurrentWeek {
   let adjusted = false;
-  let needsNew = now.mealsPerDay !== created.mealsPerDay;
+  const wrongWeek = now.fightWeek?.weighIn !== created.fightWeek?.weighIn || (now.fightWeek?.cut ?? false) !== (created.fightWeek?.cut ?? false);
+  let needsNew = wrongWeek || now.mealsPerDay !== created.mealsPerDay || now.days.some((d) => !plan.tage.some((t) => t.tag === d.day));
   const totals: CurrentWeek['totals'] = {};
   const tage = plan.tage.map((t) => {
     const before = created.days.find((d) => d.day === t.tag)?.targets.kcal;
@@ -32,12 +35,13 @@ export function currentWeekPlan(plan: NutritionPlan, created: NutritionWeek, now
       else {
         meals = r.meals;
         adjusted = true;
-        const tg = now.days.find((d) => d.day === t.tag)!.targets;
-        if (weightKg !== undefined && scaledDayErrors(meals, tg, weightKg, t.tag).length > 0) needsNew = true;
       }
     }
+    // Nach dem Angleichen (und in der Kampfwoche immer) die Regeln erneut prüfen.
+    const day = now.days.find((d) => d.day === t.tag);
+    if (day && weightKg !== undefined && (meals !== t.mahlzeiten || day.fight) && scaledDayErrors(meals, day.targets, weightKg, t.tag, day.fight).length > 0) needsNew = true;
     totals[t.tag] = dayTotals(meals);
     return { ...t, mahlzeiten: meals };
   });
-  return { plan: { ...plan, tage }, totals, adjusted, needsNew };
+  return { plan: { ...plan, tage }, totals, adjusted, needsNew, wrongWeek };
 }

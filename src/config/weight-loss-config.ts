@@ -98,6 +98,46 @@ export const WEIGHT_LOSS = {
     drinkLessPercent: 1,
     // Stufe 5: Rest über leichtes Schwitzen, höchstens bis dehydrationByRecovery.
   },
+  /**
+   * Essen und Trinken in der Kampfwoche (Schritt 6.3, docs/plan-schritt6-weightcut.md, Abschnitt 3).
+   * Gilt in den letzten gutDays Tagen vor dem Wiegen und nur, wenn ein Cut geplant ist.
+   */
+  fightWeekFood: {
+    /** Ballaststoffarm: höchstens 10 g/Tag (foo2022). Rein pflanzlich nicht machbar → APP_STANDARD 25 g mit Hinweis. */
+    fiberMaxG: 10,
+    fiberMaxPlantOnlyG: 25,
+    /** Natrium gesamt pro Tag inkl. zugegebenem Salz (etwa 6 g Salz) – nicht mehr, aber auch nicht weniger. */
+    sodiumMg: 2300,
+    /** 1 g Kochsalz enthält 393 mg Natrium. */
+    sodiumMgPerGSalt: 393,
+    /** Stufe 2: 2–3 g/kg, geplant wird die Mitte. */
+    moderateCarbsPerKg: 2.5,
+    moderateCarbsMaxPerKg: 3,
+    /** Stufe 3: unter 50 g/Tag; geplant werden 40 g, damit Luft bleibt. */
+    strictCarbsTargetG: 40,
+    strictCarbsMaxG: 50,
+    /** Eiweiß an Stufe-3-Tagen mit Fleisch oder Fisch (ohne beides bleibt es beim normalen Ziel). APP_STANDARD. */
+    strictProteinPerKg: 2.5,
+    /**
+     * Fett an Tagen mit gesenkten Kohlenhydraten höchstens so viel (g/kg), sonst wären es über 240 g am Tag.
+     * Die Kalorien sinken dadurch etwas, aber nie unter die festen Untergrenzen. APP_STANDARD.
+     */
+    maxFatPerKg: 2.2,
+    /** Trinken in ml/kg: normal etwa 40, am letzten Tag (nur Stufe 4) 15–20. Nie null. */
+    drinkNormalMlPerKg: [35, 40],
+    drinkLessMlPerKg: [15, 20],
+    /** Höchstens so viel pro Tag planen (ml), APP_STANDARD – sehr viel Wasser senkt das Blut-Natrium. */
+    maxDrinkMl: 4000,
+    /** Bei gesenkten Kohlenhydraten nur lockeres Training, auch so gerechnet (APP_STANDARD). */
+    easyIntensity: 4,
+    easyMinutes: 60,
+    /** So viele Tage vor Beginn der Kampfwoche zählen Tagebuch-Einträge für das Startgewicht (APP_STANDARD). */
+    startWindowDays: 2,
+    /** Kürzere, einfachere Woche: weniger verschiedene Lebensmittel nötig (APP_STANDARD). */
+    minDifferentFoods: 10,
+    /** Ballaststoffwert fehlt in der Nährwerttabelle (steht dort als 0) – an ballaststoffarmen Tagen nicht erlaubt. */
+    unknownFiberFoods: ['tempeh'] as readonly string[],
+  },
 } as const;
 
 /** Hinweis zu allen Werten im Bereich "maximal". */

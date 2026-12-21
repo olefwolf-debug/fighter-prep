@@ -5,8 +5,8 @@
 import { FOOD_BY_ID, foodsForProfile, type Food } from '@/data/foods';
 import type { FighterProfile } from '@/types/profile';
 
-import type { NutritionWeek } from './day-targets';
-import type { NutritionPlan } from './plan-schema';
+import type { NutritionDay, NutritionWeek } from './day-targets';
+import type { NutritionMeal, NutritionPlan } from './plan-schema';
 
 const PROTEINS = ['haehnchenbrust', 'putenbrust', 'thunfisch_dose', 'kabeljau', 'rindersteak', 'seelachs', 'garnelen', 'eiklar', 'griech_joghurt_mager', 'huettenkaese', 'tofu', 'tempeh', 'edamame', 'rote_linsen', 'linsen', 'kichererbsen', 'schwarze_bohnen'];
 const CARBS = ['reis', 'nudeln', 'haferflocken', 'quinoa', 'couscous', 'bulgur', 'vollkornreis', 'hirse', 'kartoffeln'];
@@ -35,11 +35,43 @@ const pick = (ids: string[], allowed: Food[], group: Food['gruppe'], i: number):
   return same[i % same.length] ?? allowed[i % allowed.length];
 };
 
+/** Ballaststoffarmer Tag vor dem Wiegen: Eiweißquelle, weißer Reis (falls Kohlenhydrate übrig sind), Öl, wenig Gemüse. */
+function lowFiberMeals(d: NutritionDay, allowed: Food[], names: string[], i: number): NutritionMeal[] {
+  const n = names.length;
+  const lean = allowed.filter((f) => f.gruppe === 'protein' && f.pro100g.protein >= 15 && f.pro100g.kh <= 5 && (f.pro100g.natrium_mg ?? 0) <= 100 && f.herkunft !== 'pflanzlich');
+  // Ohne Fleisch und Fisch: mehrere Eiweißquellen mischen, sonst werden es zu viele Ballaststoffe (Tofu) oder zu viel Natrium (Ei).
+  const eggs = allowed.some((f) => f.id === 'ei');
+  const mix = [...(eggs ? ['ei', 'eiklar'] : ['mozzarella_light']), 'griech_joghurt_mager', 'tofu'].filter((id) => allowed.some((f) => f.id === id)).map((id) => FOOD_BY_ID.get(id)!);
+  const rest = allowed.filter((f) => f.gruppe === 'protein');
+  const proteins = lean.length ? [lean[i % lean.length]] : mix.length ? mix : [rest[i % rest.length]];
+  // Jede Quelle liefert gleich viel Eiweiß: Gramm je 1 g Eiweiß insgesamt.
+  const per = proteins.map((f) => 100 / f.pro100g.protein / proteins.length);
+  const p = proteins[0];
+  const rice = pick(['reis', 'reisnudeln'], allowed, 'kohlenhydrate', 0);
+  const oil = pick(FATS, allowed, 'fett', i);
+  const veg = pick(['zucchini', 'gurke', 'tomaten'], allowed, 'gemuese', i);
+  const V = 25;
+  const of = (f: Food, g: number) => [(f.pro100g.protein * g) / 100, (f.pro100g.kh * g) / 100, (f.pro100g.fett * g) / 100];
+  const v = of(veg, V * n);
+  const want = [d.targets.proteinG - v[0], d.targets.carbsG - v[1], d.targets.fatG - v[2]];
+  const mixed = proteins.map((f, j) => of(f, per[j])).reduce((s, x) => s.map((y, r) => y + x[r]), [0, 0, 0]);
+  const cols = [mixed, of(rice, 1), of(oil, 1)];
+  const [a, b, c] = solve3([0, 1, 2].map((r) => cols.map((x) => x[r])), want).map((g) => Math.max(0, g));
+  return names.map((name) => ({
+    name,
+    zeitpunkt: '–',
+    gericht: b > 0 ? `${p.name} mit ${rice.name}` : `${p.name} mit ${veg.name}`,
+    zubereitung: 'Beispielplan der Vorschau: Alles weich garen, Öl dazugeben, mit Kräutern würzen.',
+    zutaten: [...proteins.map((f, j) => [f, (a * per[j]) / n]), [rice, b / n], [oil, c / n], [veg, V]].map(([f, g]) => ({ food_id: (f as Food).id, gramm: Math.round(g as number) })).filter((z) => z.gramm > 0),
+  }));
+}
+
 export function examplePlan(profile: FighterProfile, week: NutritionWeek): NutritionPlan {
   const allowed = foodsForProfile(profile.nutrition).foods;
   const n = week.mealsPerDay;
   return {
     tage: week.days.map((d, i) => {
+      if (d.fight?.cut) return { tag: d.day, mahlzeiten: lowFiberMeals(d, allowed, (MEAL_NAMES[n] ?? MEAL_NAMES[4]).slice(0, n), i) };
       const foods = [pick(PROTEINS, allowed, 'protein', i), pick(CARBS, allowed, 'kohlenhydrate', i), pick(FATS, allowed, 'fett', i)];
       const veg = pick(VEG, allowed, 'gemuese', i);
       const v = veg.pro100g;

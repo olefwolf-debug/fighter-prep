@@ -105,8 +105,8 @@ export default function AdjustNutritionScreen() {
           bearbeiten“. Danach erstellst du auf der Seite „Ernährungsplan“ nur den Ernährungsplan neu.
         </Text>
         <Text style={styles.infoText}>
-          Dein Gewicht verändert sich nicht wie geplant? Die Kalorienziele passt die App selbst an, nicht die KI. Dafür kommt bald ein
-          Gewichts-Tagebuch.
+          Dein Gewicht verändert sich nicht wie geplant? Die Kalorienziele passt die App selbst an, nicht die KI. Trage dafür
+          dein Gewicht im Gewichts-Tagebuch ein.
         </Text>
       </View>
 

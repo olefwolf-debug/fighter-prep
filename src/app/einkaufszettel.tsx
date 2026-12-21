@@ -47,7 +47,8 @@ export default function ShoppingListScreen() {
           // Dieselben Mengen wie auf der Plan-Seite (ggf. an die Ziele dieser Woche angepasst).
           const targets = weekTargets(p, today, t?.plan ?? null, await loadWeightProgress(p, today));
           // Kein Ziel mehr (z. B. Kampfwoche): kein Einkaufszettel für einen Plan, der nicht mehr gilt.
-          setPlan(targets ? currentWeekPlan(n.plan, n.week, targets.week, targets.basis.weight.currentKg).plan : null);
+          const c = targets ? currentWeekPlan(n.plan, n.week, targets.week, targets.basis.weight.currentKg) : null;
+          setPlan(c && !c.wrongWeek ? c.plan : null);
           setChecked(await loadShoppingChecks(n.createdAt));
         }
       });
@@ -64,7 +65,7 @@ export default function ShoppingListScreen() {
   if (!profile || !stored || !plan) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>Es gibt noch keinen Ernährungsplan.</Text>
+        <Text style={styles.muted}>Es gibt keinen aktuellen Ernährungsplan.</Text>
         <Button title="Zum Ernährungsplan" onPress={() => router.replace('/ernaehrungsplan')} />
       </View>
     );

@@ -1,0 +1,170 @@
+// Kampfwoche auf der Seite „Ernährungsplan“: Gewicht nachfragen, Gesundheitsfragen, Hinweise, Tageskarte.
+// Alle Texte und Mengen kommen aus dem Code, nie von der KI.
+
+import { router } from 'expo-router';
+import { StyleSheet, Text, View } from 'react-native';
+
+import { Button } from '@/components/form';
+import type { FightDay } from '@/lib/nutrition/day-targets';
+import type { FightWeekState } from '@/lib/nutrition/fight-week';
+import type { NutritionMeal } from '@/lib/nutrition/plan-schema';
+import { dayTotals, saltToAdd } from '@/lib/nutrition/validate-plan';
+import { formatGermanDate } from '@/lib/profile-validation';
+import { colors, radius } from '@/theme';
+
+const fmt = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+
+/** Ausschluss-Liste aus docs/plan-schritt6-weightcut.md, Abschnitt 5. */
+const HEALTH = [
+  'Ich bin schwanger oder könnte es sein.',
+  'Ich habe eine Krankheit an Herz, Nieren oder Leber, Diabetes oder Bluthochdruck.',
+  'Ich nehme regelmäßig Medikamente.',
+  'Ich habe oder hatte eine Essstörung.',
+  'Ich habe gerade Fieber, Durchfall oder einen Infekt.',
+  'Ich hatte schon einmal einen Hitzschlag, Muskelzerfall oder eine Ohnmacht beim Weightcut.',
+  'Ich habe die Sichelzell-Anlage (eine angeborene Besonderheit im Blut).',
+];
+
+function Box({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <View style={styles.box}>
+      <Text style={styles.title}>{title}</Text>
+      {children}
+    </View>
+  );
+}
+
+export function FightWeekGate({ state, onHealth }: { state: Exclude<FightWeekState, { kind: 'keine' }>; onHealth: (ok: boolean | null) => void }) {
+  switch (state.kind) {
+    case 'wiegen':
+      return (
+        <Box title="Wiegen und Kampf">
+          <Text style={styles.text}>Der Plan für die Kampfwoche endet am Tag vor dem Wiegen. Der Teil zum Auffüllen nach dem Wiegen folgt noch.</Text>
+        </Box>
+      );
+    case 'gewicht-fehlt':
+      return (
+        <Box title="Kampfwoche: Wie schwer bist du jetzt?">
+          <Text style={styles.text}>
+            Für den Plan bis zum Wiegen braucht die App dein aktuelles Gewicht. Wieg dich morgens nach der Toilette und vor dem Frühstück und trag den
+            Wert ein.
+          </Text>
+          <Button title="Gewicht eintragen" onPress={() => router.push('/gewicht')} />
+        </Box>
+      );
+    case 'fragen':
+      return (
+        <Box title="Vor dem Weightcut: Trifft etwas davon auf dich zu?">
+          {HEALTH.map((h) => (
+            <Text key={h} style={styles.text}>
+              • {h}
+            </Text>
+          ))}
+          <Button title="Nein, nichts davon" onPress={() => onHealth(true)} />
+          <Button title="Ja, mindestens eins" variant="secondary" onPress={() => onHealth(false)} />
+        </Box>
+      );
+    case 'kein-cut':
+      return (
+        <Box title="Kein Weightcut-Plan">
+          <Text style={styles.text}>
+            Mit deiner Antwort wäre ein Weightcut zu riskant. Die App plant ihn deshalb nicht. Iss und trink normal weiter und sprich mit deiner Ärztin
+            oder deinem Arzt und mit deinem Trainer, zum Beispiel über eine höhere Gewichtsklasse.
+          </Text>
+          <Button title="Antwort ändern" variant="secondary" onPress={() => onHealth(null)} />
+        </Box>
+      );
+    case 'nicht-erreichbar':
+      return (
+        <Box title="Ziel nicht sicher erreichbar">
+          <Text style={styles.text}>
+            Von deinem Gewicht zu Beginn der Kampfwoche ({fmt(state.basis.weight.currentKg)} kg) kommst du bis zum Wiegen nicht sicher auf{' '}
+            {fmt(state.basis.weight.targetKg)} kg. Die App plant deshalb keinen Weightcut. Versuch es nicht auf eigene Faust mit Schwitzen oder ohne
+            Trinken. Sprich jetzt mit deinem Trainer über eine höhere Klasse.
+          </Text>
+          <Button title="Zur Übersicht" variant="secondary" onPress={() => router.push('/uebersicht')} />
+        </Box>
+      );
+    case 'nicht-planbar':
+      return (
+        <Box title="Kein Plan für die Kampfwoche möglich">
+          <Text style={styles.text}>
+            Mit deiner Ernährungsform und deinen Unverträglichkeiten bleiben zu wenige passende Lebensmittel für die Tage vor dem Wiegen. Sprich dafür
+            bitte mit einer Ernährungsfachkraft.
+          </Text>
+        </Box>
+      );
+    case 'ok': {
+      const f = state.week.fightWeek!;
+      return (
+        <Box title="Kampfwoche">
+          <Text style={styles.text}>
+            {f.cut
+              ? `Plan bis zum Wiegen am ${formatGermanDate(f.weighIn)}: von ${fmt(f.startKg)} kg auf ${fmt(f.targetKg)} kg.`
+              : `Bis zum Wiegen am ${formatGermanDate(f.weighIn)} brauchst du keinen Weightcut. Iss nach Plan und trink normal.`}
+          </Text>
+          {state.week.warnings.map((w) => (
+            <Text key={w} style={styles.text}>
+              • {w}
+            </Text>
+          ))}
+          {f.cut ? (
+            <Text style={styles.text}>
+              • Brich den Weightcut sofort ab und trink etwas, wenn dir schwindlig oder übel ist, du Herzrasen, Kopfschmerzen oder Krämpfe hast oder
+              kaum noch Urin kommt. Bei Verwirrtheit, Zusammenbruch oder Brustschmerzen: Notruf 112.
+            </Text>
+          ) : null}
+        </Box>
+      );
+    }
+  }
+}
+
+const CARBS: Record<FightDay['carbs'], string> = {
+  normal: 'normal',
+  moderat: 'gesenkt',
+  streng: 'sehr wenig',
+};
+
+export function FightDayCard({ fight, meals }: { fight: FightDay; meals: NutritionMeal[] }) {
+  const t = dayTotals(meals);
+  const when = fight.daysBefore === 1 ? 'letzter Tag vor dem Wiegen' : `${fight.daysBefore} Tage vor dem Wiegen`;
+  const rows: [string, string][] = [
+    ['Trinken', `${fmt(fight.drinkL[0])}–${fmt(fight.drinkL[1])} Liter`],
+    ['Kohlenhydrate', CARBS[fight.carbs]],
+  ];
+  if (fight.cut) {
+    rows.push(['Ballaststoffe', `${fmt(t.ballaststoffe)} g (höchstens ${fight.cut.fiberMaxG} g)`]);
+    rows.push(['Salz zum Würzen', `etwa ${fmt(saltToAdd(meals, fight.cut.sodiumMg))} g`]);
+  }
+  return (
+    <View style={styles.card}>
+      <Text style={styles.title}>
+        {formatGermanDate(fight.date)} · {when}
+      </Text>
+      {rows.map(([k, v]) => (
+        <View key={k} style={styles.row}>
+          <Text style={styles.label}>{k}</Text>
+          <Text style={styles.value}>{v}</Text>
+        </View>
+      ))}
+      <Text style={styles.note}>
+        {fight.drinkLess
+          ? 'An diesem Tag trinkst du weniger, in kleinen Schlucken über den Tag verteilt. Nie weniger als hier steht und nie gar nichts.'
+          : 'Trink über den Tag verteilt, nicht viel auf einmal.'}
+        {fight.cut ? ' 1 gestrichener Teelöffel Salz sind etwa 5 g. Lass Salz nicht ganz weg.' : ''}
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  box: { backgroundColor: '#fffbeb', borderColor: '#fcd34d', borderWidth: 1, borderRadius: radius, padding: 14, gap: 8 },
+  title: { fontSize: 16, fontWeight: '700', color: colors.text },
+  text: { fontSize: 14, color: '#78350f', lineHeight: 20 },
+  card: { backgroundColor: colors.card, borderRadius: radius, padding: 16, gap: 6 },
+  row: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
+  label: { fontSize: 14, color: colors.textMuted },
+  value: { fontSize: 14, fontWeight: '600', color: colors.text, flexShrink: 1, textAlign: 'right' },
+  note: { fontSize: 13, color: colors.textMuted, lineHeight: 19, marginTop: 4 },
+});

@@ -3,11 +3,12 @@
 // Schritt 2: Regeln prüfen. Jede Verletzung wird als verständlicher Satz zurückgegeben (für den Korrekturversuch).
 
 import { NUTRITION_PLAN as R } from '@/config/safety-config';
+import { WEIGHT_LOSS as WL } from '@/config/weight-loss-config';
 import { FOOD_BY_ID, nutrientsFor, type Food } from '@/data/foods';
 import { findForbiddenTerms } from '@/lib/safety';
 import type { FighterProfile, Weekday } from '@/types/profile';
 
-import type { NutritionWeek } from './day-targets';
+import type { FightDay, NutritionWeek } from './day-targets';
 import { WEEKDAYS, type NutritionMeal, type NutritionPlan } from './plan-schema';
 
 export interface Totals {
@@ -65,7 +66,31 @@ function mealProteinErrors(meals: NutritionMeal[], weightKg: number, name: strin
     .map((m) => `${name}, ${m.name}: nur ${Math.round(mealTotals(m).protein)} g Eiweiß, mindestens ${Math.round(min)} g pro Mahlzeit.`);
 }
 
-function macroErrors(meals: NutritionMeal[], tg: NutritionWeek['days'][number]['targets'], name: string): string[] {
+/** Natrium aus den Lebensmitteln eines Tages (mg), ohne zugegebenes Salz. */
+export function daySodium(meals: NutritionMeal[]): number {
+  return meals.reduce((s, m) => s + m.zutaten.reduce((x, it) => x + ((FOOD_BY_ID.get(it.food_id)?.pro100g.natrium_mg ?? 0) * it.gramm) / 100, 0), 0);
+}
+
+/** So viel Salz darf an einem ballaststoffarmen Tag noch dazu (g, auf 0,5 g abgerundet). */
+export const saltToAdd = (meals: NutritionMeal[], sodiumMg: number): number =>
+  Math.max(0, Math.floor(((sodiumMg - daySodium(meals)) / WL.fightWeekFood.sodiumMgPerGSalt) * 2) / 2);
+
+/** Regeln der ballaststoffarmen Tage vor dem Wiegen (feste Grenzen). */
+function fightDayErrors(meals: NutritionMeal[], fight: FightDay, name: string): string[] {
+  if (!fight.cut) return [];
+  const sum = dayTotals(meals);
+  const { fiberMaxG, sodiumMg, carbsMaxG } = fight.cut;
+  const out: string[] = [];
+  if (sum.ballaststoffe > fiberMaxG) out.push(`${name}: ${Math.round(sum.ballaststoffe * 10) / 10} g Ballaststoffe, erlaubt sind höchstens ${fiberMaxG} g. Ballaststoffärmere Lebensmittel nehmen.`);
+  if (daySodium(meals) > sodiumMg) out.push(`${name}: ${Math.round(daySodium(meals))} mg Natrium, erlaubt sind höchstens ${sodiumMg} mg. Salzärmere Lebensmittel nehmen.`);
+  if (carbsMaxG !== null && sum.kh > carbsMaxG) out.push(`${name}: ${Math.round(sum.kh)} g Kohlenhydrate, erlaubt sind höchstens ${carbsMaxG} g.`);
+  for (const id of WL.fightWeekFood.unknownFiberFoods) {
+    if (meals.some((m) => m.zutaten.some((it) => it.food_id === id))) out.push(`${name}: „${id}“ ist an ballaststoffarmen Tagen nicht erlaubt.`);
+  }
+  return out;
+}
+
+function macroErrors(meals: NutritionMeal[], tg: NutritionWeek['days'][number]['targets'], name: string, fight?: FightDay): string[] {
   const sum = dayTotals(meals);
   const out: string[] = [];
   const check = (label: string, actual: number, target: number, [lo, hi]: readonly [number, number]) => {
@@ -73,9 +98,12 @@ function macroErrors(meals: NutritionMeal[], tg: NutritionWeek['days'][number]['
     const dev = actual / target - 1;
     if (dev < lo || dev > hi) out.push(`${name}: ${label} ${Math.round(actual)} g statt ${target} g (erlaubt ${pct(lo)} bis +${pct(hi)}). Zusammensetzung ändern.`);
   };
-  check('Eiweiß', sum.protein, tg.proteinG, R.proteinTolerance);
-  check('Kohlenhydrate', sum.kh, tg.carbsG, R.carbsTolerance);
-  check('Fett', sum.fett, tg.fatG, R.fatTolerance);
+  // Weniger Kohlenhydrate: Eiweiß und Fett dürfen sich gegenseitig ersetzen (die Kalorien stimmen trotzdem).
+  const low = fight?.cut != null && fight.carbs !== 'normal';
+  check('Eiweiß', sum.protein, tg.proteinG, low ? [R.proteinTolerance[0], 0.3] : R.proteinTolerance);
+  // Bei der strengen Stufe gilt nur die Obergrenze (fightDayErrors).
+  if (fight?.carbs !== 'streng') check('Kohlenhydrate', sum.kh, tg.carbsG, R.carbsTolerance);
+  check('Fett', sum.fett, tg.fatG, low ? [-0.35, R.fatTolerance[1]] : R.fatTolerance);
   return out;
 }
 
@@ -94,8 +122,8 @@ function gramErrors(meals: NutritionMeal[], name: string): string[] {
  * Regeln, die nach jedem Angleichen der Mengen gelten (auch in Folgewochen ohne KI):
  * Eiweiß pro Mahlzeit, Makros im Rahmen, Höchstmengen. Leer = in Ordnung.
  */
-export function scaledDayErrors(meals: NutritionMeal[], tg: NutritionWeek['days'][number]['targets'], weightKg: number, name: string): string[] {
-  return [...mealProteinErrors(meals, weightKg, name), ...macroErrors(meals, tg, name), ...gramErrors(meals, name)];
+export function scaledDayErrors(meals: NutritionMeal[], tg: NutritionWeek['days'][number]['targets'], weightKg: number, name: string, fight?: FightDay): string[] {
+  return [...mealProteinErrors(meals, weightKg, name), ...macroErrors(meals, tg, name, fight), ...gramErrors(meals, name), ...(fight ? fightDayErrors(meals, fight, name) : [])];
 }
 
 export interface CheckResult {
@@ -117,9 +145,12 @@ export function checkNutritionPlan(plan: NutritionPlan, week: NutritionWeek, all
 
   // Tage vollständig und jeder genau einmal
   const seen = plan.tage.map((t) => t.tag);
+  const wanted = new Set(week.days.map((d) => d.day));
   for (const d of WEEKDAYS) {
     const n = seen.filter((x) => x === d).length;
-    if (n !== 1) errors.push(`${DAY_NAMES[d]} muss genau einmal vorkommen (gefunden: ${n}).`);
+    if (!wanted.has(d)) {
+      if (n > 0) errors.push(`${DAY_NAMES[d]} gehört nicht zu diesem Plan. Nur die Tage aus <tagesziele>.`);
+    } else if (n !== 1) errors.push(`${DAY_NAMES[d]} muss genau einmal vorkommen (gefunden: ${n}).`);
   }
 
   // Zutaten prüfen (vor dem Angleichen, damit unbekannte IDs die Rechnung nicht verfälschen)
@@ -146,8 +177,10 @@ export function checkNutritionPlan(plan: NutritionPlan, week: NutritionWeek, all
       }
     }
   }
-  if (used.size < R.minDifferentFoodsPerWeek) {
-    errors.push(`Zu wenig Abwechslung: ${used.size} verschiedene Lebensmittel in der Woche, mindestens ${R.minDifferentFoodsPerWeek}.`);
+  // Kampfwoche: einfacheres Essen; bei nur wenigen restlichen Tagen entsprechend weniger.
+  const minFoods = week.fightWeek ? Math.min(WL.fightWeekFood.minDifferentFoods, 2 * week.days.length) : R.minDifferentFoodsPerWeek;
+  if (used.size < minFoods) {
+    errors.push(`Zu wenig Abwechslung: ${used.size} verschiedene Lebensmittel in der Woche, mindestens ${minFoods}.`);
   }
 
   // Angleichen und Ziele prüfen
@@ -166,7 +199,7 @@ export function checkNutritionPlan(plan: NutritionPlan, week: NutritionWeek, all
     // Eiweiß pro Mahlzeit und Gemüse – unabhängig davon, ob sich der Tag angleichen lässt.
     errors.push(...mealProteinErrors(meals, weightKg, name));
     const hasVeg = meals.some((m) => m.zutaten.some((it) => FOOD_BY_ID.get(it.food_id)?.gruppe === 'gemuese'));
-    if (!hasVeg) errors.push(`${name}: an jedem Tag Gemüse einplanen.`);
+    if (!hasVeg && !target.fight?.cut) errors.push(`${name}: an jedem Tag Gemüse einplanen.`);
 
     if (!scaled) {
       const actual = Math.round(dayTotals(t.mahlzeiten).kcal);
@@ -174,7 +207,7 @@ export function checkNutritionPlan(plan: NutritionPlan, week: NutritionWeek, all
       return t;
     }
     totals[t.tag] = dayTotals(meals);
-    errors.push(...macroErrors(meals, tg, name), ...gramErrors(meals, name));
+    errors.push(...macroErrors(meals, tg, name, target.fight), ...gramErrors(meals, name), ...(target.fight ? fightDayErrors(meals, target.fight, name) : []));
     return { ...t, mahlzeiten: meals };
   });
 

@@ -18,6 +18,10 @@ export interface WeightProgress {
   avgKg: number | null;
   /** Anpassung durch den Code in kcal/Tag: negativ = weniger essen, positiv = mehr essen. */
   adjustKcal: number;
+  /** Gewicht zu Beginn der Kampfwoche (Datum des Eintrags); fehlt, solange nichts eingetragen ist. */
+  fightWeek?: { iso: string; kg: number } | null;
+  /** Gesundheitsfragen vor dem Cut: true = nichts trifft zu, false = etwas trifft zu, null/fehlt = offen. */
+  cutHealthOk?: boolean | null;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;

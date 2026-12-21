@@ -87,7 +87,8 @@ export async function generateNutritionPlan(
       const result = checkNutritionPlan(reply.plan, week, allowed, weightKg);
       // Calcium/Eisen: erst nachbessern lassen; klappt es im letzten Versuch nicht, gilt der Plan trotzdem
       // (die Plan-Seite zeigt dann einen Hinweis). Alle anderen Regeln bleiben hart.
-      const micro = microShortfalls(result.plan, profile);
+      // In der Kampfwoche nicht: wenige, einfache Tage.
+      const micro = week.fightWeek ? [] : microShortfalls(result.plan, profile);
       if (result.errors.length === 0 && (micro.length === 0 || attempt === MAX_ATTEMPTS)) {
         return { plan: result.plan, week, totals: result.totals };
       }

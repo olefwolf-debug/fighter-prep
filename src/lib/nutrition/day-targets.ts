@@ -8,6 +8,7 @@ import { TRAINING } from '@/config/training-config';
 import { WEIGHT_LOSS } from '@/config/weight-loss-config';
 import { sessionKcal } from '@/lib/calc/energy';
 import { calcMacros, type DayTargets } from '@/lib/calc/macros';
+import type { CarbStep } from '@/lib/calc/cut-stages';
 import type { PlanBasis } from '@/lib/calc/plan-basis';
 import type { TrainingPhase } from '@/lib/training/phases';
 import type { DisplayPlan } from '@/lib/training/plan-schema';
@@ -30,6 +31,20 @@ export type DaySession = Pick<TrainingSession, 'day' | 'durationMin' | 'intensit
   startTime?: string;
 };
 
+/** Regeln für einen Tag in der Kampfwoche (Schritt 6.3). */
+export interface FightDay {
+  date: string; // ISO
+  /** Tage bis zum Wiegen (1 = letzter Tag davor). */
+  daysBefore: number;
+  carbs: CarbStep;
+  /** Trinkmenge in Litern (von, bis). */
+  drinkL: [number, number];
+  /** true = letzter Tag mit weniger Trinken (Stufe 4). */
+  drinkLess: boolean;
+  /** Grenzen an ballaststoffarmen Tagen; null = normaler Tag. */
+  cut: { fiberMaxG: number; sodiumMg: number; carbsMaxG: number | null } | null;
+}
+
 export interface NutritionDay {
   day: Weekday;
   type: DayType;
@@ -40,6 +55,8 @@ export interface NutritionDay {
   carbsPerKg: number;
   /** true = die Zufuhr wurde angehoben, damit die Energieverfügbarkeit nicht unter die Grenze fällt. */
   raisedForEnergyAvailability: boolean;
+  /** Nur in der Kampfwoche. */
+  fight?: FightDay;
 }
 
 export interface NutritionWeek {
@@ -51,6 +68,8 @@ export interface NutritionWeek {
   warnings: string[];
   /** Zusatzeinheiten dieser Woche (für das Timing der Mahlzeiten). Fehlt in älteren gespeicherten Plänen. */
   extraSessions?: DaySession[];
+  /** Gesetzt = Plan für die Kampfwoche (nur die Tage bis zum Wiegen). */
+  fightWeek?: { weighIn: string; startKg: number; targetKg: number; cut: boolean };
 }
 
 /** Zusatzeinheiten der Phase, in der das Datum liegt (leer ohne Plan oder außerhalb der Phasen). */

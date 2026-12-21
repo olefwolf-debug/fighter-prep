@@ -128,6 +128,8 @@ const WeightProgressSchema = z.object({
   startKg: diaryKg,
   avgKg: diaryKg.nullable(),
   adjustKcal: z.number().int().min(-DIARY.maxLowerTotalKcal).max(DIARY.maxRaiseTotalKcal),
+  fightWeek: z.object({ iso: isoDate, kg: diaryKg }).nullable().optional(),
+  cutHealthOk: z.boolean().nullable().optional(),
 });
 
 /** Anfrage für den Ernährungsplan: wie beim Trainingsplan, dazu optional der aktuelle Trainingsplan (Verbrauch der Zusatzeinheiten). */
