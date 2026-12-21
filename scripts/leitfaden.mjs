@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const md = readFileSync(join(root, 'src/ai/training-guide.md'), 'utf8');
+const md = readFileSync(join(root, 'src/ai/training-guide.md'), 'utf8').replace(/\r\n/g, '\n');
 const ts = `// AUTOMATISCH ERZEUGT aus training-guide.md – nicht von Hand ändern. Neu erzeugen: npm run leitfaden
 
 export const TRAINING_GUIDE = ${JSON.stringify(md)};

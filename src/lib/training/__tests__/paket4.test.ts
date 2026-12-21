@@ -302,7 +302,7 @@ describe('Prompt: Datenblöcke und Caching', () => {
 
 describe('Leitfaden', () => {
   it('TS-Fassung stimmt mit der .md-Datei überein (sonst: npm run leitfaden)', () => {
-    const md = readFileSync(join(__dirname, '../../../ai/training-guide.md'), 'utf8');
+    const md = readFileSync(join(__dirname, '../../../ai/training-guide.md'), 'utf8').replace(/\r\n/g, '\n'); // Windows-Zeilenenden ignorieren
     expect(TRAINING_GUIDE).toBe(md);
   });
 
