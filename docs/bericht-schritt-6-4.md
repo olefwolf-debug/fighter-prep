@@ -10,6 +10,7 @@
 - **Obergrenze:** Gewicht vom Beginn der Kampfwoche, nie darüber. Dazu der Satz „Gewicht zurück heißt nicht erholt“.
 - **Zu wenig Zeit:** Die App kürzt und sagt das in einem gelben Kasten.
 - **Nacht dazwischen:** Schlaf geht vor. Direkt vor dem Kampf gibt es nur einen kleinen Snack.
+- **Uhrzeit vom Wiegen (freiwillig, ergänzt am 22.12.2026):** Mit ihr zeigt der Plan echte Uhrzeiten und legt den Schlaf auf etwa 23 bis 7 Uhr, bei wenig Zeit früher. Passt sie nicht zum Wiegetag, sagt die App das und rechnet ohne sie.
 - **Kurzer Text ohne Mengen:** ohne Cut, bei „Ja“ in den Gesundheitsfragen, bei abgebrochenem Cut, bei fehlendem Gewicht und unter 18. Unter 18 steht im neuen Text nichts vom Cut.
 
 **Beispiele aus der App**
@@ -46,10 +47,13 @@
 
 ## Offene Fragen an Ole
 
-1. **Uhrzeit vom Wiegen abfragen?** Dann könnte die App echte Uhrzeiten zeigen. Jetzt nimmt sie vorsichtig höchstens 4 wache Stunden vor der Nacht an.
-2. **Gewicht beim Wiegen abfragen?** Jetzt rechnet die App mit dem Zielgewicht.
-3. **Kämpfer ohne Ernährungsplan:** Wer den Ernährungsteil abgewählt hat, sieht auch keinen Auffüll-Plan. Soll das so bleiben?
-4. **Unter 18:** Der allgemeine gelbe Hinweis unten auf der Seite enthält das Wort „Weightcut“ (als Warnung, gab es schon vorher). Soll er für Jugendliche anders lauten?
+- **Gewicht beim Wiegen abfragen?** Jetzt rechnet die App mit dem Zielgewicht. Ole hat nachgefragt, was der Unterschied ist (22.12.2026), Entscheidung offen.
+
+## Entscheidungen von Ole (22.12.2026)
+
+- Uhrzeit vom Wiegen: ja, freiwillig. Eingebaut.
+- Wer keinen Ernährungsplan gewählt hat, sieht auch keinen Auffüll-Plan: bleibt so.
+- Der allgemeine gelbe Hinweis bleibt auch für Jugendliche, wie er ist.
 
 ## Fragen für eine Fachperson
 

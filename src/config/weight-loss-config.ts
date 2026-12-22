@@ -190,6 +190,10 @@ export const WEIGHT_LOSS = {
     sleepMinHours: 10,
     minAwakeHours: 4,
     eveningHours: 4,
+    /** Ist die Uhrzeit des Wiegens bekannt: Schlafen ab 23 Uhr, bei wenig Zeit früher. Aufstehen spätestens so viele Stunden vor dem Kampf. APP_STANDARD. */
+    bedtimeHour: 23,
+    wakeHoursBeforeFight: 2,
+    sleepMinEvening: 2,
     awakeHoursPerDay: 16,
     planHours: 24,
     /** 1 g Kohlenhydratspeicher bindet fast 3 g Wasser: Anteil der trockenen Masse. */

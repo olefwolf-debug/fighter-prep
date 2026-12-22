@@ -13,8 +13,18 @@ export interface RefuelSection {
   lines: string[];
 }
 
+/** Uhrzeit auf 5 Minuten, z. B. „18:30 Uhr“ oder „am nächsten Tag 07:00 Uhr“. */
+export function clockText(clock: number, hour: number): string {
+  const min = Math.floor(((clock + hour) * 60) / 5 + 1e-6) * 5;
+  const day = Math.floor(min / 1440);
+  const two = (n: number) => String(n).padStart(2, '0');
+  const time = `${two(Math.floor((min % 1440) / 60))}:${two(min % 60)} Uhr`;
+  return day === 0 ? time : day === 1 ? `am nächsten Tag ${time}` : `${day} Tage später ${time}`;
+}
+
 /** „nach 30 Minuten“, „nach etwa 2,5 Stunden“ … – die Uhrzeit des Wiegens kennt die App nicht. */
-export function whenText(m: Pick<RefuelMeal, 'hour' | 'afterSleep' | 'hoursBeforeFight'>, sleep: RefuelPlan['sleep'] = null): string {
+export function whenText(m: Pick<RefuelMeal, 'hour' | 'afterSleep' | 'hoursBeforeFight'>, sleep: RefuelPlan['sleep'] = null, clock: number | null = null): string {
+  if (clock !== null) return clockText(clock, m.hour);
   if (m.afterSleep) return 'nach dem Aufstehen';
   if (sleep && m.hour > sleep.to) {
     return m.hoursBeforeFight !== null ? `etwa ${fmt(m.hoursBeforeFight)} Stunden vor dem Kampf` : `${fmt(R.mealEveryHours)} Stunden später`;
@@ -99,7 +109,7 @@ function planText(p: RefuelPlan): RefuelSection[] {
   out.push({ title: 'Essen', lines: eat });
 
   const more: string[] = [];
-  if (p.sleep) more.push('Schlaf ist jetzt wichtiger als Essen und Trinken. Stell dir nachts keinen Wecker dafür.', `Wann die Nacht kommt, hängt von deiner Wiegezeit ab. Bist du nach den ersten Mahlzeiten noch wach, iss einfach mit der nächsten weiter, etwa alle ${fmt(R.mealEveryHours)} Stunden.`);
+  if (p.sleep) more.push('Schlaf ist jetzt wichtiger als Essen und Trinken. Stell dir nachts keinen Wecker dafür.', p.weighInClock !== null ? `Eingeplant ist Schlaf ab etwa ${clockText(p.weighInClock, p.sleep.from)} bis ${clockText(p.weighInClock, p.sleep.to)}. Verschiebt sich das, verschieb die Mahlzeiten einfach mit.` : `Wann die Nacht kommt, hängt von deiner Wiegezeit ab. Bist du nach den ersten Mahlzeiten noch wach, iss einfach mit der nächsten weiter, etwa alle ${fmt(R.mealEveryHours)} Stunden.`);
   if (p.hours > R.planHours) more.push(`Der Plan gilt für die ersten ${R.planHours} Stunden. Danach iss und trink normal weiter bis zum Kampf.`);
   more.push('Keine Infusionen: Das ist meist Doping, und Trinken wirkt genauso gut.');
   if (cutKg > 0) more.push('Manche Verbände wiegen am Kampftag noch einmal. Frag vorher nach, wie viel du dann wiegen darfst, und füll nicht darüber auf.');

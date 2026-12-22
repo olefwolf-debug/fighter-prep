@@ -6,8 +6,8 @@ import { cutStages, type CutStages } from '@/lib/calc/cut-stages';
 import { fightDates, shiftIso } from '@/lib/calc/fight-dates';
 import { examplePlan } from '@/lib/nutrition/example-plan';
 import { fightWeek } from '@/lib/nutrition/fight-week';
-import { refuelAmounts, sleepWindow, type Refuel, type RefuelPlan } from '@/lib/nutrition/refuel';
-import { refuelText, whenText } from '@/lib/nutrition/refuel-text';
+import { clockFits, clockHours, refuelAmounts, sleepWindow, type Refuel, type RefuelPlan } from '@/lib/nutrition/refuel';
+import { clockText, refuelText, whenText } from '@/lib/nutrition/refuel-text';
 import { checkNutritionPlan } from '@/lib/nutrition/validate-plan';
 import { addEntry, emptyDiary, progressOf } from '@/lib/weight/diary';
 import type { WeightProgress } from '@/lib/weight/progress';
@@ -57,7 +57,7 @@ function problems(p: RefuelPlan, stages?: CutStages): string[] {
   const total = p.electrolyteMl + p.normalMl;
   const stop = Math.min(R.planHours, Math.max(0, p.hours - R.stopHoursBefore));
   const asleep = (h: number) => p.sleep !== null && h >= p.sleep.from && h < p.sleep.to;
-  const awake = stop - (p.sleep ? p.sleep.to - p.sleep.from : 0);
+  const awake = stop - (p.sleep ? Math.max(0, Math.min(stop, p.sleep.to) - Math.min(stop, p.sleep.from)) : 0);
   check(p.weighInKg + p.gainKg <= p.ceilingKg + 0.001, `über dem Startgewicht: +${p.gainKg}`);
   check(total <= F.maxDrinkMl, `Trinken ${total}`);
   check(p.electrolyteMl <= p.lostWaterMl * R.replaceShare[1] + 0.001, 'mehr als 150 % ersetzt');
@@ -153,6 +153,13 @@ describe('Mengen für alle Stufen, Gewichte und Zeiten', () => {
             const plan = refuelAmounts({ startKg, weighInKg: startKg * (1 - percent / 100), hours, daysBefore, stages });
             const p = problems(plan, stages);
             if (p.length) bad.push(`${startKg} kg, ${hours} h, ${percent} %: ${p.join('; ')}`);
+            for (const clock of [0, 5, 6.5, 8, 10, 12, 14.25, 17, 18.5, 20, 22, 23.5]) {
+              if (!clockFits(clock, hours, daysBefore)) continue;
+              const timed = refuelAmounts({ startKg, weighInKg: startKg * (1 - percent / 100), hours, daysBefore, stages, clock });
+              const q = problems(timed, stages);
+              if (timed.sleep && (timed.sleep.from >= timed.sleep.to || timed.sleep.from < 1 || timed.sleep.to > hours - R.wakeHoursBeforeFight)) q.push('Schlafzeit');
+              if (q.length) bad.push(`${startKg} kg, ${hours} h, ${percent} %, ${clock} Uhr: ${q.join('; ')}`);
+            }
           }
         }
     expect(bad).toEqual([]);
@@ -252,4 +259,35 @@ it('eigene Ernährungsform: nur Pflanzliches; ohne passende Lebensmittel kein Ab
   const r = refuelOf(custom, progress(p, custom));
   if (r.kind !== 'plan') throw new Error(r.kind);
   expect(r.plan.meals.flatMap((m) => m.items).every((x) => x.food.herkunft === 'pflanzlich')).toBe(true);
+});
+
+describe('Uhrzeit des Wiegens (freiwillig)', () => {
+  const { profile, prog } = person('cut-mann-24h-streng');
+  const withTime = (p: FighterProfile, pr: WeightProgress | null, time: string | null) => {
+    const f = fightWeek(p, fightDates(p)!.weighIn, null, pr, time);
+    if (f.kind !== 'wiegen' || f.refuel.kind !== 'plan') throw new Error(f.kind);
+    return f.refuel;
+  };
+  it('liest nur gültige Uhrzeiten', () => {
+    expect([clockHours('18:30'), clockHours('00:00'), clockHours(''), clockHours(null), clockHours('24:00'), clockHours('abends')]).toEqual([18.5, 0, null, null, null, null]);
+  });
+  it('ohne Angabe bleibt alles wie vorher', () => {
+    expect(withTime(profile, prog, null)).toEqual(refuelOf(profile, prog));
+  });
+  it('10 Uhr gewogen: Nacht von 23 bis 7 Uhr, Mahlzeiten mit Uhrzeit', () => {
+    const { plan, timeMismatch } = withTime(profile, prog, '10:00');
+    expect(timeMismatch).toBe(false);
+    expect(plan.sleep).toEqual({ from: 13, to: 21 });
+    const times = plan.meals.map((m) => whenText(m, plan.sleep, plan.weighInClock));
+    expect(times[0]).toBe('10:30 Uhr');
+    expect(times.at(-1)).toBe('am nächsten Tag 07:00 Uhr');
+    expect(clockText(10, 24)).toBe('am nächsten Tag 10:00 Uhr');
+  });
+  it('Vorabend: passende Uhrzeit zählt, unpassende wird gemeldet und nicht benutzt', () => {
+    const w = person('cut-frau-vegetarisch-12h');
+    expect(withTime(w.profile, w.prog, '20:00').plan.sleep).toEqual({ from: 2, to: 10 });
+    const wrong = withTime(w.profile, w.prog, '08:00');
+    expect(wrong.timeMismatch).toBe(true);
+    expect(wrong.plan).toEqual(planOf('cut-frau-vegetarisch-12h'));
+  });
 });

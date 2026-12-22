@@ -2,16 +2,36 @@
 
 import { StyleSheet, Text, View } from 'react-native';
 
+import { Button } from '@/components/form';
+import { TimeField } from '@/components/picker-field';
 import type { Refuel } from '@/lib/nutrition/refuel';
-import { refuelText, whenText } from '@/lib/nutrition/refuel-text';
+import { clockText, refuelText, whenText } from '@/lib/nutrition/refuel-text';
 import { colors, radius } from '@/theme';
 
-export function RefuelView({ refuel }: { refuel: Refuel }) {
+type Props = { refuel: Refuel; weighInTime: string | null; onWeighInTime: (time: string | null) => void };
+
+export function RefuelView({ refuel, weighInTime, onWeighInTime }: Props) {
   const { title, sections } = refuelText(refuel);
   const meals = refuel.kind === 'plan' ? refuel.plan.meals.filter((m) => m.items.length > 0) : [];
   return (
     <View style={styles.wrap}>
       <Text style={styles.heading}>{title}</Text>
+      {refuel.kind === 'plan' ? (
+        <View style={styles.card}>
+          <TimeField
+            label="Wann ist dein Wiegen? (freiwillig)"
+            value={weighInTime ?? ''}
+            onChange={onWeighInTime}
+            error={refuel.timeMismatch ? 'Diese Uhrzeit passt nicht zu deinem Wiegetag und den Stunden bis zum Kampf. Bitte prüf sie. So lange rechnet die App ohne Uhrzeit.' : undefined}
+          />
+          <Text style={styles.note}>
+            {refuel.plan.weighInClock !== null
+              ? `Dein Kampf wäre dann etwa ${clockText(refuel.plan.weighInClock, refuel.plan.hours)}. Alle Uhrzeiten sind ungefähr.`
+              : 'Mit der Uhrzeit zeigt dir die App echte Uhrzeiten und plant die Nacht genauer.'}
+          </Text>
+          {weighInTime !== null ? <Button title="Uhrzeit entfernen" variant="secondary" onPress={() => onWeighInTime(null)} /> : null}
+        </View>
+      ) : null}
       {sections.map((s, i) => (
         <View key={i} style={[styles.card, s.title.startsWith('Ehrlich') && styles.warn]}>
           {s.title ? <Text style={styles.title}>{s.title}</Text> : null}
@@ -29,7 +49,7 @@ export function RefuelView({ refuel }: { refuel: Refuel }) {
           {meals.map((m) => (
             <View key={m.hour} style={styles.meal}>
               <Text style={styles.when}>
-                {m.kind === 'snack' ? 'Snack' : 'Mahlzeit'} {whenText(m, refuel.kind === 'plan' ? refuel.plan.sleep : null)}
+                {m.kind === 'snack' ? 'Snack' : 'Mahlzeit'} {whenText(m, refuel.kind === 'plan' ? refuel.plan.sleep : null, refuel.kind === 'plan' ? refuel.plan.weighInClock : null)}
               </Text>
               {m.items.map((x) => (
                 <Text key={x.food.id} style={styles.text}>
@@ -40,7 +60,7 @@ export function RefuelView({ refuel }: { refuel: Refuel }) {
             </View>
           ))}
           <Text style={styles.note}>
-            Die Zeiten zählen ab dem Wiegen. Iss große Portionen langsam oder teil sie auf. Du kannst Lebensmittel tauschen, wenn du andere besser verträgst. Hast du keinen Hunger, zwing dich nicht.
+            {refuel.kind === 'plan' && refuel.plan.weighInClock !== null ? '' : 'Die Zeiten zählen ab dem Wiegen. '}Iss große Portionen langsam oder teil sie auf. Du kannst Lebensmittel tauschen, wenn du andere besser verträgst. Hast du keinen Hunger, zwing dich nicht.
           </Text>
         </View>
       ) : null}

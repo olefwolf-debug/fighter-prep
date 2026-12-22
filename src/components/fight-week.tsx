@@ -40,10 +40,17 @@ function Box({ title, children }: { title: string; children: React.ReactNode }) 
   );
 }
 
-export function FightWeekGate({ state, onHealth }: { state: Exclude<FightWeekState, { kind: 'keine' }>; onHealth: (ok: boolean | null) => void }) {
+type GateProps = {
+  state: Exclude<FightWeekState, { kind: 'keine' }>;
+  onHealth: (ok: boolean | null) => void;
+  weighInTime: string | null;
+  onWeighInTime: (time: string | null) => void;
+};
+
+export function FightWeekGate({ state, onHealth, weighInTime, onWeighInTime }: GateProps) {
   switch (state.kind) {
     case 'wiegen':
-      return <RefuelView refuel={state.refuel} />;
+      return <RefuelView refuel={state.refuel} weighInTime={weighInTime} onWeighInTime={onWeighInTime} />;
     case 'gewicht-fehlt':
       return (
         <Box title="Kampfwoche: Wie schwer bist du jetzt?">

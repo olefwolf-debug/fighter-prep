@@ -1,6 +1,6 @@
 // Auffüllen nach dem Wiegen (Schritt 6.4): Der Code rechnet Trinken, Kohlenhydrate und einen Beispiel-Essensplan
-// vom Wiegen bis zum Kampf. Keine KI. Werte: WL.refuel. Die Uhrzeit des Wiegens ist unbekannt, darum zählen alle
-// Zeiten ab dem Wiegen. Passt eine Menge nicht in die Zeit, wird sie gekürzt und das ehrlich gesagt.
+// vom Wiegen bis zum Kampf. Keine KI. Werte: WL.refuel. Alle Zeiten zählen ab dem Wiegen; die Uhrzeit ist freiwillig
+// (Entscheidung Ole, 22.12.2026) und verbessert dann die Nacht und die Anzeige. Passt eine Menge nicht in die Zeit, wird sie gekürzt und das ehrlich gesagt.
 
 import { WEIGHT_LOSS as WL } from '@/config/weight-loss-config';
 import { foodsForProfile, type Food } from '@/data/foods';
@@ -43,6 +43,8 @@ export interface RefuelPlan {
   meals: RefuelMeal[];
   /** Angenommene Schlafzeit in Stunden nach dem Wiegen (null = keine Nacht dazwischen). */
   sleep: { from: number; to: number } | null;
+  /** Uhrzeit des Wiegens in Stunden (z. B. 18,5), null = nicht angegeben. */
+  weighInClock: number | null;
   waterFits: boolean;
   carbsFit: boolean;
   /** Rechnerische Zunahme in kg, nie mehr als ceilingKg − weighInKg. */
@@ -55,13 +57,34 @@ export type RefuelShortReason = 'kein-cut' | 'jugend' | 'gesperrt' | 'unbekannt'
 export type Refuel =
   | { kind: 'vorbei' }
   | { kind: 'kurz'; reason: RefuelShortReason; hours: number }
-  | { kind: 'plan'; plan: RefuelPlan };
+  /** timeMismatch: Die eingegebene Uhrzeit passt nicht zum Wiegetag und wird nicht benutzt. */
+  | { kind: 'plan'; plan: RefuelPlan; timeMismatch: boolean };
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 const down = (n: number, step: number) => Math.floor(n / step + 1e-9) * step;
 
-/** Nacht zwischen Wiegen und Kampf. Wann genau gewogen wird, weiß die App nicht: vorsichtig wenig wache Zeit am Abend. */
-export function sleepWindow(hours: number, daysBefore: number): RefuelPlan['sleep'] {
+/** "18:30" → 18,5; null bei leerer oder ungültiger Angabe. */
+export function clockHours(time: string | null | undefined): number | null {
+  const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(time ?? '');
+  return m ? Number(m[1]) + Number(m[2]) / 60 : null;
+}
+
+/** Passt die Uhrzeit zu Stunden und Tag des Wiegens? 12 Std. mit Wiegen am Vorabend geht z. B. nicht um 8 Uhr. */
+export const clockFits = (clock: number, hours: number, daysBefore: number) => Math.floor((clock + hours) / 24 + 1e-9) === daysBefore;
+
+/** Nacht, wenn die Uhrzeit des Wiegens bekannt ist. */
+function sleepByClock(hours: number, clock: number): RefuelPlan['sleep'] {
+  // Spät abends oder nachts gewogen: nach der ersten Stunde schlafen.
+  const bed = clock >= R.bedtimeHour - 1 || clock < 5 ? 1 : R.bedtimeHour - clock;
+  const to = Math.min(bed + R.sleepHours, hours - R.wakeHoursBeforeFight);
+  if (hours < R.sleepMinHours || to <= bed) return null;
+  // Lieber früher ins Bett als kürzer schlafen, aber erst nach den ersten Portionen.
+  return { from: Math.min(bed, Math.max(R.sleepMinEvening, to - R.sleepHours)), to };
+}
+
+/** Nacht zwischen Wiegen und Kampf. Ohne Uhrzeit: Wann genau gewogen wird, weiß die App nicht: vorsichtig wenig wache Zeit am Abend. */
+export function sleepWindow(hours: number, daysBefore: number, clock: number | null = null): RefuelPlan['sleep'] {
+  if (clock !== null) return sleepByClock(hours, clock);
   if (daysBefore < 1 || hours < R.sleepMinHours) return null;
   const sleep = Math.min(R.sleepHours, hours - R.minAwakeHours);
   const from = Math.min(R.eveningHours, (hours - sleep) / 2);
@@ -79,15 +102,16 @@ export interface RefuelInput {
   hours: number;
   daysBefore: number;
   stages: CutStages;
+  clock?: number | null;
 }
 
 /** Alle Mengen, noch ohne Lebensmittel. */
-export function refuelAmounts({ startKg, weighInKg, hours, daysBefore, stages }: RefuelInput): RefuelPlan {
+export function refuelAmounts({ startKg, weighInKg, hours, daysBefore, stages, clock = null }: RefuelInput): RefuelPlan {
   const kg = weighInKg;
   const end = Math.min(R.planHours, hours);
   /** Ab hier nur noch kleine Schlucke. */
   const stop = Math.min(R.planHours, Math.max(0, hours - R.stopHoursBefore));
-  const sleep = sleepWindow(hours, daysBefore);
+  const sleep = sleepWindow(hours, daysBefore, clock);
   const asleep = (h: number) => sleep !== null && h >= sleep.from && h < sleep.to;
   const awakeBetween = (a: number, b: number) =>
     Math.max(0, b - a) - (sleep ? Math.max(0, Math.min(b, sleep.to) - Math.max(a, sleep.from)) : 0);
@@ -153,6 +177,7 @@ export function refuelAmounts({ startKg, weighInKg, hours, daysBefore, stages }:
     carbsWantedG: [Math.round(lo * kg), Math.round(hi * kg)],
     meals,
     sleep,
+    weighInClock: clock,
     waterFits: tiny || electrolyteMl >= lostWaterMl * R.replaceShare[0] - 50,
     // Ohne gesenkte Kohlenhydrate sind die Speicher nicht leer: Dann fehlt auch bei wenig Zeit nichts.
     carbsFit: stages.carbs === 'normal' || carbsG >= lo * kg - 5 * Math.max(1, meals.length),
@@ -214,7 +239,7 @@ export function withFoods(plan: RefuelPlan, profile: FighterProfile): RefuelPlan
 }
 
 /** Zustand vom letzten Tag vor dem Wiegen → Auffüll-Plan oder kurzer Hinweis. */
-export function refuelFor(profile: FighterProfile, before: FightWeekState): Refuel {
+export function refuelFor(profile: FighterProfile, before: FightWeekState, weighInTime?: string | null): Refuel {
   const hours = profile.weighInHoursBeforeFight ?? 24;
   const short = (reason: RefuelShortReason): Refuel => ({ kind: 'kurz', reason, hours });
   if (profile.age < WL.minAgeForWeightLoss) return short('jugend');
@@ -222,6 +247,9 @@ export function refuelFor(profile: FighterProfile, before: FightWeekState): Refu
   if (before.kind !== 'ok') return short('unbekannt');
   const { weight } = before.basis;
   if (!weight.cutStages) return short('kein-cut');
-  const plan = refuelAmounts({ startKg: weight.currentKg, weighInKg: weight.targetKg, hours, daysBefore: weighInDaysBefore(profile), stages: weight.cutStages });
-  return { kind: 'plan', plan: withFoods(plan, profile) };
+  const daysBefore = weighInDaysBefore(profile);
+  const wanted = clockHours(weighInTime);
+  const clock = wanted !== null && clockFits(wanted, hours, daysBefore) ? wanted : null;
+  const plan = refuelAmounts({ startKg: weight.currentKg, weighInKg: weight.targetKg, hours, daysBefore, stages: weight.cutStages, clock });
+  return { kind: 'plan', plan: withFoods(plan, profile), timeMismatch: wanted !== null && clock === null };
 }

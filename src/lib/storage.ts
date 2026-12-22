@@ -10,6 +10,7 @@ import { checksFor, type ShoppingChecks } from '@/lib/nutrition/shopping-list';
 import type { TrainingPhase } from '@/lib/training/phases';
 import type { DisplayPlan } from '@/lib/training/plan-schema';
 import { parseDiary, progressOf, withStart, type WeightDiary } from '@/lib/weight/diary';
+import { isValidTime } from '@/lib/profile-validation';
 import type { FighterProfile, ProfileDraft } from '@/types/profile';
 
 const DRAFT_KEY = 'fighterprep:draft:v1';
@@ -26,6 +27,7 @@ const NUTRITION_KEY = 'fighterprep:nutrition:v1';
 const WEIGHT_KEY = 'fighterprep:weight:v1';
 /** Antwort auf die Gesundheitsfragen vor dem Cut – gilt nur für diesen Kampf. */
 const CUT_HEALTH_KEY = 'fighterprep:cut-health:v1';
+const WEIGH_IN_TIME_KEY = 'fighterprep:weigh-in-time:v1';
 
 export interface StoredTrainingPlan {
   /** Neues Format (Paket 4) oder alter Plan mit Text-Übungen – siehe isLegacyPlan. */
@@ -114,6 +116,15 @@ export async function loadCutHealth(profile: FighterProfile): Promise<boolean | 
 /** ok = null löscht die Antwort (Fragen erscheinen wieder). */
 export const saveCutHealth = (profile: FighterProfile, ok: boolean | null) =>
   ok === null ? remove(CUT_HEALTH_KEY) : save(CUT_HEALTH_KEY, { fightDate: profile.fightDate, ok, v: 2 });
+
+const weighInKey = (p: FighterProfile) => JSON.stringify([p.fightDate, p.weighInHoursBeforeFight, p.weighInDaysBeforeFight ?? null]);
+/** Uhrzeit des Wiegens „HH:MM“ (freiwillig) – gilt nur für diesen Kampf und dieses Wiegen. */
+export async function loadWeighInTime(profile: FighterProfile): Promise<string | null> {
+  const raw = (await load(WEIGH_IN_TIME_KEY)) as { key?: unknown; time?: unknown } | null;
+  return raw && raw.key === weighInKey(profile) && typeof raw.time === 'string' && isValidTime(raw.time) ? raw.time : null;
+}
+export const saveWeighInTime = (profile: FighterProfile, time: string | null) =>
+  time === null ? remove(WEIGH_IN_TIME_KEY) : save(WEIGH_IN_TIME_KEY, { key: weighInKey(profile), time });
 
 /** Einkaufszettel: abgehakte Lebensmittel, nur gültig für denselben Zettel (listKey). */
 export const loadShoppingChecks = async (listKey: string) => checksFor(await load(SHOPPING_CHECKS_KEY), listKey);

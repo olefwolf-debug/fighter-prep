@@ -55,6 +55,8 @@ export function fightWeek(
   todayIso: string,
   trainingPlan?: DisplayPlan | null,
   progress?: WeightProgress | null,
+  /** Uhrzeit des Wiegens „HH:MM“ (freiwillig), nur für den Auffüll-Plan. */
+  weighInTime?: string | null,
 ): FightWeekState {
   const dates = fightDates(profile);
   if (!dates || todayIso < dates.fightWeekStart) return { kind: 'keine' };
@@ -64,7 +66,7 @@ export function fightWeek(
     // Der Stand am letzten Tag vor dem Wiegen entscheidet, ob und wie groß der Cut war.
     const latest = progress?.latest && progress.latest.iso < dates.weighIn ? progress.latest : null;
     const before = fightWeek(profile, shiftIso(dates.weighIn, -1), trainingPlan, progress ? { ...progress, latest } : progress);
-    return { kind: 'wiegen', refuel: refuelFor(profile, before) };
+    return { kind: 'wiegen', refuel: refuelFor(profile, before, weighInTime) };
   }
 
   const adult = profile.age >= WL.minAgeForWeightLoss;
