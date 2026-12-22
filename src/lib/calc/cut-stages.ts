@@ -30,6 +30,15 @@ export function dryCapacity(recoveryHours: number, daysToWeighIn: number) {
   return { gut, moderate, strict };
 }
 
+/** Wasserverlust auf das Nötige senken: erst weniger schwitzen, dann weniger Trink-Einschränkung. Nie mehr als geplant. */
+export function lessWater(s: CutStages, neededPercent: number): CutStages {
+  const drinkLessPercent = Math.min(s.drinkLessPercent, Math.max(0, neededPercent));
+  const sweatPercent = Math.min(s.sweatPercent, Math.max(0, neededPercent - drinkLessPercent));
+  const waterPercent = drinkLessPercent + sweatPercent;
+  const dry = s.carbs === 'streng' ? 3 : s.carbs === 'moderat' ? 2 : s.gutPercent > 0 ? 1 : 0;
+  return { ...s, highest: sweatPercent > 0 ? 5 : drinkLessPercent > 0 ? 4 : dry, drinkLessPercent, sweatPercent, waterPercent };
+}
+
 export function cutStages(cutPercent: number, recoveryHours: number, daysToWeighIn: number): CutStages {
   const cap = dryCapacity(recoveryHours, daysToWeighIn);
   const eps = 1e-9;

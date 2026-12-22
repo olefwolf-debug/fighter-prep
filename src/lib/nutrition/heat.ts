@@ -21,6 +21,8 @@ export type HeatBlock =
   /** Kampfwoche läuft nicht, Fragen offen, Cut gesperrt oder abgebrochen. */
   | 'kein-cut'
   | 'nicht-noetig'
+  /** Schwitzen geplant, aber weniger als minLossKg. */
+  | 'zu-wenig'
   | 'noch-nicht'
   | 'gewicht-heute';
 
@@ -51,7 +53,7 @@ export function heatState(profile: FighterProfile, fight: FightWeekState, progre
   const floorKg = (percent: number) => Math.floor((week.startKg * Math.max(0, percent)) / 10 + 1e-9) / 10;
   const limitKg = floorKg(fight.basis.limit.acute.dehydrationMaxPercent - stages.drinkLessPercent);
   const maxLossKg = Math.min(limitKg, floorKg(stages.sweatPercent));
-  if (maxLossKg <= 0) return no('nicht-noetig');
+  if (maxLossKg < H.minLossKg - 1e-9) return no('zu-wenig');
   const full = hours >= H.fullRecoveryHours;
   return {
     kind: 'ok',

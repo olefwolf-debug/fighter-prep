@@ -5,7 +5,7 @@
 import { DIARY } from '@/config/diary-config';
 import { WEIGHT_LOSS as WL } from '@/config/weight-loss-config';
 import { foodsForProfile } from '@/data/foods';
-import type { CarbStep } from '@/lib/calc/cut-stages';
+import { lessWater, type CarbStep } from '@/lib/calc/cut-stages';
 import { fightDates, shiftIso, weighInDayOpen } from '@/lib/calc/fight-dates';
 import { calcPlanBasis, calcPlanBasisNoFight, type PlanBasis } from '@/lib/calc/plan-basis';
 import { calcPhases } from '@/lib/training/phases';
@@ -93,7 +93,9 @@ export function fightWeek(
     missingKg = start.kg - lenientKg;
   }
 
-  const stages = basis.weight.cutStages;
+  let stages = basis.weight.cutStages;
+  /** Am letzten Tag laut Tagebuch gar kein Wasserverlust mehr nötig. */
+  let waterDone = false;
   if (stages && progress?.cutHealthOk === false) return progress.cutStopped ? { kind: 'kein-cut', stopped: true } : { kind: 'kein-cut' };
   if (stages && progress?.cutHealthOk !== true) return { kind: 'fragen', partner: stages.waterPercent > 0 };
 
@@ -106,13 +108,21 @@ export function fightWeek(
     const water = stages.waterPercent > 0 ? basis.limit.acute.dehydrationMaxPercent : F.checkTolerancePercent;
     const maxKg = basis.weight.targetKg + (start.kg * (open * (F.checkOpenShare[n - 1] ?? 1) + water)) / 100;
     if (latest.kg > maxKg + 0.05) return { kind: 'zu-schwer', kg: latest.kg, targetKg: basis.weight.targetKg };
+    // Letzter Tag, Gewicht von heute: nur so viel Wasserverlust wie noch nötig, nie mehr als geplant (Prüfung 6.6).
+    if (left === 1 && latest.iso === todayIso && stages.waterPercent > 0) {
+      const dryKg = (start.kg * open * (F.checkOpenShare[0] ?? 0)) / 100;
+      const reduced = lessWater(stages, (Math.max(0, latest.kg - basis.weight.targetKg - dryKg) / start.kg) * 100);
+      waterDone = reduced.waterPercent === 0;
+      stages = reduced;
+      basis = { ...basis, weight: { ...basis.weight, cutStages: reduced } };
+    }
   }
 
   const first = todayIso > start.iso ? todayIso : start.iso;
   const list = Array.from({ length: daysBetween(first, dates.weighIn) }, (_, i) => shiftIso(first, i)).map((date) => {
     const daysBefore = daysBetween(date, dates.weighIn);
     const isCut = stages !== null && daysBefore <= WL.cutSteps.gutDays;
-    return { date, day: weekdayOf(date), daysBefore, isCut, carbs: isCut ? carbsOn(stages.carbs, daysBefore) : ('normal' as CarbStep) };
+    return { date, day: weekdayOf(date), daysBefore, isCut, carbs: isCut ? carbsOn(stages?.carbs ?? 'normal', daysBefore) : ('normal' as CarbStep) };
   });
 
   // Mit wenig Kohlenhydraten nur locker trainieren – der Verbrauch wird auch so gerechnet.
@@ -168,10 +178,13 @@ export function fightWeek(
   const warnings: string[] = [];
   if (stages && stages.highest > 0) {
     const dry = (kg * (stages.gutPercent + stages.carbsPercent + stages.drinkLessPercent)) / 100;
-    warnings.push(`Das Ziel ist nicht garantiert. Durch Essen und Trinken allein landest du wahrscheinlich zwischen ${fmt(Math.max(0, kg - dry * F.effectRange[1]))} und ${fmt(kg - dry * F.effectRange[0])} kg.`);
+    if (!waterDone) warnings.push(`Das Ziel ist nicht garantiert. Durch Essen und Trinken allein landest du wahrscheinlich zwischen ${fmt(Math.max(0, kg - dry * F.effectRange[1]))} und ${fmt(kg - dry * F.effectRange[0])} kg.`);
     warnings.push(`Wieg dich in den letzten ${F.checkFromDays} Tagen vor dem Wiegen jeden Morgen und trag es ein. Die App sagt dir, wenn du den Cut abbrechen solltest.`);
     warnings.push('Keine Sauna und kein heißes Bad auf eigene Faust: nur, wenn die App es am letzten Tag freigibt, und nie ohne Fachperson vor Ort. Nie Schwitzanzug, Dampfbad, Abführmittel, Entwässerungsmittel, Erbrechen oder Infusionen.');
     if (profile.sex === 'female') warnings.push('Rund um die Periode kannst du durch Wasser etwa 0,5 kg schwerer sein. Fast alle Studien zum Weightcut wurden mit Männern gemacht. Plane deshalb lieber vorsichtig.');
+  }
+  if (waterDone) {
+    warnings.push('Nach deinem Gewicht von heute brauchst du keinen Wasserverlust mehr. Trink heute normal und schwitz nicht zusätzlich.');
   }
   if (missingKg > 0) {
     warnings.push(`Es wird knapp: Du liegst etwas über dem sicheren Bereich. Rechne damit, dass beim Wiegen bis zu ${fmt(Math.ceil(missingKg * 10) / 10)} kg fehlen können. Versuch das nicht mit mehr Schwitzen auszugleichen, sondern sprich jetzt mit deinem Trainer.`);

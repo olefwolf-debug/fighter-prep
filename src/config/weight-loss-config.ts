@@ -158,6 +158,8 @@ export const WEIGHT_LOSS = {
     /** Unter so vielen Stunden zwischen Wiegen und Kampf gar nicht; unter fullRecoveryHours nur roundsShort (Entscheidung Ole). */
     minRecoveryHours: 5,
     fullRecoveryHours: 12,
+    /** Fehlt durch Schwitzen weniger als so viel (kg), lohnt sich das Risiko nicht: lockere Bewegung (Prüfung 6.6). */
+    minLossKg: 0.3,
     sauna: { maxTempC: 80, minutes: 10, pauseMin: 10, rounds: 3, roundsShort: 2 },
     bad: { tempC: [37, 38], minutes: 15, pauseMin: 20, rounds: 2, roundsShort: 1 },
     /** Beim Wiegen zwischen den Durchgängen nachfragen: mehr als so viel schwerer (kg) oder so viel % leichter. */

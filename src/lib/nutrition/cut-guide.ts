@@ -75,6 +75,7 @@ export const BLOCK_TEXT: Record<HeatBlock, string> = {
   'zu-wenig-zeit': `Zwischen Wiegen und Kampf liegen weniger als ${H.minRecoveryHours} Stunden. Das ist zu kurz, um das verlorene Wasser wieder aufzufüllen. Darum gibt es für dich keine Sauna und kein heißes Bad.`,
   'kein-cut': 'Die App hat gerade keinen Weightcut für dich freigegeben. Im Ernährungsplan steht, was fehlt oder warum. Geh bis dahin nicht zum Schwitzen in die Sauna oder ins heiße Bad.',
   'nicht-noetig': 'Du brauchst kein Schwitzen, um dein Ziel zu erreichen. Lass Sauna und heißes Bad weg: Unnötiger Wasserverlust macht dich nur schwächer.',
+  'zu-wenig': 'Durch Schwitzen fehlt nur noch sehr wenig. Dafür lohnt sich das Risiko von Sauna oder heißem Bad nicht. Lockere Bewegung reicht. Mach auch das nicht allein.',
   'noch-nicht': 'Dafür ist es noch zu früh. Sauna oder heißes Bad kommen höchstens am letzten Tag vor dem Wiegen dran, wenn dann noch Gewicht fehlt.',
   'gewicht-heute': 'Trag zuerst dein Gewicht von heute Morgen ins Tagebuch ein. Dann prüft die App, ob der Cut noch sicher ist.',
 };

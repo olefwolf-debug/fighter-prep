@@ -17,7 +17,7 @@ const person = (id: string) => CUT_PERSONAS.find((x) => x.id === id)!;
 function at(profile: FighterProfile, startKg: number, o: { daysBefore?: number; ok?: boolean | null; todayKg?: number | null; stopped?: boolean } = {}) {
   const dates = fightDates(profile)!;
   const today = shiftIso(dates.weighIn, -(o.daysBefore ?? 1));
-  const kg = o.todayKg === undefined ? profile.targetWeightKg! + 0.5 : o.todayKg;
+  const kg = o.todayKg === undefined ? Math.round((profile.targetWeightKg! + startKg * 0.025) * 10) / 10 : o.todayKg;
   const progress: WeightProgress | null =
     profile.age < 18
       ? null
@@ -59,7 +59,9 @@ describe('Wer darf in die Sauna oder ins heiße Bad?', () => {
     const profile = {
       ...man().profile, weighInHoursBeforeFight: hours, weighInDaysBeforeFight: hours === 24 ? 1 : 0, currentWeightKg: 80, targetWeightKg: Math.ceil(startKg * (1 - (max - 0.2) / 100) * 10) / 10,
     };
-    const { heat, fight } = at(profile, startKg);
+    // Heute noch so schwer, dass die ganze erlaubte Wassermenge gebraucht wird.
+    const water = hours >= 12 ? 3 : hours >= 4 ? 2 : 1;
+    const { heat, fight } = at(profile, startKg, { todayKg: Math.round((profile.targetWeightKg! + (startKg * water) / 100) * 10) / 10 });
     expect(fight.kind).toBe('ok');
     if (rounds === null) return expect(heat).toEqual({ kind: 'gesperrt', reason: 'zu-wenig-zeit' });
     if (heat.kind !== 'ok') throw new Error(heat.reason);
@@ -83,6 +85,9 @@ describe('Wer darf in die Sauna oder ins heiße Bad?', () => {
     expect(reason({ daysBefore: 2, todayKg: 76.5 })).toBe('noch-nicht');
     expect(reason({ daysBefore: 0 })).toBe('kein-cut');
     expect(reason({ todayKg: null })).not.toBe('ok');
+    // Fast am Ziel: Schwitzen ist nicht mehr nötig.
+    expect(reason({ todayKg: 75.5 })).toBe('nicht-noetig');
+    expect(reason({ todayKg: 76.2 })).toBe('zu-wenig');
     expect(at(profile, startKg, { ok: false, stopped: true }).fight).toEqual({ kind: 'kein-cut', stopped: true });
   });
 
