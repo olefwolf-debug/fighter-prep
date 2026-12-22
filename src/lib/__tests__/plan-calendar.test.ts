@@ -10,6 +10,7 @@ import {
   monthIsoGrid,
   monthsInRange,
   overviewMonths,
+  phaseFrames,
   phaseSegments,
   planRange,
   stepIso,
@@ -168,6 +169,27 @@ describe('phaseSegments – Umrandung statt Füllung', () => {
     const segs = phaseSegments(weekOf('2027-01-12'), phases);
     expect(segs).toHaveLength(1);
     expect(segs[0]).toMatchObject({ phaseKey: 'aufbau', startCol: 0, length: 7, opensLeft: false, closesRight: false });
+  });
+});
+
+describe('phaseFrames – ein Rahmen um die ganze Phase', () => {
+  const two = [phase('aufbau', 'A', '2027-02-03', '2027-02-16'), phase('peak', 'P', '2027-02-17', '2027-03-10')];
+  const f = phaseFrames(monthIsoGrid(2027, 1), two); // Februar 2027: 1. = Montag
+  it('keine Linie zwischen zwei Wochen derselben Phase', () => {
+    expect(f[0][3]).toMatchObject({ phaseKey: 'aufbau', top: true, bottom: false, left: false, right: false });
+    expect(f[1][3]).toMatchObject({ top: false, left: false, right: false });
+  });
+  it('Stufen am Anfang und Ende: Kanten und Innenecken', () => {
+    expect(f[0][2]).toMatchObject({ top: true, left: true, bottom: false });
+    expect(f[1][0]).toMatchObject({ top: true, left: true });
+    expect(f[1][2]).toMatchObject({ topLeft: true });
+    expect(f[1][1]).toMatchObject({ bottomRight: true });
+    expect(f[2][1]).toMatchObject({ phaseKey: 'aufbau', right: true, bottom: true });
+    expect(f[2][2]).toMatchObject({ phaseKey: 'peak', left: true, top: true });
+  });
+  it('außerhalb der Phasen kein Rahmen, am Monatsende geschlossen', () => {
+    expect(f[0][1]).toBeNull();
+    expect(f[3][6]).toMatchObject({ phaseKey: 'peak', bottom: true, right: true });
   });
 });
 

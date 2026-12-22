@@ -194,3 +194,41 @@ export function dayHourRange(regular: TrainingSession[]): { fromHour: number; to
   }
   return { fromHour: from, toHour: to };
 }
+
+/** Welche Seiten eines Tages am Rand seiner Phase liegen – daraus entsteht EIN Rahmen um die ganze Phase. */
+export interface PhaseFrame {
+  phaseKey: PhaseKey;
+  top: boolean;
+  right: boolean;
+  bottom: boolean;
+  left: boolean;
+  /** Innenecken: Beide Nachbarn gehören zur Phase, das Feld schräg dazwischen nicht. */
+  topLeft: boolean;
+  topRight: boolean;
+  bottomLeft: boolean;
+  bottomRight: boolean;
+}
+
+/** Rahmen je Feld eines Rasters (null = Tag ohne Phase oder leeres Feld). Am Rand des Rasters schließt der Rahmen. */
+export function phaseFrames(grid: (string | null)[][], phases: TrainingPhase[]): (PhaseFrame | null)[][] {
+  const starts = grid.map((row) => row.map((iso) => (iso ? (phaseOn(phases, iso)?.startIso ?? null) : null)));
+  return grid.map((row, r) =>
+    row.map((iso, c) => {
+      const phase = iso ? phaseOn(phases, iso) : null;
+      if (!phase) return null;
+      const same = (dr: number, dc: number) => starts[r + dr]?.[c + dc] === phase.startIso;
+      const [up, down, before, after] = [same(-1, 0), same(1, 0), same(0, -1), same(0, 1)];
+      return {
+        phaseKey: phase.key,
+        top: !up,
+        right: !after,
+        bottom: !down,
+        left: !before,
+        topLeft: up && before && !same(-1, -1),
+        topRight: up && after && !same(-1, 1),
+        bottomLeft: down && before && !same(1, -1),
+        bottomRight: down && after && !same(1, 1),
+      };
+    }),
+  );
+}

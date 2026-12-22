@@ -1,12 +1,13 @@
-// Monatsansicht: Raster Mo–So, Phasen-Zeiträume nur dezent umrandet, Einheiten als kleine Striche.
+// Monatsansicht: Raster Mo–So, jede Phase mit einem Rahmen um ihren ganzen Zeitraum, Einheiten als kleine Striche.
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { WEEKDAY_SHORT } from '@/lib/calendar';
-import { monthIsoGrid, phaseSegments, type CalendarDay } from '@/lib/plan-calendar';
+import { monthIsoGrid, phaseFrames, type CalendarDay } from '@/lib/plan-calendar';
 import type { TrainingPhase } from '@/lib/training/phases';
-import { themed, usePhaseColor } from '@/theme';
+import { themed } from '@/theme';
 
+import { PhaseOutline } from './phase-outline';
 import { dayNum, SessionBars } from './shared';
 
 const ROW_HEIGHT = 58;
@@ -30,8 +31,8 @@ export function MonthView({
   onPickDay: (iso: string) => void;
 }) {
   const styles = useStyles();
-  const phaseColor = usePhaseColor();
   const grid = monthIsoGrid(year, month0);
+  const frames = phaseFrames(grid, phases);
   return (
     <View>
       <View style={styles.headRow}>
@@ -43,29 +44,10 @@ export function MonthView({
       </View>
       {grid.map((row, r) => (
         <View key={r} style={styles.row}>
-          {/* Phasen-Umrandung hinter den Tagen: nur Rahmen, keine Füllung */}
-          {phaseSegments(row, phases).map((seg) => (
-            <View
-              key={`${seg.phaseKey}-${seg.startCol}`}
-              style={[
-                styles.segment,
-                {
-                  left: `${(seg.startCol / 7) * 100}%`,
-                  width: `${(seg.length / 7) * 100}%`,
-                  borderColor: phaseColor(seg.phaseKey),
-                  borderLeftWidth: seg.opensLeft ? 1.5 : 0,
-                  borderRightWidth: seg.closesRight ? 1.5 : 0,
-                  borderTopLeftRadius: seg.opensLeft ? SEG_RADIUS : 0,
-                  borderBottomLeftRadius: seg.opensLeft ? SEG_RADIUS : 0,
-                  borderTopRightRadius: seg.closesRight ? SEG_RADIUS : 0,
-                  borderBottomRightRadius: seg.closesRight ? SEG_RADIUS : 0,
-                },
-              ]}
-            />
-          ))}
           {row.map((iso, c) => {
             if (!iso) return <View key={c} style={styles.cell} />;
             const day = dayInfo(iso);
+            const frame = frames[r][c];
             const inPlan = day.phaseKey !== null;
             const isToday = iso === todayIso;
             const label = `${dayNum(iso)}.${day.isFight ? ', Kampftag' : day.isWeighIn ? ', Wiegen' : ''}${
@@ -80,6 +62,7 @@ export function MonthView({
                 aria-label={label}
                 style={({ pressed }) => [styles.cell, pressed && styles.cellPressed]}
               >
+                {frame ? <PhaseOutline frame={frame} line={1.5} radius={SEG_RADIUS} /> : null}
                 <View
                   style={[
                     styles.num,
@@ -113,14 +96,6 @@ const useStyles = themed((colors) => StyleSheet.create({
   headRow: { flexDirection: 'row', paddingBottom: 6 },
   headCell: { flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '600', color: colors.textFaint },
   row: { flexDirection: 'row', height: ROW_HEIGHT, position: 'relative' },
-  segment: {
-    position: 'absolute',
-    top: 3,
-    bottom: 3,
-    borderTopWidth: 1.5,
-    borderBottomWidth: 1.5,
-    pointerEvents: 'none',
-  },
   cell: { flex: 1, alignItems: 'center', paddingTop: 8, gap: 4 },
   cellPressed: { opacity: 0.6 },
   num: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
