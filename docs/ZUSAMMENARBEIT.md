@@ -31,6 +31,7 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 | Wer | Was | Dateien | Seit |
 |-----|-----|---------|------|
+| PC-Chat | Schritt 6.6: Weightcut prüfen (Testpersonen, Ernährungs-Prüfer), Befunde beheben | `src/lib/nutrition/`, `weight-loss-config.ts`, `tests/fixtures/personas.ts` | 22.12.2026 |
 
 ## Verlauf
 
