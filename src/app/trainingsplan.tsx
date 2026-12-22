@@ -3,6 +3,7 @@ import { useCallback, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, Animated, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Disclaimer } from '@/components/disclaimer';
+import { OtherLanguageNote } from '@/components/other-language-note';
 import { Button } from '@/components/form';
 import { TrainingPlanView } from '@/components/training-plan-view';
 import { VorschauBanner } from '@/components/vorschau-banner';
@@ -23,6 +24,7 @@ import {
 } from '@/lib/storage';
 import { radius, themed, useColors } from '@/theme';
 import { isKnownSport, type FighterProfile } from '@/types/profile';
+import { showDate, t } from '@/i18n';
 
 /** Umgesetzte / nicht umgesetzte Wünsche – nur als reiner Text angezeigt. */
 function WishList({ stored }: { stored: StoredTrainingPlan }) {
@@ -32,15 +34,15 @@ function WishList({ stored }: { stored: StoredTrainingPlan }) {
   if (done.length === 0 && notDone.length === 0) return null;
   return (
     <View style={styles.card}>
-      <Text style={styles.boxTitle}>Deine Wünsche</Text>
-      {done.map((t, i) => (
+      <Text style={styles.boxTitle}>{t('Deine Wünsche')}</Text>
+      {done.map((wish, i) => (
         <Text key={`d${i}`} style={styles.tip}>
-          ✓ {t}
+          ✓ {t(wish)}
         </Text>
       ))}
-      {notDone.map((t, i) => (
+      {notDone.map((wish, i) => (
         <Text key={`n${i}`} style={styles.tip}>
-          ✗ {t}
+          ✗ {wish}
         </Text>
       ))}
     </View>
@@ -89,7 +91,7 @@ export default function TrainingPlanScreen() {
       setStored(next);
       setCandidate(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Unbekannter Fehler.');
+      setError(e instanceof Error ? e.message : t('Unbekannter Fehler.'));
     } finally {
       setLoading(false);
       scrollRef.current?.scrollTo({ y: 0, animated: true });
@@ -140,8 +142,8 @@ export default function TrainingPlanScreen() {
   if (profile === null) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>Noch keine Daten gespeichert.</Text>
-        <Button title="Daten eingeben" onPress={() => router.replace('/eingabe')} />
+        <Text style={styles.muted}>{t('Noch keine Daten gespeichert.')}</Text>
+        <Button title={t('Daten eingeben')} onPress={() => router.replace('/eingabe')} />
       </View>
     );
   }
@@ -149,11 +151,8 @@ export default function TrainingPlanScreen() {
   if (!isKnownSport(profile.sport)) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>
-          Die Kampfsportart „{profile.sport}“ gibt es in der App nicht mehr. Bitte wähle eine Sportart aus der Liste – dann wird dein Plan
-          passend erstellt.
-        </Text>
-        <Button title="Sportart wählen" onPress={() => router.push({ pathname: '/eingabe', params: { bearbeiten: '1' } })} />
+        <Text style={styles.muted}>{t('Die Kampfsportart „{0}“ gibt es in der App nicht mehr. Bitte wähle eine Sportart aus der Liste – dann wird dein Plan passend erstellt.', profile.sport)}</Text>
+        <Button title={t('Sportart wählen')} onPress={() => router.push({ pathname: '/eingabe', params: { bearbeiten: '1' } })} />
       </View>
     );
   }
@@ -183,51 +182,38 @@ export default function TrainingPlanScreen() {
       {loading ? (
         <View style={styles.infoBox}>
           <ActivityIndicator color={colors.primary} />
-          <Text style={styles.infoText}>
-            Dein Plan wird erstellt und auf Sicherheit geprüft. Das kann 1–2 Minuten dauern – bitte die App offen lassen.
-          </Text>
+          <Text style={styles.infoText}>{t('Dein Plan wird erstellt und auf Sicherheit geprüft. Das kann 1–2 Minuten dauern – bitte die App offen lassen.')}</Text>
         </View>
       ) : null}
 
       {!stored && !loading ? (
         <View style={styles.infoBox}>
-          <Text style={styles.title}>Dein Zusatztraining</Text>
-          <Text style={styles.infoText}>
-            Die App berechnet die Phasen deines Camps (Aufbau, Spezifik, Peak, Taper) rückwärts vom Kampftag und legt
-            Grenzen für Umfang und Intensität fest. Die KI plant innerhalb dieser Grenzen Kraft-, Konditions- und
-            Erholungseinheiten passend zu deinem regulären Training.
-          </Text>
+          <Text style={styles.title}>{t('Dein Zusatztraining')}</Text>
+          <Text style={styles.infoText}>{t('Die App berechnet die Phasen deines Camps (Aufbau, Spezifik, Peak, Taper) rückwärts vom Kampftag und legt Grenzen für Umfang und Intensität fest. Die KI plant innerhalb dieser Grenzen Kraft-, Konditions- und Erholungseinheiten passend zu deinem regulären Training.')}</Text>
         </View>
       ) : null}
 
       {outdated && !loading ? (
         <View style={styles.warnBox}>
-          <Text style={styles.boxTitle}>Veraltet</Text>
-          <Text style={styles.warnText}>
-            Deine Angaben haben sich seit der Erstellung geändert. Erstelle den Plan neu, damit er wieder passt.
-          </Text>
+          <Text style={styles.boxTitle}>{t('Veraltet')}</Text>
+          <Text style={styles.warnText}>{t('Deine Angaben haben sich seit der Erstellung geändert. Erstelle den Plan neu, damit er wieder passt.')}</Text>
         </View>
       ) : null}
 
       {legacy && !loading && !fightPassed ? (
         <View style={styles.warnBox}>
-          <Text style={styles.boxTitle}>Alter Plan – neu erstellen</Text>
-          <Text style={styles.warnText}>
-            Dieser Plan stammt aus einer älteren App-Version. Neue Pläne nutzen die geprüfte Übungsbibliothek mit Anleitung zu jeder Übung und
-            passen genauer zu deiner Sportart. Tippe auf „Plan neu erstellen“ – dein alter Plan bleibt sichtbar, bis der neue fertig ist.
-          </Text>
+          <Text style={styles.boxTitle}>{t('Alter Plan – neu erstellen')}</Text>
+          <Text style={styles.warnText}>{t('Dieser Plan stammt aus einer älteren App-Version. Neue Pläne nutzen die geprüfte Übungsbibliothek mit Anleitung zu jeder Übung und passen genauer zu deiner Sportart. Tippe auf „Plan neu erstellen“ – dein alter Plan bleibt sichtbar, bis der neue fertig ist.')}</Text>
         </View>
       ) : null}
 
       {candidate && !loading ? (
         <View style={styles.candidateBox}>
-          <Text style={styles.boxTitle}>Dein angepasster Plan ist fertig</Text>
-          <Text style={styles.infoText}>
-            Vergleiche ihn unten mit deinem bisherigen Plan. Der bisherige bleibt, bis du den neuen übernimmst.
-          </Text>
-          <Button title="Neuen Plan übernehmen" onPress={acceptCandidate} />
-          <Button title="Alten behalten" variant="secondary" onPress={keepOld} />
-          <Text style={styles.sectionLabel}>Neuer Plan</Text>
+          <Text style={styles.boxTitle}>{t('Dein angepasster Plan ist fertig')}</Text>
+          <Text style={styles.infoText}>{t('Vergleiche ihn unten mit deinem bisherigen Plan. Der bisherige bleibt, bis du den neuen übernimmst.')}</Text>
+          <Button title={t('Neuen Plan übernehmen')} onPress={acceptCandidate} />
+          <Button title={t('Alten behalten')} variant="secondary" onPress={keepOld} />
+          <Text style={styles.sectionLabel}>{t('Neuer Plan')}</Text>
           <TrainingPlanView
             plan={candidate.plan}
             phases={candidate.phases}
@@ -236,19 +222,19 @@ export default function TrainingPlanScreen() {
             fight={fightDays(candidate.profile) ?? undefined}
           />
           <WishList stored={candidate} />
-          <Text style={styles.sectionLabel}>Bisheriger Plan</Text>
+          <Text style={styles.sectionLabel}>{t('Bisheriger Plan')}</Text>
         </View>
       ) : null}
 
       {fightPassed ? (
         <>
-          <Text style={styles.muted}>Der Kampftag liegt in der Vergangenheit. Trage einen neuen ein oder wähle „Ich habe noch kein Kampfdatum“.</Text>
-          <Button title="Kampfdatum hat sich geändert" onPress={() => router.push('/kampf-geaendert')} />
+          <Text style={styles.muted}>{t('Der Kampftag liegt in der Vergangenheit. Trage einen neuen ein oder wähle „Ich habe noch kein Kampfdatum“.')}</Text>
+          <Button title={t('Kampfdatum hat sich geändert')} onPress={() => router.push('/kampf-geaendert')} />
         </>
       ) : (
         <>
           <Button
-            title={loading ? 'Wird erstellt …' : stored ? 'Plan neu erstellen' : 'Trainingsplan erstellen'}
+            title={loading ? t('Wird erstellt …') : stored ? t('Plan neu erstellen') : t('Trainingsplan erstellen')}
             variant={stored && !outdated && !legacy ? 'secondary' : 'primary'}
             onPress={() => {
               if (!loading) create(profile, stored);
@@ -256,14 +242,14 @@ export default function TrainingPlanScreen() {
             disabled={loading}
           />
           {stored && !outdated && !legacy && !loading ? (
-            <Button title="Plan anpassen" variant="secondary" onPress={() => router.push('/plan-anpassen')} />
+            <Button title={t('Plan anpassen')} variant="secondary" onPress={() => router.push('/plan-anpassen')} />
           ) : null}
         </>
       )}
 
       {notices.length > 0 ? (
         <View style={styles.warnBox}>
-          <Text style={styles.boxTitle}>Wichtig für dich</Text>
+          <Text style={styles.boxTitle}>{t('Wichtig für dich')}</Text>
           {notices.map((n, i) => (
             <Text key={i} style={styles.warnText}>
               • {n}
@@ -283,36 +269,31 @@ export default function TrainingPlanScreen() {
             onOpenCalendar={openCalendar}
           />
           {stored.profile.fightDate === null ? (
-            <Text style={styles.small}>
-              Ohne Kampfdatum: Nach der Entlastungswoche beginnt der Zyklus wieder mit der Belastung. Sobald du ein Kampfdatum hast,
-              trage es unter „Kampfdatum hat sich geändert“ ein.
-            </Text>
+            <Text style={styles.small}>{t('Ohne Kampfdatum: Nach der Entlastungswoche beginnt der Zyklus wieder mit der Belastung. Sobald du ein Kampfdatum hast, trage es unter „Kampfdatum hat sich geändert“ ein.')}</Text>
           ) : null}
 
+          <OtherLanguageNote created={stored.lang} />
           <WishList stored={stored} />
 
           {stored.plan.injuryNote ? (
             <View style={styles.warnBox}>
-              <Text style={styles.boxTitle}>Deine Beschwerden</Text>
-              <Text style={styles.warnText}>{stored.plan.injuryNote}</Text>
+              <Text style={styles.boxTitle}>{t('Deine Beschwerden')}</Text>
+              <Text style={styles.warnText}>{t(stored.plan.injuryNote)}</Text>
             </View>
           ) : null}
 
           {stored.plan.generalTips.length > 0 ? (
             <View style={styles.card}>
-              <Text style={styles.boxTitle}>Tipps</Text>
-              {stored.plan.generalTips.map((t, i) => (
+              <Text style={styles.boxTitle}>{t('Tipps')}</Text>
+              {stored.plan.generalTips.map((tip, i) => (
                 <Text key={i} style={styles.tip}>
-                  • {t}
+                  • {t(tip)}
                 </Text>
               ))}
             </View>
           ) : null}
 
-          <Text style={styles.small}>
-            Erstellt am {new Date(stored.createdAt).toLocaleDateString('de-DE')} · Pläne werden von einer KI erstellt und
-            vom Code auf feste Grenzen geprüft. Bei Schmerzen Training abbrechen.
-          </Text>
+          <Text style={styles.small}>{t('Erstellt am {0} · Pläne werden von einer KI erstellt und vom Code auf feste Grenzen geprüft. Bei Schmerzen Training abbrechen.', showDate(localIsoDate(new Date(stored.createdAt))))}</Text>
         </>
       ) : null}
 

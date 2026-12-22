@@ -4,16 +4,17 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import type { GuideSection } from '@/lib/nutrition/cut-guide';
 import { radius, themed } from '@/theme';
+import { t } from '@/i18n';
 
 export function GuideCard({ title, lines, warn }: GuideSection) {
   const styles = useStyles();
   return (
     <View style={[styles.card, warn && styles.warn]}>
-      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.title}>{t(title)}</Text>
       {lines.map((l) => (
         <Text key={l} style={styles.text}>
           {lines.length > 1 ? '• ' : ''}
-          {l}
+          {t(l)}
         </Text>
       ))}
     </View>

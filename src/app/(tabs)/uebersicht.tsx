@@ -25,6 +25,7 @@ import type { WeightDiary } from '@/lib/weight/diary';
 import { daysBetween, progressBasis, type WeightProgress } from '@/lib/weight/progress';
 import { themed } from '@/theme';
 import { isKnownSport, type FighterProfile, type Weekday } from '@/types/profile';
+import { t } from '@/i18n';
 
 const todayWeekday = (): Weekday => (['so', 'mo', 'di', 'mi', 'do', 'fr', 'sa'] as const)[new Date().getDay()];
 
@@ -61,8 +62,8 @@ export default function SummaryScreen() {
   if (profile === null) {
     return (
       <View style={styles.center}>
-        <Text style={styles.empty}>Noch keine Daten gespeichert.</Text>
-        <Button title="Daten eingeben" onPress={() => router.replace('/eingabe')} />
+        <Text style={styles.empty}>{t('Noch keine Daten gespeichert.')}</Text>
+        <Button title={t('Daten eingeben')} onPress={() => router.replace('/eingabe')} />
       </View>
     );
   }
@@ -70,11 +71,8 @@ export default function SummaryScreen() {
   if (!isKnownSport(profile.sport)) {
     return (
       <View style={styles.center}>
-        <Text style={styles.empty}>
-          Die Kampfsportart „{profile.sport}“ gibt es in der App nicht mehr. Bitte wähle eine Sportart aus der Liste – dann wird dein Plan
-          passend erstellt.
-        </Text>
-        <Button title="Sportart wählen" onPress={() => router.push({ pathname: '/eingabe', params: { bearbeiten: '1' } })} />
+        <Text style={styles.empty}>{t('Die Kampfsportart „{0}“ gibt es in der App nicht mehr. Bitte wähle eine Sportart aus der Liste – dann wird dein Plan passend erstellt.', profile.sport)}</Text>
+        <Button title={t('Sportart wählen')} onPress={() => router.push({ pathname: '/eingabe', params: { bearbeiten: '1' } })} />
       </View>
     );
   }
@@ -101,7 +99,7 @@ export default function SummaryScreen() {
         targetKg={profile.targetWeightKg}
         daysToFight={profile.fightDate ? daysBetween(todayIso, profile.fightDate) : null}
       />
-      {profile.age >= 18 ? <Button title="Gewicht eintragen" onPress={() => router.push('/gewicht')} /> : null}
+      {profile.age >= 18 ? <Button title={t('Gewicht eintragen')} onPress={() => router.push('/gewicht')} /> : null}
 
       <TrainingToday
         training={todayTraining(profile, training, todayIso)}
@@ -110,19 +108,19 @@ export default function SummaryScreen() {
       />
       {profile.nutrition.wanted ? <FoodToday food={food} fight={fight.kind} day={weekday} /> : null}
       {profile.age >= 18 && profile.weightCutWanted ? (
-        <Section title="Weightcut">
-          <Text style={styles.text}>Die Anleitung erklärt, wie ein Weightcut abläuft und wann du aufhören musst.</Text>
-          <Button title="Weightcut-Anleitung" variant="secondary" onPress={() => router.push('/weightcut')} />
+        <Section title={t('Weightcut')}>
+          <Text style={styles.text}>{t('Die Anleitung erklärt, wie ein Weightcut abläuft und wann du aufhören musst.')}</Text>
+          <Button title={t('Weightcut-Anleitung')} variant="secondary" onPress={() => router.push('/weightcut')} />
         </Section>
       ) : null}
 
-      <Text style={styles.heading}>Deine Eckdaten</Text>
+      <Text style={styles.heading}>{t('Deine Eckdaten')}</Text>
       {fight.kind === 'ok' && fight.week.fightWeek?.cut && profile.nutrition.wanted ? (
-        <Text style={styles.next}>Kampfwoche: Was du an welchem Tag isst und trinkst, steht im Ernährungsplan. Die Tageswerte hier gelten nur für normale Tage.</Text>
+        <Text style={styles.next}>{t('Kampfwoche: Was du an welchem Tag isst und trinkst, steht im Ernährungsplan. Die Tageswerte hier gelten nur für normale Tage.')}</Text>
       ) : null}
       {fight.kind === 'wiegen' ? (
         <Text style={styles.next}>
-          {profile.nutrition.wanted ? 'Ab dem Wiegetag rechnet die App hier nicht mehr. Was du bis zum Kampf isst und trinkst, steht im Ernährungsplan.' : 'Ab dem Wiegetag rechnet die App hier nicht mehr. Iss und trink normal und so, wie du es kennst.'}
+          {profile.nutrition.wanted ? t('Ab dem Wiegetag rechnet die App hier nicht mehr. Was du bis zum Kampf isst und trinkst, steht im Ernährungsplan.') : t('Ab dem Wiegetag rechnet die App hier nicht mehr. Iss und trink normal und so, wie du es kennst.')}
         </Text>
       ) : (
         <PlanBasisView basis={basis} />

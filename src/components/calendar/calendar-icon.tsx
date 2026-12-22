@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { themed, useColors } from '@/theme';
+import { t } from '@/i18n';
 
 /** Kalenderblatt mit zwei Ringen oben und einem Raster aus Tagen. */
 export function CalendarIcon({ size = 20 }: { size?: number }) {
@@ -121,7 +122,7 @@ export const SQUARE_BUTTON_SIZE = 38;
 /** Öffnet die Kalenderansicht (rechts neben den Phasen in der Trainingsplanansicht). */
 export function CalendarButton({ onPress, size }: { onPress: () => void; size?: number }) {
   return (
-    <SquareIconButton onPress={onPress} label="Kalenderansicht öffnen" size={size}>
+    <SquareIconButton onPress={onPress} label={t('Kalenderansicht öffnen')} size={size}>
       <CalendarIcon />
     </SquareIconButton>
   );
@@ -130,7 +131,7 @@ export function CalendarButton({ onPress, size }: { onPress: () => void; size?: 
 /** Zurück zur Trainingsplanansicht (an derselben Stelle in der Kalenderansicht). */
 export function PlanButton({ onPress, size }: { onPress: () => void; size?: number }) {
   return (
-    <SquareIconButton onPress={onPress} label="Zur Trainingsplanansicht" size={size}>
+    <SquareIconButton onPress={onPress} label={t('Zur Trainingsplanansicht')} size={size}>
       <PlanIcon />
     </SquareIconButton>
   );

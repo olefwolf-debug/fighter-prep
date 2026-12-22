@@ -2,28 +2,29 @@
 // prüft noch einmal Ernährungsform, Unverträglichkeiten und Abneigungen und gibt Hinweise für verpackte Lebensmittel.
 // Keine KI beteiligt.
 
-import { FOOD_BY_ID, foodsForProfile, type Food } from '@/data/foods';
+import { FOOD_BY_ID, foodsForProfile, type Allergen, type Food } from '@/data/foods';
 import type { FighterProfile } from '@/types/profile';
 
 import type { NutritionPlan } from './plan-schema';
+import { lang, msg, num, t } from '@/i18n';
 
 type Aisle = Food['abteilung'];
 
 /** Reihenfolge wie bei einem typischen Weg durch den Supermarkt. */
 export const AISLES: { key: Aisle; label: string }[] = [
-  { key: 'obst_gemuese', label: 'Obst und Gemüse' },
-  { key: 'brot', label: 'Brot und Backwaren' },
-  { key: 'fleisch_fisch', label: 'Fleisch und Fisch' },
-  { key: 'kuehlregal', label: 'Kühlregal' },
-  { key: 'trocken', label: 'Nudeln, Reis, Getreide, Nüsse' },
-  { key: 'konserven', label: 'Konserven' },
-  { key: 'gewuerze_oele', label: 'Öle, Soßen, Gewürze' },
-  { key: 'tiefkuehl', label: 'Tiefkühl' },
+  { key: 'obst_gemuese', label: msg('Obst und Gemüse') },
+  { key: 'brot', label: msg('Brot und Backwaren') },
+  { key: 'fleisch_fisch', label: msg('Fleisch und Fisch') },
+  { key: 'kuehlregal', label: msg('Kühlregal') },
+  { key: 'trocken', label: msg('Nudeln, Reis, Getreide, Nüsse') },
+  { key: 'konserven', label: msg('Konserven') },
+  { key: 'gewuerze_oele', label: msg('Öle, Soßen, Gewürze') },
+  { key: 'tiefkuehl', label: msg('Tiefkühl') },
 ];
 
 /** Stückzahl statt Gramm (essbarer Anteil pro Stück, USDA: großes Ei ohne Schale ca. 50 g). */
 const PIECES: Record<string, { grams: number; label: string }> = {
-  ei: { grams: 50, label: 'Stück' },
+  ei: { grams: 50, label: msg('Stück') },
 };
 /** Getränke in ml (Dichte ≈ 1, für den Einkauf genau genug). */
 const LIQUIDS = new Set(['milch_1_5', 'milch_3_5', 'sojadrink', 'orangensaft']);
@@ -53,12 +54,12 @@ export interface ShoppingList {
   notes: string[];
 }
 
-const fmtNumber = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+const fmtNumber = (n: number) => num(n, { maximumFractionDigits: 2 });
 
 /** Aufgerundet, damit es sicher reicht: unter 1 kg auf 10 g, darüber auf 50 g. */
 export function formatAmount(food: Food, grams: number): string {
   const piece = PIECES[food.id];
-  if (piece) return `${Math.ceil(grams / piece.grams)} ${piece.label}`;
+  if (piece) return `${Math.ceil(grams / piece.grams)} ${t(piece.label)}`;
   const unit = LIQUIDS.has(food.id) ? ['ml', 'l'] : ['g', 'kg'];
   const rounded = grams < 1000 ? Math.ceil(grams / 10) * 10 : Math.ceil(grams / 50) * 50;
   return rounded < 1000 ? `${rounded} ${unit[0]}` : `${fmtNumber(rounded / 1000)} ${unit[1]}`;
@@ -69,17 +70,45 @@ function hintsFor(food: Food, profile: FighterProfile): string[] {
   const hints: string[] = [];
   const packaged = (food.zustand === 'fertig' || food.zustand === 'abgetropft') && food.abteilung !== 'obst_gemuese' && food.gruppe !== 'fett';
   const careful = n.intolerances.length > 0 || n.diet === 'vegan' || n.diet === 'vegetarisch' || n.diet === 'pescetarisch' || n.diet === 'halal';
-  if (packaged && careful) hints.push('Zutatenliste prüfen (Zusätze und Spuren)');
-  if (n.diet === 'halal' && HALAL_MEAT.has(food.herkunft)) hints.push('Auf Halal-Kennzeichnung achten');
+  if (packaged && careful) hints.push(t('Zutatenliste prüfen (Zusätze und Spuren)'));
+  if (n.diet === 'halal' && HALAL_MEAT.has(food.herkunft)) hints.push(t('Auf Halal-Kennzeichnung achten'));
   if (CHEESE_WITH_RENNET.has(food.id)) {
-    if (n.diet === 'halal') hints.push('Auf Halal-Kennzeichnung achten (Lab)');
-    if (n.diet === 'vegetarisch' || n.diet === 'pescetarisch') hints.push('Auf vegetarisches Lab achten');
+    if (n.diet === 'halal') hints.push(t('Auf Halal-Kennzeichnung achten (Lab)'));
+    if (n.diet === 'vegetarisch' || n.diet === 'pescetarisch') hints.push(t('Auf vegetarisches Lab achten'));
   }
   if (MAY_CONTAIN_GELATINE.has(food.id) && (n.diet === 'halal' || n.diet === 'vegetarisch' || n.diet === 'pescetarisch')) {
-    hints.push('Ohne Gelatine kaufen');
+    hints.push(t('Ohne Gelatine kaufen'));
   }
   return hints;
 }
+
+const ALLERGEN_NAME: Record<Allergen, string> = {
+  gluten: msg('Gluten'),
+  krebstiere: msg('Krebstiere'),
+  ei: msg('Ei'),
+  fisch: msg('Fisch'),
+  erdnuss: msg('Erdnüsse'),
+  soja: msg('Soja'),
+  milch: msg('Milch'),
+  schalenfruechte: msg('Nüsse'),
+  sellerie: msg('Sellerie'),
+  senf: msg('Senf'),
+  sesam: msg('Sesam'),
+  sulfite: msg('Sulfite'),
+  lupine: msg('Lupine'),
+  weichtiere: msg('Weichtiere'),
+};
+const REASONS: string[] = [msg('Ernährungsform'), msg('Unverträglichkeit'), msg('Abneigung')];
+
+/** Grund aus der Lebensmittel-Auswahl, lesbar und in der Sprache der App. */
+function conflictText(reason: string | undefined): string | null {
+  if (!reason) return null;
+  const [kind, allergen] = reason.replace(')', '').split(' (');
+  const name = REASONS.includes(kind) ? t(kind) : kind;
+  return allergen ? `${name}: ${t(ALLERGEN_NAME[allergen as Allergen] ?? allergen)}` : name;
+}
+
+export const CONFLICT_NOTE = msg('Einige Lebensmittel passen nicht mehr zu deinen Angaben. Nicht kaufen und den Ernährungsplan anpassen.');
 
 /** Einkaufszettel für eine Woche des Plans. */
 export function buildShoppingList(plan: NutritionPlan, profile: FighterProfile): ShoppingList {
@@ -102,16 +131,16 @@ export function buildShoppingList(plan: NutritionPlan, profile: FighterProfile):
       grams,
       amount: formatAmount(food, grams),
       hints: hintsFor(food, profile),
-      conflict: excluded.get(id) ?? null,
+      conflict: conflictText(excluded.get(id)),
       aisle: food.abteilung,
     });
   }
-  items.sort((a, b) => a.name.localeCompare(b.name, 'de'));
+  items.sort((a, b) => t(a.name).localeCompare(t(b.name), lang()));
 
   const ok = items.filter((i) => !i.conflict);
   const conflicts = items.filter((i) => i.conflict).map(({ aisle: _a, ...rest }) => rest);
-  const notes = ['Mengen ohne Schale und Abfall: Bei Obst und Gemüse etwas mehr kaufen.', 'Reis, Nudeln, Haferflocken und Hülsenfrüchte sind trocken (ungekocht) gerechnet.'];
-  if (conflicts.length) notes.unshift('Einige Lebensmittel passen nicht mehr zu deinen Angaben. Nicht kaufen und den Ernährungsplan anpassen.');
+  const notes = [t('Mengen ohne Schale und Abfall: Bei Obst und Gemüse etwas mehr kaufen.'), t('Reis, Nudeln, Haferflocken und Hülsenfrüchte sind trocken (ungekocht) gerechnet.')];
+  if (conflicts.length) notes.unshift(t(CONFLICT_NOTE));
 
   return {
     aisles: AISLES.map((a) => ({ ...a, items: ok.filter((i) => i.aisle === a.key).map(({ aisle: _a, ...rest }) => rest) })).filter((a) => a.items.length > 0),

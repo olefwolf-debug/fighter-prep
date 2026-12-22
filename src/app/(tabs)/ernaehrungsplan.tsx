@@ -7,6 +7,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 
 import { Disclaimer } from '@/components/disclaimer';
 import { FightDayCard, FightWeekGate } from '@/components/fight-week';
+import { OtherLanguageNote } from '@/components/other-language-note';
 import { Button, Chip } from '@/components/form';
 import { VorschauBanner } from '@/components/vorschau-banner';
 import { FOOD_BY_ID } from '@/data/foods';
@@ -23,35 +24,31 @@ import { loadNutritionPlan, loadProfile, loadTrainingPlan, loadWeighIn, loadWeig
 import type { WeightProgress } from '@/lib/weight/progress';
 import { radius, themed, useColors } from '@/theme';
 import { WEEKDAYS, type FighterProfile, type Weekday } from '@/types/profile';
+import { showDate, t } from '@/i18n';
 
 const r = (n: number) => Math.round(n);
 const todayWeekday = (): Weekday => (['so', 'mo', 'di', 'mi', 'do', 'fr', 'sa'] as const)[new Date().getDay()];
 
 function Meal({ meal }: { meal: NutritionMeal }) {
   const styles = useStyles();
-  const t = mealTotals(meal);
+  const sum = mealTotals(meal);
   return (
     <View style={styles.card}>
       <View style={styles.mealHead}>
-        <Text style={styles.mealName}>{meal.name}</Text>
+        <Text style={styles.mealName}>{t(meal.name)}</Text>
         <Text style={styles.mealTime}>{meal.zeitpunkt}</Text>
       </View>
       <Text style={styles.dish}>{meal.gericht}</Text>
       {meal.zutaten.map((z, i) => (
         <Text key={i} style={styles.ingredient}>
-          {z.gramm} g {FOOD_BY_ID.get(z.food_id)?.name ?? z.food_id}
+          {z.gramm} g {t(FOOD_BY_ID.get(z.food_id)?.name ?? z.food_id)}
         </Text>
       ))}
       <Text style={styles.prep}>{meal.zubereitung}</Text>
       {isQuickCarbs(meal) ? (
-        <Text style={styles.prep}>
-          Schneller Zucker, kein Muss. Probier es im Training aus, nicht erst am Kampftag. Wirst du davon zittrig oder flau, iss ihn erst 5–10 Minuten
-          vorher, nimm weniger oder lass ihn weg. Bei Diabetes frag vorher deine Ärztin oder deinen Arzt.
-        </Text>
+        <Text style={styles.prep}>{t('Schneller Zucker, kein Muss. Probier es im Training aus, nicht erst am Kampftag. Wirst du davon zittrig oder flau, iss ihn erst 5–10 Minuten vorher, nimm weniger oder lass ihn weg. Bei Diabetes frag vorher deine Ärztin oder deinen Arzt.')}</Text>
       ) : null}
-      <Text style={styles.macros}>
-        {r(t.kcal)} kcal · Eiweiß {r(t.protein)} g · KH {r(t.kh)} g · Fett {r(t.fett)} g
-      </Text>
+      <Text style={styles.macros}>{t('{0} kcal · Eiweiß {1} g · KH {2} g · Fett {3} g', r(sum.kcal), r(sum.protein), r(sum.kh), r(sum.fett))}</Text>
     </View>
   );
 }
@@ -71,12 +68,12 @@ export default function NutritionPlanScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      Promise.all([loadProfile(), loadNutritionPlan(), loadTrainingPlan()]).then(async ([p, n, t]) => {
+      Promise.all([loadProfile(), loadNutritionPlan(), loadTrainingPlan()]).then(async ([p, n, plan]) => {
         setProgress(await loadWeightProgress(p, localIsoDate(new Date())));
         if (p) setWeighIn(await loadWeighIn(p));
         setProfile(p);
         setStored(n);
-        setTraining(t);
+        setTraining(plan);
       });
     }, []),
   );
@@ -91,7 +88,7 @@ export default function NutritionPlanScreen() {
       await saveNutritionPlan(next);
       setStored(next);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Unbekannter Fehler.');
+      setError(e instanceof Error ? e.message : t('Unbekannter Fehler.'));
     } finally {
       setLoading(false);
       scrollRef.current?.scrollTo({ y: 0, animated: true });
@@ -108,16 +105,16 @@ export default function NutritionPlanScreen() {
   if (profile === null) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>Noch keine Daten gespeichert.</Text>
-        <Button title="Daten eingeben" onPress={() => router.replace('/eingabe')} />
+        <Text style={styles.muted}>{t('Noch keine Daten gespeichert.')}</Text>
+        <Button title={t('Daten eingeben')} onPress={() => router.replace('/eingabe')} />
       </View>
     );
   }
   if (!profile.nutrition.wanted) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>Du hast keinen Ernährungsplan gewählt. Das kannst du unter „Meine Daten bearbeiten“ ändern.</Text>
-        <Button title="Meine Daten bearbeiten" onPress={() => router.push({ pathname: '/eingabe', params: { bearbeiten: '1' } })} />
+        <Text style={styles.muted}>{t('Du hast keinen Ernährungsplan gewählt. Das kannst du unter „Meine Daten bearbeiten“ ändern.')}</Text>
+        <Button title={t('Meine Daten bearbeiten')} onPress={() => router.push({ pathname: '/eingabe', params: { bearbeiten: '1' } })} />
       </View>
     );
   }
@@ -156,29 +153,22 @@ export default function NutritionPlanScreen() {
         />
       ) : !targets ? (
         <View style={styles.warnBox}>
-          <Text style={styles.boxTitle}>Kein Ernährungsplan möglich</Text>
-          <Text style={styles.warnText}>
-            Mit deinen Angaben kann die App keinen sicheren Ernährungsplan berechnen. Die Gründe und Vorschläge stehen unter „Heute“.
-          </Text>
-          <Button title="Zu „Heute“" variant="secondary" onPress={() => router.navigate('/uebersicht')} />
+          <Text style={styles.boxTitle}>{t('Kein Ernährungsplan möglich')}</Text>
+          <Text style={styles.warnText}>{t('Mit deinen Angaben kann die App keinen sicheren Ernährungsplan berechnen. Die Gründe und Vorschläge stehen unter „Heute“.')}</Text>
+          <Button title={t('Zu „Heute“')} variant="secondary" onPress={() => router.navigate('/uebersicht')} />
         </View>
       ) : null}
 
       {minor ? (
         <View style={styles.infoBox}>
-          <Text style={styles.infoText}>
-            Unter 18 plant die App nur zum Gewicht halten: Wachstum hat Vorrang. Iss genug, vor allem an Trainingstagen.
-          </Text>
+          <Text style={styles.infoText}>{t('Unter 18 plant die App nur zum Gewicht halten: Wachstum hat Vorrang. Iss genug, vor allem an Trainingstagen.')}</Text>
         </View>
       ) : null}
 
       {shown && !week?.fightWeek && microShortfalls(shown, profile).length > 0 ? (
         <View style={styles.warnBox}>
-          <Text style={styles.boxTitle}>Calcium/Eisen knapp</Text>
-          <Text style={styles.warnText}>
-            {microShortfalls(shown, profile).join(' ')} Lass den Plan über „Anpassen“ neu erstellen oder klär das mit einer
-            Ernährungsfachkraft.
-          </Text>
+          <Text style={styles.boxTitle}>{t('Calcium/Eisen knapp')}</Text>
+          <Text style={styles.warnText}>{t('{0} Lass den Plan über „Anpassen“ neu erstellen oder klär das mit einer Ernährungsfachkraft.', microShortfalls(shown, profile).join(' '))}</Text>
         </View>
       ) : null}
 
@@ -191,46 +181,41 @@ export default function NutritionPlanScreen() {
       {loading ? (
         <View style={styles.infoBox}>
           <ActivityIndicator color={colors.primary} />
-          <Text style={styles.infoText}>
-            Dein Ernährungsplan wird erstellt und vom Code nachgerechnet. Das kann 2–3 Minuten dauern – bitte die App offen lassen.
-          </Text>
+          <Text style={styles.infoText}>{t('Dein Ernährungsplan wird erstellt und vom Code nachgerechnet. Das kann 2–3 Minuten dauern – bitte die App offen lassen.')}</Text>
         </View>
       ) : null}
 
       {!stored && !loading && targets ? (
         <View style={styles.infoBox}>
-          <Text style={styles.title}>Dein Ernährungsplan</Text>
-          <Text style={styles.infoText}>
-            Die App berechnet für jeden Wochentag, wie viel Energie, Eiweiß, Kohlenhydrate und Fett du brauchst – mit deinem Training.
-            Die KI stellt daraus Mahlzeiten zusammen, nur aus Lebensmitteln, die zu deinen Angaben passen. Der Code rechnet jede Menge nach.
-          </Text>
+          <Text style={styles.title}>{t('Dein Ernährungsplan')}</Text>
+          <Text style={styles.infoText}>{t('Die App berechnet für jeden Wochentag, wie viel Energie, Eiweiß, Kohlenhydrate und Fett du brauchst – mit deinem Training. Die KI stellt daraus Mahlzeiten zusammen, nur aus Lebensmitteln, die zu deinen Angaben passen. Der Code rechnet jede Menge nach.')}</Text>
         </View>
       ) : null}
 
       {needsNew && stored && targets && !loading ? (
         <View style={styles.warnBox}>
-          <Text style={styles.boxTitle}>Neu erstellen</Text>
+          <Text style={styles.boxTitle}>{t('Neu erstellen')}</Text>
           <Text style={styles.warnText}>
             {wrongWeek
               ? week?.fightWeek
-                ? 'Die Kampfwoche hat begonnen. Dafür brauchst du einen eigenen Ernährungsplan bis zum Wiegen.'
-                : 'Dein letzter Plan war für die Kampfwoche. Erstelle einen neuen für die normale Woche.'
+                ? t('Die Kampfwoche hat begonnen. Dafür brauchst du einen eigenen Ernährungsplan bis zum Wiegen.')
+                : t('Dein letzter Plan war für die Kampfwoche. Erstelle einen neuen für die normale Woche.')
               : outdated
-              ? 'Deine Angaben haben sich seit der Erstellung geändert. Erstelle den Ernährungsplan neu – dein Trainingsplan bleibt, wie er ist.'
-              : 'Deine Ziele für diese Woche haben sich stark geändert. Erstelle den Ernährungsplan neu, damit die Mengen passen.'}
+              ? t('Deine Angaben haben sich seit der Erstellung geändert. Erstelle den Ernährungsplan neu – dein Trainingsplan bleibt, wie er ist.')
+              : t('Deine Ziele für diese Woche haben sich stark geändert. Erstelle den Ernährungsplan neu, damit die Mengen passen.')}
           </Text>
         </View>
       ) : null}
 
       {current?.adjusted && !needsNew ? (
         <View style={styles.infoBox}>
-          <Text style={styles.infoText}>Deine Ziele haben sich diese Woche geändert. Die Mengen sind schon angepasst.</Text>
+          <Text style={styles.infoText}>{t('Deine Ziele haben sich diese Woche geändert. Die Mengen sind schon angepasst.')}</Text>
         </View>
       ) : null}
 
       {targets ? (
         <Button
-          title={loading ? 'Wird erstellt …' : stored ? 'Ernährungsplan neu erstellen' : 'Ernährungsplan erstellen'}
+          title={loading ? t('Wird erstellt …') : stored ? t('Ernährungsplan neu erstellen') : t('Ernährungsplan erstellen')}
           variant={stored && !needsNew ? 'secondary' : 'primary'}
           onPress={() => {
             if (!loading) create(profile);
@@ -244,12 +229,12 @@ export default function NutritionPlanScreen() {
           <View style={styles.row}>
             {profile.nutrition.shoppingList ? (
               <View style={styles.flex}>
-                <Button title="Einkaufszettel" variant="secondary" onPress={() => router.push('/einkaufszettel')} />
+                <Button title={t('Einkaufszettel')} variant="secondary" onPress={() => router.push('/einkaufszettel')} />
               </View>
             ) : null}
             {!needsNew && !loading ? (
               <View style={styles.flex}>
-                <Button title="Anpassen" variant="secondary" onPress={() => router.push('/ernaehrung-anpassen')} />
+                <Button title={t('Anpassen')} variant="secondary" onPress={() => router.push('/ernaehrung-anpassen')} />
               </View>
             ) : null}
           </View>
@@ -262,13 +247,9 @@ export default function NutritionPlanScreen() {
 
           {dayTarget && dayTotals ? (
             <View style={styles.card}>
-              <Text style={styles.boxTitle}>{DAY_TYPE_LABEL[dayTarget.type]}</Text>
-              <Text style={styles.targetLine}>
-                Ziel: {dayTarget.targets.kcal} kcal · Eiweiß {dayTarget.targets.proteinG} g · KH {dayTarget.targets.carbsG} g · Fett {dayTarget.targets.fatG} g
-              </Text>
-              <Text style={styles.targetLine}>
-                Plan: {r(dayTotals.kcal)} kcal · Eiweiß {r(dayTotals.protein)} g · KH {r(dayTotals.kh)} g · Fett {r(dayTotals.fett)} g
-              </Text>
+              <Text style={styles.boxTitle}>{t(DAY_TYPE_LABEL[dayTarget.type])}</Text>
+              <Text style={styles.targetLine}>{t('Ziel: {0} kcal · Eiweiß {1} g · KH {2} g · Fett {3} g', dayTarget.targets.kcal, dayTarget.targets.proteinG, dayTarget.targets.carbsG, dayTarget.targets.fatG)}</Text>
+              <Text style={styles.targetLine}>{t('Plan: {0} kcal · Eiweiß {1} g · KH {2} g · Fett {3} g', r(dayTotals.kcal), r(dayTotals.protein), r(dayTotals.kh), r(dayTotals.fett))}</Text>
             </View>
           ) : null}
 
@@ -276,17 +257,19 @@ export default function NutritionPlanScreen() {
 
           {dayPlan?.mahlzeiten.map((m, i) => <Meal key={`${shownDay}-${i}`} meal={m} />)}
 
+          {stored ? <OtherLanguageNote created={stored.lang} /> : null}
+
           {(shown.wuensche_umgesetzt.length > 0 || shown.wuensche_nicht_umgesetzt.length > 0) ? (
             <View style={styles.card}>
-              <Text style={styles.boxTitle}>Deine Wünsche</Text>
-              {shown.wuensche_umgesetzt.map((t, i) => (
+              <Text style={styles.boxTitle}>{t('Deine Wünsche')}</Text>
+              {shown.wuensche_umgesetzt.map((wish, i) => (
                 <Text key={`d${i}`} style={styles.tip}>
-                  ✓ {t}
+                  ✓ {wish}
                 </Text>
               ))}
-              {shown.wuensche_nicht_umgesetzt.map((t, i) => (
+              {shown.wuensche_nicht_umgesetzt.map((wish, i) => (
                 <Text key={`n${i}`} style={styles.tip}>
-                  ✗ {t}
+                  ✗ {wish}
                 </Text>
               ))}
             </View>
@@ -294,20 +277,17 @@ export default function NutritionPlanScreen() {
 
           {shown.tipps.length > 0 ? (
             <View style={styles.card}>
-              <Text style={styles.boxTitle}>Tipps</Text>
-              {shown.tipps.map((t, i) => (
+              <Text style={styles.boxTitle}>{t('Tipps')}</Text>
+              {shown.tipps.map((tip, i) => (
                 <Text key={i} style={styles.tip}>
-                  • {t}
+                  • {t(tip)}
                 </Text>
               ))}
             </View>
           ) : null}
 
           {stored ? (
-            <Text style={styles.small}>
-              Erstellt am {new Date(stored.createdAt).toLocaleDateString('de-DE')} · Mahlzeiten von einer KI, Nährwerte vom Code nachgerechnet
-              (USDA-Nährwertdatenbank). Bei Erkrankungen oder Essstörungen bitte ärztlich oder ernährungsfachlich beraten lassen.
-            </Text>
+            <Text style={styles.small}>{t('Erstellt am {0} · Mahlzeiten von einer KI, Nährwerte vom Code nachgerechnet (USDA-Nährwertdatenbank). Bei Erkrankungen oder Essstörungen bitte ärztlich oder ernährungsfachlich beraten lassen.', showDate(localIsoDate(new Date(stored.createdAt))))}</Text>
           ) : null}
         </>
       ) : null}

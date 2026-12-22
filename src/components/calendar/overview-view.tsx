@@ -11,6 +11,7 @@ import { themed } from '@/theme';
 
 import { PhaseOutline } from './phase-outline';
 import { dayNum, monthTitle } from './shared';
+import { t } from '@/i18n';
 
 /** Wochen liegen ohne Abstand untereinander, sonst hätte der Phasen-Rahmen Lücken. */
 const ROW_HEIGHT = 26;
@@ -47,7 +48,7 @@ function MiniMonth({
       <Pressable
         onPress={() => onPickMonth(year, month0)}
         role="button"
-        aria-label={`${title} – Monatsansicht öffnen`}
+        aria-label={t('{0} – Monatsansicht öffnen', title)}
         style={({ pressed }) => [styles.monthHead, pressed && styles.pressed]}
       >
         <Text style={styles.monthTitle} numberOfLines={1}>
@@ -58,7 +59,7 @@ function MiniMonth({
       <View style={styles.headRow}>
         {WEEKDAY_SHORT.map((w) => (
           <Text key={w} style={styles.headCell}>
-            {w.slice(0, 1)}
+            {t(w).slice(0, 1)}
           </Text>
         ))}
       </View>
@@ -69,8 +70,8 @@ function MiniMonth({
             const day = dayInfo(iso);
             const frame = frames[r][c];
             const inPlan = day.phaseKey !== null;
-            const label = `${dayNum(iso)}. ${title}${day.isFight ? ', Kampftag' : day.isWeighIn ? ', Wiegen' : ''}${
-              inPlan ? (day.extra.length ? `, ${day.extra.length} Zusatzeinheit${day.extra.length > 1 ? 'en' : ''}` : '') : ', außerhalb des Plans'
+            const label = `${dayNum(iso)}. ${title}${day.isFight ? t(', Kampftag') : day.isWeighIn ? t(', Wiegen') : ''}${
+              inPlan ? (day.extra.length ? day.extra.length === 1 ? t(', 1 Zusatzeinheit') : t(', {0} Zusatzeinheiten', day.extra.length) : '') : t(', außerhalb des Plans')
             }`;
             return (
               <Pressable
@@ -145,7 +146,7 @@ export function OverviewView({
       </View>
       <View style={styles.key}>
         <View style={[styles.dot, styles.dotExtra]} />
-        <Text style={styles.keyText}>= Tag mit Zusatzeinheit · blasse Tage liegen außerhalb des Plans</Text>
+        <Text style={styles.keyText}>{t('= Tag mit Zusatzeinheit · blasse Tage liegen außerhalb des Plans')}</Text>
       </View>
     </View>
   );

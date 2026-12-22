@@ -5,6 +5,7 @@ import { isOutdated } from '@/lib/plan-store';
 import type { StoredTrainingPlan } from '@/lib/storage';
 import { fightDays } from '@/lib/training/phases';
 import type { FighterProfile } from '@/types/profile';
+import { msg } from '@/i18n';
 
 export interface TodayTraining {
   isFight: boolean;
@@ -23,7 +24,7 @@ export function todayTraining(profile: FighterProfile, stored: StoredTrainingPla
   const regular = day && day.phaseKey !== null ? day.regular : profile.trainingSessions.filter((s) => s.day === weekday);
   const own = fightDays(profile);
   const items = [
-    ...regular.map((s) => ({ title: s.type || 'Dein Training', minutes: s.durationMin, time: s.startTime || null, extra: false })),
+    ...regular.map((s) => ({ title: s.type || msg('Dein Training'), minutes: s.durationMin, time: s.startTime || null, extra: false })),
     ...(day?.extra ?? []).map((s) => ({ title: s.title, minutes: s.durationMin, time: s.startTime || null, extra: true })),
   ].sort((a, b) => (a.time ?? '99').localeCompare(b.time ?? '99'));
   return {

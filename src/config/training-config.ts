@@ -1,4 +1,5 @@
 import { APP_STANDARD, type Ref } from '@/config/sources';
+import { msg } from '@/i18n';
 
 // Grenzen für das ZUSATZtraining (das reguläre Training des Kämpfers bleibt unverändert).
 // Diese Werte setzt der Code fest – die KI muss sich daran halten, sonst wird ihr Plan abgelehnt.
@@ -144,40 +145,43 @@ export const MAX_TEST_TERMS = [
   'all-out-test',
   'cooper-test',
   'cooper test',
+  // Englisch und Spanisch (ohne Akzente)
+  'max test', 'maximal test', 'maximum strength test', 'max-out', 'max out', 'rep max', 'to failure', 'until failure', 'muscular failure', 'muscle failure',
+  'test maximo', 'test de maxima', 'test de fuerza maxima', 'prueba maxima', 'prueba de fuerza maxima', 'repeticion maxima', 'fallo muscular', 'hasta el fallo', 'al fallo', 'test de cooper',
 ];
 
 export const PHASE_INFO: Record<PhaseKey, { name: string; purpose: string }> = {
   einstieg: {
-    name: 'Einstieg',
-    purpose: 'Nach der Pause behutsam wieder anfangen: wenig Umfang, lockere Intensität, Technik und Beweglichkeit, keine Maximaltests.',
+    name: msg('Einstieg'),
+    purpose: msg('Nach der Pause behutsam wieder anfangen: wenig Umfang, lockere Intensität, Technik und Beweglichkeit, keine Maximaltests.'),
   },
   aufbau: {
-    name: 'Aufbau',
-    purpose: 'Grundlagen schaffen: allgemeine Kraft, Grundlagenausdauer, Beweglichkeit, Verletzungsvorbeugung.',
+    name: msg('Aufbau'),
+    purpose: msg('Grundlagen schaffen: allgemeine Kraft, Grundlagenausdauer, Beweglichkeit, Verletzungsvorbeugung.'),
   },
   spezifik: {
-    name: 'Spezifik',
-    purpose: 'Kampfsportspezifisch werden: Schnellkraft, Intervalle im Rundenrhythmus, Kraftausdauer.',
+    name: msg('Spezifik'),
+    purpose: msg('Kampfsportspezifisch werden: Schnellkraft, Intervalle im Rundenrhythmus, Kraftausdauer.'),
   },
   peak: {
-    name: 'Peak',
-    purpose: 'Höchste Form: kurze, intensive Reize, Schnelligkeit, Umfang schon leicht senken.',
+    name: msg('Peak'),
+    purpose: msg('Höchste Form: kurze, intensive Reize, Schnelligkeit, Umfang schon leicht senken.'),
   },
   vortaper: {
-    name: 'Taper',
-    purpose: 'Frisch werden, ohne Form zu verlieren: Umfang deutlich senken (weniger Sätze, kürzere Einheiten), aber die Intensität halten – kurze, harte, schnelle Reize.',
+    name: msg('Taper'),
+    purpose: msg('Frisch werden, ohne Form zu verlieren: Umfang deutlich senken (weniger Sätze, kürzere Einheiten), aber die Intensität halten – kurze, harte, schnelle Reize.'),
   },
   taper: {
-    name: 'Kampfwoche',
-    purpose: 'Erholen und frisch in den Kampf: nur leichte Aktivierung und Mobilität, nichts Neues, Rücksicht auf Wiegen und Gewicht.',
+    name: msg('Kampfwoche'),
+    purpose: msg('Erholen und frisch in den Kampf: nur leichte Aktivierung und Mobilität, nichts Neues, Rücksicht auf Wiegen und Gewicht.'),
   },
   belastung: {
-    name: 'Belastung',
-    purpose: 'Allgemeine Form verbessern ohne Kampftermin: Kraft, Ausdauer, Beweglichkeit – gleichmäßig steigern.',
+    name: msg('Belastung'),
+    purpose: msg('Allgemeine Form verbessern ohne Kampftermin: Kraft, Ausdauer, Beweglichkeit – gleichmäßig steigern.'),
   },
   entlastung: {
-    name: 'Entlastung',
-    purpose: 'Erholungswoche im Zyklus: Umfang deutlich senken, locker bewegen, danach beginnt der Zyklus von vorn.',
+    name: msg('Entlastung'),
+    purpose: msg('Erholungswoche im Zyklus: Umfang deutlich senken, locker bewegen, danach beginnt der Zyklus von vorn.'),
   },
 };
 

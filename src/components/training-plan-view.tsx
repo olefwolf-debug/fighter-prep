@@ -5,13 +5,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CalendarButton } from '@/components/calendar/calendar-icon';
 import { Chip } from '@/components/form';
-import { formatGermanDate } from '@/lib/profile-validation';
 import { phaseDurationLabel, type FightDays, type TrainingPhase } from '@/lib/training/phases';
 import { exerciseDisplay } from '@/lib/training/exercise-dose';
 import { isLegacyExercise, type AnyExercise, type DisplayPlan, type DisplaySession } from '@/lib/training/plan-schema';
 import { SESSION_KIND_LABEL } from '@/lib/training/session-kinds';
 import { radius, themed, usePhaseColor } from '@/theme';
 import { WEEKDAYS, type TrainingSession } from '@/types/profile';
+import { showDate, showDayMonth, t } from '@/i18n';
 
 function currentPhaseIndex(phases: TrainingPhase[], todayIso: string): number {
   const i = phases.findIndex((p) => todayIso >= p.startIso && todayIso <= p.endIso);
@@ -22,10 +22,7 @@ function RegularItem({ s }: { s: TrainingSession }) {
   const styles = useStyles();
   return (
     <View style={styles.regular}>
-      <Text style={styles.regularText}>
-        Dein Training · {s.startTime} Uhr · {s.durationMin} Min. · Intensität {s.intensity}
-        {s.type ? ` · ${s.type}` : ''}
-      </Text>
+      <Text style={styles.regularText}>{`${t('Dein Training · {0} Uhr · {1} Min. · Intensität {2}', s.startTime, s.durationMin, s.intensity)}${s.type ? ` · ${s.type}` : ''}`}</Text>
     </View>
   );
 }
@@ -46,17 +43,17 @@ function ExerciseRow({ e }: { e: AnyExercise }) {
   return (
     <Pressable onPress={() => setOpen((o) => !o)} role="button" aria-expanded={open} style={styles.exercise} hitSlop={4}>
       <View style={styles.exHead}>
-        <Text style={styles.exName}>• {d.name}</Text>
-        {d.exercise ? <Text style={styles.exToggle}>{open ? 'weniger' : 'Wie geht das?'}</Text> : null}
+        <Text style={styles.exName}>• {t(d.name)}</Text>
+        {d.exercise ? <Text style={styles.exToggle}>{open ? t('weniger') : t('Wie geht das?')}</Text> : null}
       </View>
       <Text style={styles.exDose}>{d.dose}</Text>
-      <Text style={styles.exMethod}>{d.method}</Text>
+      <Text style={styles.exMethod}>{t(d.method)}</Text>
       {open && d.exercise ? (
         <View style={styles.exDetails}>
-          <Text style={styles.exText}>{d.exercise.ausfuehrung}</Text>
-          {d.exercise.technik.map((t, i) => (
+          <Text style={styles.exText}>{t(d.exercise.ausfuehrung)}</Text>
+          {d.exercise.technik.map((cue, i) => (
             <Text key={i} style={styles.exText}>
-              ✓ {t}
+              ✓ {t(cue)}
             </Text>
           ))}
         </View>
@@ -72,18 +69,15 @@ export function ExtraItem({ s }: { s: DisplaySession }) {
     <View style={styles.extra}>
       <Pressable onPress={() => setOpen((o) => !o)} role="button" aria-expanded={open} style={styles.extraTop}>
         <View style={styles.extraHead}>
-          <Text style={styles.extraTitle}>{s.title}</Text>
+          <Text style={styles.extraTitle}>{t(s.title)}</Text>
           <Text style={styles.toggle}>{open ? '▲' : '▼'}</Text>
         </View>
-        <Text style={styles.meta}>
-          {s.startTime ? `${s.startTime} Uhr · ` : ''}
-          {SESSION_KIND_LABEL[s.kind] ?? s.kind} · {s.durationMin} Min. · Intensität {s.intensity}
-        </Text>
-        {!open ? <Text style={styles.more}>{s.exercises.length === 1 ? '1 Übung anzeigen' : `${s.exercises.length} Übungen anzeigen`}</Text> : null}
+        <Text style={styles.meta}>{`${s.startTime ? `${t('{0} Uhr', s.startTime)} · ` : ''}${t(SESSION_KIND_LABEL[s.kind] ?? s.kind)} · ${t('{0} Min. · Intensität {1}', s.durationMin, s.intensity)}`}</Text>
+        {!open ? <Text style={styles.more}>{s.exercises.length === 1 ? t('1 Übung anzeigen') : t('{0} Übungen anzeigen', s.exercises.length)}</Text> : null}
       </Pressable>
       {open ? (
         <View style={styles.details}>
-          {s.equipment.length > 0 ? <Text style={styles.meta}>Ausrüstung: {s.equipment.join(', ')}</Text> : null}
+          {s.equipment.length > 0 ? <Text style={styles.meta}>{t('Ausrüstung: {0}', s.equipment.map((x) => t(x)).join(', '))}</Text> : null}
           {s.exercises.map((e, i) => (
             <ExerciseRow key={i} e={e} />
           ))}
@@ -131,37 +125,37 @@ export function TrainingPlanView({
       </View>
 
       <View style={[styles.card, styles.phaseCard, { borderColor: color }]}>
-        <Text style={[styles.phaseTitle, { color }]}>{phase.name}</Text>
+        <Text style={[styles.phaseTitle, { color }]}>{t(phase.name)}</Text>
         <Text style={styles.meta}>
-          {formatGermanDate(phase.startIso)} – {formatGermanDate(phase.endIso)} · {phaseDurationLabel(phase)}
-          {index === currentPhaseIndex(phases, todayIso) && todayIso >= phase.startIso ? ' · aktuell' : ''}
+          {showDate(phase.startIso)} – {showDate(phase.endIso)} · {phaseDurationLabel(phase)}
+          {index === currentPhaseIndex(phases, todayIso) && todayIso >= phase.startIso ? ` · ${t('aktuell')}` : ''}
         </Text>
-        <Text style={styles.focus}>{phasePlan.focus}</Text>
-        <Text style={styles.body}>{phasePlan.explanation}</Text>
+        <Text style={styles.focus}>{t(phasePlan.focus)}</Text>
+        <Text style={styles.body}>{t(phasePlan.explanation)}</Text>
       </View>
 
       <View style={[styles.card, styles.phaseCard, { borderColor: color }]}>
-        <Text style={styles.cardTitle}>So sieht eine Woche aus</Text>
+        <Text style={styles.cardTitle}>{t('So sieht eine Woche aus')}</Text>
         {WEEKDAYS.map((d) => {
           const reg = regular.filter((s) => s.day === d.value);
           const extra = phasePlan.sessions.filter((s) => s.day === d.value);
           const markers =
             phase.key === 'taper' && fight
               ? [
-                  fight.weighInDay === d.value && fight.weighInIso !== fight.fightIso ? `Wiegen (${formatGermanDate(fight.weighInIso).slice(0, 6)})` : null,
-                  fight.fightDay === d.value ? `Kampftag (${formatGermanDate(fight.fightIso).slice(0, 6)})` : null,
+                  fight.weighInDay === d.value && fight.weighInIso !== fight.fightIso ? t('Wiegen ({0})', showDayMonth(fight.weighInIso)) : null,
+                  fight.fightDay === d.value ? t('Kampftag ({0})', showDayMonth(fight.fightIso)) : null,
                 ].filter((m): m is string => m !== null)
               : [];
           return (
             <View key={d.value} style={styles.day}>
-              <Text style={styles.dayLabel}>{d.label}</Text>
+              <Text style={styles.dayLabel}>{t(d.label)}</Text>
               <View style={styles.dayBody}>
                 {markers.map((m) => (
                   <Text key={m} style={styles.marker}>
                     {m}
                   </Text>
                 ))}
-                {reg.length === 0 && extra.length === 0 && markers.length === 0 ? <Text style={styles.rest}>Ruhetag</Text> : null}
+                {reg.length === 0 && extra.length === 0 && markers.length === 0 ? <Text style={styles.rest}>{t('Ruhetag')}</Text> : null}
                 {reg.map((s) => (
                   <RegularItem key={s.id} s={s} />
                 ))}
@@ -172,7 +166,7 @@ export function TrainingPlanView({
             </View>
           );
         })}
-        <Text style={styles.legend}>Grüner Streifen links = Zusatzeinheit aus diesem Plan. Antippen für Details.</Text>
+        <Text style={styles.legend}>{t('Grüner Streifen links = Zusatzeinheit aus diesem Plan. Antippen für Details.')}</Text>
       </View>
     </View>
   );
@@ -191,7 +185,7 @@ const useStyles = themed((colors) => StyleSheet.create({
   meta: { fontSize: 14, color: colors.textMuted },
   marker: { fontSize: 14, fontWeight: '700', color: colors.primary },
   day: { flexDirection: 'row', gap: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.line },
-  dayLabel: { width: 28, fontSize: 15, fontWeight: '700', color: colors.text, paddingTop: 2 },
+  dayLabel: { width: 36, fontSize: 15, fontWeight: '700', color: colors.text, paddingTop: 2 },
   dayBody: { flex: 1, gap: 6 },
   rest: { fontSize: 14, color: colors.textFaint, fontStyle: 'italic', paddingTop: 2 },
   regular: { backgroundColor: colors.cardInset, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 10 },

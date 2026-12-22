@@ -10,6 +10,7 @@ import type { FighterProfile, Weekday } from '@/types/profile';
 
 import type { FightDay, NutritionWeek } from './day-targets';
 import { WEEKDAYS, type NutritionMeal, type NutritionPlan } from './plan-schema';
+import { t } from '@/i18n';
 
 export interface Totals {
   kcal: number;
@@ -282,10 +283,10 @@ export function microShortfalls(plan: NutritionPlan, profile: Pick<FighterProfil
   const avg = microAverage(plan);
   const out: string[] = [];
   if (avg.calciumMg < target.calciumMg * R.microMinShare) {
-    out.push(`Calcium im Wochenschnitt nur ${Math.round(avg.calciumMg)} mg pro Tag, Ziel ${target.calciumMg} mg.`);
+    out.push(t('Calcium im Wochenschnitt nur {0} mg pro Tag, Ziel {1} mg.', Math.round(avg.calciumMg), target.calciumMg));
   }
   if (avg.ironMg < target.ironMg * R.microMinShare) {
-    out.push(`Eisen im Wochenschnitt nur ${Math.round(avg.ironMg * 10) / 10} mg pro Tag, Ziel ${target.ironMg} mg.`);
+    out.push(t('Eisen im Wochenschnitt nur {0} mg pro Tag, Ziel {1} mg.', Math.round(avg.ironMg * 10) / 10, target.ironMg));
   }
   return out;
 }

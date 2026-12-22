@@ -13,7 +13,7 @@ import { DateField } from '@/components/picker-field';
 import { requestTrainingPlan } from '@/lib/api';
 import { calcPlanBasis } from '@/lib/calc/plan-basis';
 import { replacePlan } from '@/lib/plan-store';
-import { applyDraftPatch, formatGermanDate, profileToDraft, validateDraft, type ValidationErrors } from '@/lib/profile-validation';
+import { applyDraftPatch, profileToDraft, validateDraft, type ValidationErrors } from '@/lib/profile-validation';
 import {
   deleteCandidatePlan,
   loadProfile,
@@ -26,11 +26,12 @@ import {
 } from '@/lib/storage';
 import { radius, themed, useColors } from '@/theme';
 import type { FighterProfile, ProfileDraft } from '@/types/profile';
+import { msg, showDate, t } from '@/i18n';
 
 const WEIGH_IN_PRESETS = [
-  { value: '2', label: 'Am Kampftag (ca. 2 Std.)' },
-  { value: '24', label: 'Am Vortag (ca. 24 Std.)' },
-  { value: '30', label: 'Vortag morgens (ca. 30 Std.)' },
+  { value: '2', label: msg('Am Kampftag (ca. 2 Std.)') },
+  { value: '24', label: msg('Am Vortag (ca. 24 Std.)') },
+  { value: '30', label: msg('Vortag morgens (ca. 30 Std.)') },
 ];
 
 type Step = 'form' | 'confirm1' | 'confirm2' | 'working';
@@ -66,8 +67,8 @@ export default function FightChangedScreen() {
   if (profile === null || !draft) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>Noch keine Daten gespeichert.</Text>
-        <Button title="Daten eingeben" onPress={() => router.replace('/eingabe')} />
+        <Text style={styles.muted}>{t('Noch keine Daten gespeichert.')}</Text>
+        <Button title={t('Daten eingeben')} onPress={() => router.replace('/eingabe')} />
       </View>
     );
   }
@@ -108,13 +109,12 @@ export default function FightChangedScreen() {
       router.replace('/trainingsplan');
     } catch (e) {
       setError(
-        `${e instanceof Error ? e.message : 'Unbekannter Fehler.'} Dein bisheriger Plan ist unverändert erhalten geblieben.`,
+        t('{0} Dein bisheriger Plan ist unverändert erhalten geblieben.', e instanceof Error ? e.message : t('Unbekannter Fehler.')),
       );
       setStep('form');
     }
   };
 
-  const nextLabel = next?.fightDate ? `den ${formatGermanDate(next.fightDate)}` : 'die Zeit ohne Kampfdatum';
   // Machbarkeit live anzeigen (gleiche Prüfung wie in der Übersicht).
   const preview = validateDraft(draft).profile;
   const basis = preview ? calcPlanBasis(preview) : null;
@@ -130,39 +130,37 @@ export default function FightChangedScreen() {
       {step === 'working' ? (
         <View style={styles.infoBox}>
           <ActivityIndicator color={colors.primary} />
-          <Text style={styles.infoText}>
-            Dein neuer Plan wird erstellt und geprüft (1–2 Minuten). Erst wenn er fertig gespeichert ist, wird der alte gelöscht.
-          </Text>
+          <Text style={styles.infoText}>{t('Dein neuer Plan wird erstellt und geprüft (1–2 Minuten). Erst wenn er fertig gespeichert ist, wird der alte gelöscht.')}</Text>
         </View>
       ) : null}
 
       <Section
-        title="Neuer Kampftermin"
+        title={t('Neuer Kampftermin')}
         hint={
           profile.fightDate
-            ? `Bisher: Kampf am ${formatGermanDate(profile.fightDate)}.`
-            : 'Bisher hattest du kein Kampfdatum.'
+            ? t('Bisher: Kampf am {0}.', showDate(profile.fightDate))
+            : t('Bisher hattest du kein Kampfdatum.')
         }
       >
         <Checkbox
-          label="Ich habe noch kein Kampfdatum"
+          label={t('Ich habe noch kein Kampfdatum')}
           value={draft.noFightDate === true}
           onChange={(noFightDate) => set({ noFightDate })}
         />
         {!draft.noFightDate ? (
           <>
-            <DateField label="Neues Kampfdatum" value={draft.fightDate} onChange={(fightDate) => set({ fightDate })} error={errors.fightDate} />
+            <DateField label={t('Neues Kampfdatum')} value={draft.fightDate} onChange={(fightDate) => set({ fightDate })} error={errors.fightDate} />
             <ChoiceChips
-              label="Wann ist das Wiegen?"
+              label={t('Wann ist das Wiegen?')}
               options={WEIGH_IN_PRESETS}
               value={draft.weighInHours}
               onChange={(weighInHours) => set({ weighInHours, weighInDay: weighInHours === '30' ? '1' : '' })}
             />
             <TextField
-              label="Stunden zwischen Wiegen und Kampf"
+              label={t('Stunden zwischen Wiegen und Kampf')}
               value={draft.weighInHours}
               onChangeText={(weighInHours) => set({ weighInHours })}
-              suffix="Std."
+              suffix={t('Std.')}
               inputMode="decimal"
               error={errors.weighInHours}
               width={200}
@@ -171,19 +169,17 @@ export default function FightChangedScreen() {
           </>
         ) : null}
         <TextField
-          label={draft.noFightDate ? 'Zielgewicht' : 'Zielgewicht beim Wiegen (Gewichtsklasse)'}
+          label={draft.noFightDate ? t('Zielgewicht') : t('Zielgewicht beim Wiegen (Gewichtsklasse)')}
           optional={draft.noFightDate === true}
           value={draft.targetWeight}
           onChangeText={(targetWeight) => set({ targetWeight })}
-          suffix="kg"
+          suffix={t('kg')}
           inputMode="decimal"
           error={errors.targetWeight}
           width={200}
         />
         {Object.keys(errors).some((k) => !['fightDate', 'weighInHours', 'weighInDay', 'targetWeight'].includes(k)) ? (
-          <Text style={styles.errorText}>
-            Einige deiner übrigen Angaben sind unvollständig. Bitte ergänze sie zuerst unter „Meine Daten bearbeiten“.
-          </Text>
+          <Text style={styles.errorText}>{t('Einige deiner übrigen Angaben sind unvollständig. Bitte ergänze sie zuerst unter „Meine Daten bearbeiten“.')}</Text>
         ) : null}
       </Section>
 
@@ -199,24 +195,26 @@ export default function FightChangedScreen() {
         </View>
       ) : null}
 
-      <Button title="Weiter" onPress={onContinue} disabled={step === 'working'} />
-      <Button title="Abbrechen" variant="secondary" onPress={() => router.back()} disabled={step === 'working'} />
+      <Button title={t('Weiter')} onPress={onContinue} disabled={step === 'working'} />
+      <Button title={t('Abbrechen')} variant="secondary" onPress={() => router.back()} disabled={step === 'working'} />
 
       <ConfirmDialog
         visible={step === 'confirm1'}
-        title="Plan wirklich ersetzen?"
-        message={`Dein aktueller Plan wird gelöscht und ein neuer Plan für ${nextLabel} erstellt. Fortfahren?`}
-        confirmLabel="Fortfahren"
+        title={t('Plan wirklich ersetzen?')}
+        message={next?.fightDate
+            ? t('Dein aktueller Plan wird gelöscht und ein neuer Plan für den {0} erstellt. Fortfahren?', showDate(next.fightDate))
+            : t('Dein aktueller Plan wird gelöscht und ein neuer Plan für die Zeit ohne Kampfdatum erstellt. Fortfahren?')}
+        confirmLabel={t('Fortfahren')}
         onConfirm={() => setStep('confirm2')}
         onCancel={() => setStep('form')}
       />
       <ConfirmDialog
         visible={step === 'confirm2'}
-        title="Letzte Bestätigung"
-        message="Der alte Plan (inklusive Einkaufszettel und Haken) wird gelöscht, sobald der neue fertig ist. Das lässt sich nicht rückgängig machen."
-        confirmLabel="Plan löschen und neu erstellen"
+        title={t('Letzte Bestätigung')}
+        message={t('Der alte Plan (inklusive Einkaufszettel und Haken) wird gelöscht, sobald der neue fertig ist. Das lässt sich nicht rückgängig machen.')}
+        confirmLabel={t('Plan löschen und neu erstellen')}
         danger
-        confirmWord="LÖSCHEN"
+        confirmWord={t('LÖSCHEN')}
         onConfirm={run}
         onCancel={() => setStep('form')}
       />

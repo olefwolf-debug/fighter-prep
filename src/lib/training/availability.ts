@@ -3,6 +3,7 @@
 
 import { TRAINING } from '@/config/training-config';
 import { WEEKDAYS, type FighterProfile, type TimeWindow, type Weekday } from '@/types/profile';
+import { t } from '@/i18n';
 
 /** "HH:MM" → Minuten seit Mitternacht. */
 export const toMin = (hhmm: string): number => {
@@ -116,10 +117,12 @@ export function availabilityHint(profile: FighterProfile, recommendedMax: number
   if (!profile.availability) return null;
   const days = daysWithTime(profile).length;
   if (days === 0) {
-    return 'In deinen Zeitfenstern ist kein Platz für Zusatztraining (mit genug Abstand zum Vereinstraining). Der Plan enthält dann keine Zusatzeinheiten.';
+    return t('In deinen Zeitfenstern ist kein Platz für Zusatztraining (mit genug Abstand zum Vereinstraining). Der Plan enthält dann keine Zusatzeinheiten.');
   }
   if (days < recommendedMax) {
-    return `Mit deinen Zeiten passen höchstens ${days} Zusatzeinheit${days === 1 ? '' : 'en'} pro Woche (empfohlen wären bis zu ${recommendedMax}).`;
+    return days === 1
+      ? t('Mit deinen Zeiten passt höchstens 1 Zusatzeinheit pro Woche (empfohlen wären bis zu {0}).', recommendedMax)
+      : t('Mit deinen Zeiten passen höchstens {0} Zusatzeinheiten pro Woche (empfohlen wären bis zu {1}).', days, recommendedMax);
   }
   return null;
 }

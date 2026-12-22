@@ -9,6 +9,7 @@ import { dayHourRange, minutesOf, weekOf, type CalendarDay } from '@/lib/plan-ca
 import { themed, useColors, usePhaseColor } from '@/theme';
 
 import { dayNum, SessionBars } from './shared';
+import { t } from '@/i18n';
 
 const HOUR_HEIGHT = 44;
 
@@ -36,11 +37,11 @@ function WeekStrip({
             onPress={() => onPickDay(d)}
             disabled={!inPlan}
             role="button"
-            aria-label={`${WEEKDAY_SHORT[i]} ${dayNum(d)}.`}
+            aria-label={t('{0} {1}.', t(WEEKDAY_SHORT[i]), dayNum(d))}
             aria-selected={selected}
             style={styles.stripCell}
           >
-            <Text style={styles.stripWd}>{WEEKDAY_SHORT[i]}</Text>
+            <Text style={styles.stripWd}>{t(WEEKDAY_SHORT[i])}</Text>
             <View style={[
                 styles.stripNum,
                 selected && styles.stripNumSelected,
@@ -89,17 +90,17 @@ export function DayView({
       <WeekStrip iso={day.iso} dayInfo={dayInfo} todayIso={todayIso} onPickDay={onPickDay} />
 
       <View style={[styles.card, { borderColor: color }]}>
-        {day.phaseName ? <Text style={[styles.phase, { color }]}>{day.phaseName}</Text> : null}
-        {day.iso === todayIso ? <Text style={styles.todayTag}>Heute</Text> : null}
-        {day.isWeighIn ? <Text style={styles.marker}>Wiegen</Text> : null}
-        {day.isFight ? <Text style={styles.marker}>Kampftag – viel Erfolg!</Text> : null}
-        {day.phaseKey === null ? <Text style={styles.rest}>Dieser Tag liegt außerhalb der Vorbereitung.</Text> : null}
+        {day.phaseName ? <Text style={[styles.phase, { color }]}>{day.phaseName ? t(day.phaseName) : null}</Text> : null}
+        {day.iso === todayIso ? <Text style={styles.todayTag}>{t('Heute')}</Text> : null}
+        {day.isWeighIn ? <Text style={styles.marker}>{t('Wiegen')}</Text> : null}
+        {day.isFight ? <Text style={styles.marker}>{t('Kampftag – viel Erfolg!')}</Text> : null}
+        {day.phaseKey === null ? <Text style={styles.rest}>{t('Dieser Tag liegt außerhalb der Vorbereitung.')}</Text> : null}
 
         {day.phaseKey !== null ? (
           <>
-            <Text style={styles.section}>Dein Training</Text>
+            <Text style={styles.section}>{t('Dein Training')}</Text>
             {day.regular.length === 0 ? (
-              <Text style={styles.rest}>Kein reguläres Training.</Text>
+              <Text style={styles.rest}>{t('Kein reguläres Training.')}</Text>
             ) : (
               <View style={[styles.timeline, { height: (toHour - fromHour) * HOUR_HEIGHT }]}>
                 {hours.map((h) => (
@@ -113,23 +114,20 @@ export function DayView({
                   const height = Math.max(24, (s.durationMin / 60) * HOUR_HEIGHT);
                   return (
                     <View key={s.id} style={[styles.block, { top, height }]}>
-                      <Text style={styles.blockText} numberOfLines={height > 36 ? 2 : 1}>
-                        {s.startTime} · {s.durationMin} Min. · Intensität {s.intensity}
-                        {s.type ? ` · ${s.type}` : ''}
-                      </Text>
+                      <Text style={styles.blockText} numberOfLines={height > 36 ? 2 : 1}>{`${t('{0} · {1} Min. · Intensität {2}', s.startTime, s.durationMin, s.intensity)}${s.type ? ` · ${s.type}` : ''}`}</Text>
                     </View>
                   );
                 })}
               </View>
             )}
 
-            <Text style={styles.section}>Zusatzeinheiten aus deinem Plan</Text>
+            <Text style={styles.section}>{t('Zusatzeinheiten aus deinem Plan')}</Text>
             {day.extra.length === 0 ? (
-              <Text style={styles.rest}>Keine Zusatzeinheit an diesem Tag.</Text>
+              <Text style={styles.rest}>{t('Keine Zusatzeinheit an diesem Tag.')}</Text>
             ) : (
               <>
                 {day.extra.some((s) => !s.startTime) ? (
-                  <Text style={styles.hint}>Uhrzeit frei wählbar – am besten mit Abstand zu deinem Training.</Text>
+                  <Text style={styles.hint}>{t('Uhrzeit frei wählbar – am besten mit Abstand zu deinem Training.')}</Text>
                 ) : null}
                 {[...day.extra].sort((a, b) => (a.startTime || '99').localeCompare(b.startTime || '99')).map((s, i) => (
                   <ExtraItem key={`${day.iso}-${i}`} s={s} />

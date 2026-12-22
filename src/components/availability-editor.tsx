@@ -7,6 +7,7 @@ import { TimeField } from '@/components/picker-field';
 import { TRAINING } from '@/config/training-config';
 import { themed } from '@/theme';
 import { emptyAvailabilityDraft, newId, WEEKDAYS, type ProfileDraft, type WindowDraft, type Weekday } from '@/types/profile';
+import { t } from '@/i18n';
 
 export function AvailabilityEditor({
   draft,
@@ -28,24 +29,22 @@ export function AvailabilityEditor({
   return (
     <View style={styles.wrap}>
       <Checkbox
-        label="Ich möchte angeben, wann ich Zeit für Zusatztraining habe"
+        label={t('Ich möchte angeben, wann ich Zeit für Zusatztraining habe')}
         value={on}
         onChange={(v) => onChange({ availabilityOn: v, availability: all })}
       />
       {!on ? (
-        <Text style={styles.muted}>Ohne Angabe sucht der Plan passende Tage und Uhrzeiten selbst aus.</Text>
+        <Text style={styles.muted}>{t('Ohne Angabe sucht der Plan passende Tage und Uhrzeiten selbst aus.')}</Text>
       ) : (
         <>
-          <Text style={styles.muted}>
-            Trage nur die Zeiten ein, in denen du wirklich trainieren kannst. Tage ohne Zeitfenster gelten als „keine Zeit“.
-          </Text>
+          <Text style={styles.muted}>{t('Trage nur die Zeiten ein, in denen du wirklich trainieren kannst. Tage ohne Zeitfenster gelten als „keine Zeit“.')}</Text>
           {WEEKDAYS.map((d) => {
             const windows = all[d.value];
             return (
               <View key={d.value} style={styles.day}>
                 <View style={styles.dayHead}>
-                  <Text style={styles.dayName}>{d.label}</Text>
-                  {windows.length === 0 ? <Text style={styles.noTime}>keine Zeit</Text> : null}
+                  <Text style={styles.dayName}>{t(d.label)}</Text>
+                  {windows.length === 0 ? <Text style={styles.noTime}>{t('keine Zeit')}</Text> : null}
                 </View>
                 {windows.map((w, i) => {
                   const key = `availability.${d.value}.${w.id}`;
@@ -53,12 +52,12 @@ export function AvailabilityEditor({
                     <View key={w.id} style={styles.windowBox}>
                       <View style={styles.row}>
                         <TimeField
-                          label={`Von${windows.length > 1 ? ` (Fenster ${i + 1})` : ''}`}
+                          label={windows.length > 1 ? t('Von (Fenster {0})', i + 1) : t('Von')}
                           value={w.start}
                           onChange={(start) => setDay(d.value, windows.map((x) => (x.id === w.id ? { ...x, start } : x)))}
                         />
                         <TimeField
-                          label="Bis"
+                          label={t('Bis')}
                           value={w.end}
                           onChange={(end) => setDay(d.value, windows.map((x) => (x.id === w.id ? { ...x, end } : x)))}
                         />
@@ -67,9 +66,9 @@ export function AvailabilityEditor({
                       <Pressable
                         onPress={() => setDay(d.value, windows.filter((x) => x.id !== w.id))}
                         role="button"
-                        aria-label={`Zeitfenster ${d.label} entfernen`}
+                        aria-label={t('Zeitfenster {0} entfernen', t(d.label))}
                       >
-                        <Text style={styles.remove}>Entfernen</Text>
+                        <Text style={styles.remove}>{t('Entfernen')}</Text>
                       </Pressable>
                     </View>
                   );
@@ -78,9 +77,9 @@ export function AvailabilityEditor({
                   <Pressable
                     onPress={() => setDay(d.value, [...windows, { id: newId(), start: '', end: '' }])}
                     role="button"
-                    aria-label={`Zeitfenster am ${d.label} hinzufügen`}
+                    aria-label={t('Zeitfenster am {0} hinzufügen', t(d.label))}
                   >
-                    <Text style={styles.add}>+ Zeitfenster</Text>
+                    <Text style={styles.add}>{t('+ Zeitfenster')}</Text>
                   </Pressable>
                 ) : null}
               </View>

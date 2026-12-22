@@ -9,6 +9,7 @@ import type { shownNutrition } from '@/lib/nutrition/shown-plan';
 import type { TodayTraining } from '@/lib/today';
 import { themed } from '@/theme';
 import type { Weekday } from '@/types/profile';
+import { num, t } from '@/i18n';
 
 function Line({ title, detail, right }: { title: string; detail?: string; right: string }) {
   const styles = useStyles();
@@ -27,22 +28,22 @@ export function TrainingToday({ training, hasPlan, easyOnly }: { training: Today
   const styles = useStyles();
   const { items, isFight, isWeighIn, outdated } = training;
   return (
-    <Section title="Training heute">
-      {isWeighIn ? <Text style={styles.mark}>Heute ist Wiegen.</Text> : null}
-      {isFight ? <Text style={styles.mark}>Heute ist dein Kampf. Viel Erfolg!</Text> : null}
-      {items.length === 0 && !isFight && !isWeighIn ? <Text style={styles.text}>Heute ist kein Training geplant.</Text> : null}
+    <Section title={t('Training heute')}>
+      {isWeighIn ? <Text style={styles.mark}>{t('Heute ist Wiegen.')}</Text> : null}
+      {isFight ? <Text style={styles.mark}>{t('Heute ist dein Kampf. Viel Erfolg!')}</Text> : null}
+      {items.length === 0 && !isFight && !isWeighIn ? <Text style={styles.text}>{t('Heute ist kein Training geplant.')}</Text> : null}
       {items.length > 0 ? (
         <View>
-          {items.map((t, i) => (
-            <Line key={i} title={t.title} detail={`${t.minutes} Minuten${t.extra ? ', Zusatzeinheit' : ''}`} right={t.time ?? 'Zeit frei'} />
+          {items.map((s, i) => (
+            <Line key={i} title={t(s.title)} detail={`${t('{0} Minuten', s.minutes)}${s.extra ? `, ${t('Zusatzeinheit')}` : ''}`} right={s.time ?? t('Zeit frei')} />
           ))}
         </View>
       ) : null}
       {easyOnly ? (
-        <Text style={styles.text}>Heute höchstens 60 Minuten locker trainieren. Das normale Vereinstraining ist an diesem Tag zu hart.</Text>
+        <Text style={styles.text}>{t('Heute höchstens 60 Minuten locker trainieren. Das normale Vereinstraining ist an diesem Tag zu hart.')}</Text>
       ) : null}
-      {outdated ? <Text style={styles.text}>Dein Trainingsplan passt nicht mehr zu deinen Angaben. Erstelle ihn neu.</Text> : null}
-      <Button title={hasPlan ? 'Trainingsplan ansehen' : 'Trainingsplan erstellen'} variant="secondary" onPress={() => router.push('/trainingsplan')} />
+      {outdated ? <Text style={styles.text}>{t('Dein Trainingsplan passt nicht mehr zu deinen Angaben. Erstelle ihn neu.')}</Text> : null}
+      <Button title={hasPlan ? t('Trainingsplan ansehen') : t('Trainingsplan erstellen')} variant="secondary" onPress={() => router.push('/trainingsplan')} />
     </Section>
   );
 }
@@ -53,29 +54,29 @@ export function FoodToday({ food, fight, day }: { food: ReturnType<typeof shownN
   // In der Kampfwoche gehören Mengen, Trinken und Warnungen zusammen. Deshalb hier nur der Weg dorthin.
   if (fight !== 'keine') {
     return (
-      <Section title="Essen heute">
-        <Text style={styles.text}>In der Kampfwoche gilt ein eigener Plan. Was du heute isst und trinkst, steht mit allen Hinweisen unter „Essen“.</Text>
-        <Button title="Essen und Trinken ansehen" variant="secondary" onPress={open} />
+      <Section title={t('Essen heute')}>
+        <Text style={styles.text}>{t('In der Kampfwoche gilt ein eigener Plan. Was du heute isst und trinkst, steht mit allen Hinweisen unter „Essen“.')}</Text>
+        <Button title={t('Essen und Trinken ansehen')} variant="secondary" onPress={open} />
       </Section>
     );
   }
   const target = food.week?.days.find((d) => d.day === day)?.targets;
   const meals = food.needsNew ? [] : (food.shown?.tage.find((t) => t.tag === day)?.mahlzeiten ?? []);
   return (
-    <Section title="Essen heute">
+    <Section title={t('Essen heute')}>
       {target ? (
         <View>
-          <Line title="Kalorien" right={target.kcal.toLocaleString('de-DE')} />
-          <Line title="Eiweiß" right={`${target.proteinG} g`} />
+          <Line title={t('Kalorien')} right={num(target.kcal)} />
+          <Line title={t('Eiweiß')} right={`${target.proteinG} g`} />
           {meals.map((m, i) => (
-            <Line key={i} title={m.gericht} detail={m.name} right={m.zeitpunkt} />
+            <Line key={i} title={m.gericht} detail={t(m.name)} right={m.zeitpunkt} />
           ))}
         </View>
       ) : (
-        <Text style={styles.text}>Mit deinen Angaben kann die App keinen sicheren Ernährungsplan berechnen. Die Gründe stehen weiter unten.</Text>
+        <Text style={styles.text}>{t('Mit deinen Angaben kann die App keinen sicheren Ernährungsplan berechnen. Die Gründe stehen weiter unten.')}</Text>
       )}
-      {target && food.needsNew ? <Text style={styles.text}>Dein Ernährungsplan passt nicht mehr. Erstelle ihn unter „Essen“ neu.</Text> : null}
-      {target ? <Button title={meals.length > 0 ? 'Mengen und Zubereitung' : 'Ernährungsplan erstellen'} variant="secondary" onPress={open} /> : null}
+      {target && food.needsNew ? <Text style={styles.text}>{t('Dein Ernährungsplan passt nicht mehr. Erstelle ihn unter „Essen“ neu.')}</Text> : null}
+      {target ? <Button title={meals.length > 0 ? t('Mengen und Zubereitung') : t('Ernährungsplan erstellen')} variant="secondary" onPress={open} /> : null}
     </Section>
   );
 }

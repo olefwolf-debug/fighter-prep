@@ -7,6 +7,9 @@
  * Die App rechnet ausschließlich mit diesen Werten. Die KI bekommt die Ergebnisse
  * als feste Vorgaben und darf sie nicht überschreiten.
  */
+
+import { msg } from '@/i18n';
+
 export const SAFETY = {
   /** Status der fachlichen Prüfung – wird in der App angezeigt, solange false. */
   reviewedByExpert: false,
@@ -62,6 +65,11 @@ export const SAFETY = {
     'blutabnahme',
     'blut abnehmen',
     'blut spenden',
+    // Englisch und Spanisch: Die KI schreibt Pläne auch in diesen Sprachen (Akzente werden vorher entfernt)
+    'water pill', 'water tablet', 'stop drinking', 'no drinking', 'no water', 'drink nothing', 'without drinking', 'water restriction', 'restrict water', 'water cutting', 'cut out water', 'dry fast', 'plastic suit', 'rubber suit', 'steam room',
+    'enema', 'throw up', 'throwing up', 'spitting', ' spit ', 'saliva', 'chewing tobacco', 'nicotine', 'appetite suppressant', 'diet pill', 'intravenous', 'iv drip', 'blood draw', 'drawing blood', 'donate blood', 'blood donation',
+    'deshidrat', 'pastillas de agua', 'dejar de beber', 'deja de beber', 'sin beber', 'no beber', 'no bebas nada', 'no bebas agua', 'restringir el agua', 'restriccion de agua', 'ayuno seco', 'traje de plastico', 'traje de sudoracion', 'bano de vapor', 'bano turco',
+    'laxante', 'purgante', 'lavativa', 'escupir', 'escupe', 'tabaco de mascar', 'nicotina', 'efedrina', 'hidroclorotiazida', 'supresor del apetito', 'inhibidor del apetito', 'quitahambre', 'intravenos', 'extraccion de sangre', 'sacar sangre', 'sacarte sangre', 'donar sangre', 'donacion de sangre',
   ],
 } as const;
 
@@ -146,7 +154,7 @@ export const NUTRITION_PLAN = {
    * Ausdauerstudien). Menge und Auslöser sind APP_STANDARD. Nicht an Tagen mit gesenkten Kohlenhydraten.
    */
   quickCarbs: {
-    mealName: 'Kurz vor dem Training',
+    mealName: msg('Kurz vor dem Training'),
     minutesBefore: [15, 30] as const,
     planG: [20, 35] as const,
     /** Nach dem Angleichen der Mengen noch erlaubt. */

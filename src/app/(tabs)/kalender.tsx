@@ -31,8 +31,9 @@ import { takeFlipToCalendar } from '@/lib/flip';
 import { fightDays } from '@/lib/training/phases';
 import { loadTrainingPlan, type StoredTrainingPlan } from '@/lib/storage';
 import { themed } from '@/theme';
+import { msg, t } from '@/i18n';
 
-const LEVEL_LABEL: Record<CalendarLevel, string> = { gesamt: 'Gesamt', monat: 'Monat', woche: 'Woche', tag: 'Tag' };
+const LEVEL_LABEL: Record<CalendarLevel, string> = { gesamt: msg('Gesamt'), monat: msg('Monat'), woche: msg('Woche'), tag: msg('Tag') };
 const useNativeDriver = Platform.OS !== 'web';
 
 /** Ab diesem Faktor zählt Auf-/Zuziehen mit zwei Fingern als Zoom. */
@@ -151,8 +152,8 @@ export default function KalenderScreen() {
   if (!stored || !range) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>Noch kein Trainingsplan vorhanden. Erstelle zuerst deinen Plan.</Text>
-        <Button title="Zum Trainingsplan" onPress={() => router.push('/trainingsplan')} />
+        <Text style={styles.muted}>{t('Noch kein Trainingsplan vorhanden. Erstelle zuerst deinen Plan.')}</Text>
+        <Button title={t('Zum Trainingsplan')} onPress={() => router.push('/trainingsplan')} />
       </View>
     );
   }
@@ -172,7 +173,7 @@ export default function KalenderScreen() {
   };
   const title =
     level === 'gesamt'
-      ? 'Ganzer Plan'
+      ? t('Ganzer Plan')
       : level === 'monat'
         ? monthTitle(cy, cm - 1)
         : level === 'woche'
@@ -181,7 +182,7 @@ export default function KalenderScreen() {
   const subtitle =
     level === 'gesamt'
       ? `${longDayTitle(range.startIso).slice(4)} – ${longDayTitle(range.endIso).slice(4)}`
-      : 'antippen zum Herauszoomen';
+      : t('antippen zum Herauszoomen');
   const arrows = level !== 'gesamt';
 
   const zoomStyle = {
@@ -205,7 +206,7 @@ export default function KalenderScreen() {
                   style={[styles.segmentItem, l === level && styles.segmentActive]}
                 >
                   <Text style={[styles.segmentText, l === level && styles.segmentTextActive]} numberOfLines={1}>
-                    {LEVEL_LABEL[l]}
+                    {t(LEVEL_LABEL[l])}
                   </Text>
                 </Pressable>
               ))}
@@ -220,7 +221,7 @@ export default function KalenderScreen() {
                 onPress={() => step(-1)}
                 disabled={!canStep(-1)}
                 role="button"
-                aria-label="Zurück"
+                aria-label={t('Zurück')}
                 hitSlop={8}
                 style={[styles.navBtn, !canStep(-1) && styles.navDisabled]}
               >
@@ -233,7 +234,7 @@ export default function KalenderScreen() {
               onPress={() => changeLevel(zoomLevel(level, 'raus'))}
               disabled={level === 'gesamt'}
               role="button"
-              aria-label={level === 'gesamt' ? title : `${title} – herauszoomen`}
+              aria-label={level === 'gesamt' ? title : t('{0} – herauszoomen', title)}
               style={styles.navTitleWrap}
             >
               <Text style={styles.navTitle}>{title}</Text>
@@ -244,7 +245,7 @@ export default function KalenderScreen() {
                 onPress={() => step(1)}
                 disabled={!canStep(1)}
                 role="button"
-                aria-label="Weiter"
+                aria-label={t('Weiter')}
                 hitSlop={8}
                 style={[styles.navBtn, !canStep(1) && styles.navDisabled]}
               >
@@ -287,7 +288,7 @@ export default function KalenderScreen() {
 
           <Legend phases={stored.phases} hasFight={!!fight} />
           {stored.profile.fightDate === null ? (
-            <Text style={styles.small}>Ohne Kampfdatum: Nach der Entlastungswoche beginnt der Zyklus wieder von vorn.</Text>
+            <Text style={styles.small}>{t('Ohne Kampfdatum: Nach der Entlastungswoche beginnt der Zyklus wieder von vorn.')}</Text>
           ) : null}
         </ScrollView>
       </Animated.View>

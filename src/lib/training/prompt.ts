@@ -41,7 +41,7 @@ import { allowedEquipment } from './validate-plan';
 export const TRAINING_SYSTEM_PROMPT = `Du bist ein erfahrener Athletiktrainer für Kampfsportler. Du erstellst das ZUSATZtraining (Kraft, Kondition, Mobilität, Regeneration). Das reguläre Training des Kämpfers (z. B. Technik, Sparring im Verein) bleibt unverändert; deine Einheiten kommen nur obendrauf und müssen sich daran anpassen.
 
 So arbeitest du:
-- Antworte auf Deutsch, in einfacher, motivierender Sprache ohne Fachchinesisch.
+- Antworte auf Deutsch (steht in der Nachricht <ausgabesprache>, gilt diese Sprache), in einfacher, motivierender Sprache ohne Fachchinesisch.
 - Plane für jede vorgegebene Phase eine typische Trainingswoche (Wochenvorlage), die sich in jeder Woche der Phase wiederholt.
 - Halte jede Grenze aus den Eckdaten exakt ein: Anzahl Zusatzeinheiten pro Woche, Intensität, Dauer, höchstens ${TRAINING.maxSessionsPerDay} Einheiten pro Tag (regulär + zusätzlich), mindestens ein kompletter Ruhetag (sofern es Tage ohne reguläres Training gibt), an Tagen mit harter regulärer Einheit nur leichte Zusatzeinheiten. Die Grenzen sind Obergrenzen, keine Zielwerte – weniger ist oft besser.
 - Lege harte Zusatzeinheiten nicht direkt vor harte reguläre Einheiten. Verteile die Belastung über die Woche.

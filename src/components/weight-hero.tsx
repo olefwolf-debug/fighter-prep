@@ -2,11 +2,11 @@
 
 import { StyleSheet, Text, View } from 'react-native';
 
-import { formatGermanDate } from '@/lib/profile-validation';
 import { weightScale } from '@/lib/weight/scale';
 import { themed } from '@/theme';
+import { num, showDate, t } from '@/i18n';
 
-const kg1 = (n: number) => `${n.toLocaleString('de-DE', { maximumFractionDigits: 1 })} kg`;
+const kg1 = (n: number) => t('{0} kg', num(n, { maximumFractionDigits: 1 }));
 
 export interface WeightHeroProps {
   nowKg: number;
@@ -25,13 +25,13 @@ export function WeightHero({ nowKg, dateIso, startKg, targetKg, daysToFight }: W
   return (
     <View style={styles.wrap}>
       <View>
-        <Text style={styles.label}>{dateIso ? `Dein Gewicht am ${formatGermanDate(dateIso)}` : 'Dein Gewicht laut deinen Angaben'}</Text>
+        <Text style={styles.label}>{dateIso ? t('Dein Gewicht am {0}', showDate(dateIso)) : t('Dein Gewicht laut deinen Angaben')}</Text>
         <Text style={styles.big} adjustsFontSizeToFit numberOfLines={1}>
           {kg1(nowKg)}
         </Text>
       </View>
       {scale && targetKg !== null ? (
-        <View accessible role="img" aria-label={`Gewicht ${kg1(nowKg)}, Ziel ${kg1(targetKg)}, Start ${kg1(startKg)}`}>
+        <View accessible role="img" aria-label={t('Gewicht {0}, Ziel {1}, Start {2}', kg1(nowKg), kg1(targetKg), kg1(startKg))}>
           <View style={styles.scale}>
             {scale.ticks.map((t) => (
               <View key={t.kg} style={[styles.tick, t.major && styles.tickMajor, { left: left(t.kg) }]} />
@@ -40,14 +40,14 @@ export function WeightHero({ nowKg, dateIso, startKg, targetKg, daysToFight }: W
             <View style={[styles.target, { left: left(targetKg) }]} />
           </View>
           <View style={[styles.ends, targetKg > startKg && styles.endsReversed]}>
-            <Text style={styles.label}>▲ Ziel {kg1(targetKg)}</Text>
-            <Text style={styles.label}>Start {kg1(startKg)}</Text>
+            <Text style={styles.label}>{t('▲ Ziel {0}', kg1(targetKg))}</Text>
+            <Text style={styles.label}>{t('Start {0}', kg1(startKg))}</Text>
           </View>
         </View>
       ) : null}
       {daysToFight !== null && daysToFight >= 0 ? (
         <Text style={styles.days}>
-          {daysToFight === 0 ? 'Heute ist dein Kampf.' : daysToFight === 1 ? 'Morgen ist dein Kampf.' : `Noch ${daysToFight} Tage bis zum Kampf.`}
+          {daysToFight === 0 ? t('Heute ist dein Kampf.') : daysToFight === 1 ? t('Morgen ist dein Kampf.') : t('Noch {0} Tage bis zum Kampf.', daysToFight)}
         </Text>
       ) : null}
     </View>

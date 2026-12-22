@@ -107,10 +107,14 @@ export const FighterProfileSchema = z.object({
 
 const addYears = (iso: string, years: number) => `${Number(iso.slice(0, 4)) + years}${iso.slice(4)}`;
 
+/** Sprache der Pläne. Fehlt die Angabe (ältere App), Deutsch. */
+const LanguageSchema = z.enum(['de', 'en', 'es']).default('de');
+
 export const TrainingPlanRequestSchema = z
   .object({
     profile: FighterProfileSchema,
     today: isoDate,
+    language: LanguageSchema,
     /** Zufällige Kennung des Geräts – nur für das Tageslimit an neuen Plänen. */
     deviceId: z.string().regex(/^[a-z0-9]{8,40}$/).optional(),
     /** „Plan anpassen“: Rückmeldung und bisheriger Plan (optional). */
@@ -139,6 +143,7 @@ export const NutritionPlanRequestSchema = z
   .object({
     profile: FighterProfileSchema,
     today: isoDate,
+    language: LanguageSchema,
     deviceId: z.string().regex(/^[a-z0-9]{8,40}$/).optional(),
     trainingPlan: z.unknown().optional(),
     /** „Ernährungsplan anpassen“: Rückmeldung und bisheriger Ernährungsplan (optional). */

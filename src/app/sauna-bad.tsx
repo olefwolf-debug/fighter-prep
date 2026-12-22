@@ -10,7 +10,7 @@ import { GuideCard } from '@/components/guide-sections';
 import { DIARY } from '@/config/diary-config';
 import { WEIGHT_LOSS } from '@/config/weight-loss-config';
 import { localIsoDate } from '@/lib/calendar';
-import { BLOCK_TEXT, CALL_112, doneText, FIRST_AID, HEAT_CONFIRM, METHOD_LABEL, methodLines, STOP_SIGNS } from '@/lib/nutrition/cut-guide';
+import { blockText, CALL_112, doneText, FIRST_AID, HEAT_CONFIRM, METHOD_LABEL, methodLines, STOP_SIGNS } from '@/lib/nutrition/cut-guide';
 import { fightWeek } from '@/lib/nutrition/fight-week';
 import { emptySession, heatState, heatStep, stepLooksWrong, type HeatMethod, type HeatSession, type HeatState } from '@/lib/nutrition/heat';
 import { parseNumber } from '@/lib/profile-validation';
@@ -18,8 +18,9 @@ import { loadCutStopped, loadHeatSession, loadProfile, loadTrainingPlan, loadWei
 import { validKg } from '@/lib/weight/diary';
 import { themed } from '@/theme';
 import type { FighterProfile } from '@/types/profile';
+import { num, t } from '@/i18n';
 
-const fmt = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+const fmt = (n: number) => num(n, { maximumFractionDigits: 1 });
 
 interface Data {
   profile: FighterProfile;
@@ -36,20 +37,20 @@ function WeightInput({ label, lastKg, button, onSave }: { label: string; lastKg:
   const submit = () => {
     const n = parseNumber(text);
     if (!validKg(n)) {
-      setError(`Bitte gib ein Gewicht zwischen ${DIARY.minKg} und ${DIARY.maxKg} kg ein, z. B. 75,4.`);
+      setError(t('Bitte gib ein Gewicht zwischen {0} und {1} kg ein, z. B. 75,4.', DIARY.minKg, DIARY.maxKg));
       return;
     }
     const kg = Math.round(n * 10) / 10;
     if (lastKg !== null && stepLooksWrong(lastKg, kg) && asked !== kg) {
       setAsked(kg);
-      setError(`Vorher waren es ${fmt(lastKg)} kg. Stimmt ${fmt(kg)} kg wirklich? Wieg dich noch einmal. Wenn ja, tippe noch einmal auf den Knopf.`);
+      setError(t('Vorher waren es {0} kg. Stimmt {1} kg wirklich? Wieg dich noch einmal. Wenn ja, tippe noch einmal auf den Knopf.', fmt(lastKg), fmt(kg)));
       return;
     }
     onSave(kg);
   };
   return (
     <>
-      <TextField label={label} value={text} onChangeText={setText} suffix="kg" inputMode="decimal" placeholder="z. B. 75,4" maxLength={6} error={error} />
+      <TextField label={label} value={text} onChangeText={setText} suffix={t('kg')} inputMode="decimal" placeholder={t('z. B. 75,4')} maxLength={6} error={error} />
       <Button title={button} onPress={submit} />
     </>
   );
@@ -60,12 +61,12 @@ function Confirm({ onDone }: { onDone: () => void }) {
   const [on, setOn] = useState<boolean[]>(HEAT_CONFIRM.map(() => false));
   const all = on.every(Boolean);
   return (
-    <Section title="Stimmt alles davon?" hint="Nur wenn jeder Punkt stimmt, geht es weiter.">
+    <Section title={t('Stimmt alles davon?')} hint={t('Nur wenn jeder Punkt stimmt, geht es weiter.')}>
       {HEAT_CONFIRM.map((label, i) => (
-        <Checkbox key={label} label={label} value={on[i]} onChange={(v) => setOn(on.map((x, j) => (j === i ? v : x)))} />
+        <Checkbox key={label} label={t(label)} value={on[i]} onChange={(v) => setOn(on.map((x, j) => (j === i ? v : x)))} />
       ))}
-      <Button title="Alles stimmt" onPress={onDone} disabled={!all} />
-      {!all ? <Text style={styles.muted}>Trifft etwas nicht zu, lass Sauna und Bad heute weg und sprich mit deinem Trainer.</Text> : null}
+      <Button title={t('Alles stimmt')} onPress={onDone} disabled={!all} />
+      {!all ? <Text style={styles.muted}>{t('Trifft etwas nicht zu, lass Sauna und Bad heute weg und sprich mit deinem Trainer.')}</Text> : null}
     </Section>
   );
 }
@@ -99,8 +100,8 @@ export default function HeatScreen() {
   if (data === null || data.profile.age < WEIGHT_LOSS.minAgeForWeightLoss) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>{data ? 'Diese Seite gibt es erst ab 18.' : 'Noch keine Daten gespeichert.'}</Text>
-        <Button title={data ? 'Zu „Heute“' : 'Daten eingeben'} onPress={() => data ? router.dismissTo('/uebersicht') : router.replace('/eingabe')} />
+        <Text style={styles.muted}>{data ? t('Diese Seite gibt es erst ab 18.') : t('Noch keine Daten gespeichert.')}</Text>
+        <Button title={data ? t('Zu „Heute“') : t('Daten eingeben')} onPress={() => data ? router.dismissTo('/uebersicht') : router.replace('/eingabe')} />
       </View>
     );
   }
@@ -122,11 +123,11 @@ export default function HeatScreen() {
   if (stopped) {
     return (
       <ScrollView ref={scrollRef} contentContainerStyle={styles.container}>
-        <GuideCard title="Notruf 112" warn lines={[CALL_112]} />
-        <GuideCard title="Das jetzt tun" lines={FIRST_AID} />
+        <GuideCard title={t('Notruf 112')} warn lines={[CALL_112]} />
+        <GuideCard title={t('Das jetzt tun')} lines={FIRST_AID} />
         <GuideCard
-          title="Der Weightcut ist vorbei"
-          lines={['Trink und iss wieder normal, auch wenn das Gewicht noch nicht stimmt. Mach für diesen Kampf keinen neuen Versuch.', 'Lass dich ärztlich ansehen, bevor du kämpfst, und sag deinem Trainer Bescheid.']}
+          title={t('Der Weightcut ist vorbei')}
+          lines={[t('Trink und iss wieder normal, auch wenn das Gewicht noch nicht stimmt. Mach für diesen Kampf keinen neuen Versuch.'), t('Lass dich ärztlich ansehen, bevor du kämpfst, und sag deinem Trainer Bescheid.')]}
         />
       </ScrollView>
     );
@@ -134,10 +135,10 @@ export default function HeatScreen() {
   if (state.kind === 'gesperrt') {
     return (
       <ScrollView contentContainerStyle={styles.container}>
-        <GuideCard title="Heute keine Sauna und kein heißes Bad" lines={[BLOCK_TEXT[state.reason]]} />
-        {state.reason === 'gewicht-heute' ? <Button title="Gewicht eintragen" onPress={() => router.push('/gewicht')} /> : null}
-        {state.reason === 'kein-cut' && profile.nutrition.wanted ? <Button title="Zum Ernährungsplan" onPress={() => router.dismissTo('/ernaehrungsplan')} /> : null}
-        <Button title="Weightcut-Anleitung" variant="secondary" onPress={() => router.push('/weightcut')} />
+        <GuideCard title={t('Heute keine Sauna und kein heißes Bad')} lines={[blockText(state.reason)]} />
+        {state.reason === 'gewicht-heute' ? <Button title={t('Gewicht eintragen')} onPress={() => router.push('/gewicht')} /> : null}
+        {state.reason === 'kein-cut' && profile.nutrition.wanted ? <Button title={t('Zum Ernährungsplan')} onPress={() => router.dismissTo('/ernaehrungsplan')} /> : null}
+        <Button title={t('Weightcut-Anleitung')} variant="secondary" onPress={() => router.push('/weightcut')} />
       </ScrollView>
     );
   }
@@ -148,18 +149,18 @@ export default function HeatScreen() {
   const last = session.rounds.at(-1) ?? session.beforeKg;
   return (
     <ScrollView ref={scrollRef} contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      <Button title="Mir geht es nicht gut" variant="danger" onPress={stop} />
-      <Text style={styles.muted}>Zeigt sofort, was zu tun ist, und beendet den Weightcut für diesen Kampf.</Text>
+      <Button title={t('Mir geht es nicht gut')} variant="danger" onPress={stop} />
+      <Text style={styles.muted}>{t('Zeigt sofort, was zu tun ist, und beendet den Weightcut für diesen Kampf.')}</Text>
 
       {step.kind === 'bestaetigen' ? (
         <>
           <GuideCard
-            title="Lies das zuerst"
+            title={t('Lies das zuerst')}
             warn
             lines={[
-              'Sauna und heißes Bad sind der gefährlichste Teil vom Weightcut. Es gab dabei Todesfälle, oft weil jemand allein war.',
-              `Ziel: ${fmt(plan.targetKg)} kg. Heute dürfen durch Schwitzen höchstens ${fmt(plan.maxLossKg)} kg weg.`,
-              'Überlege zuerst, ob lockere Bewegung reicht. Über Nacht wirst du meist auch noch etwas leichter.',
+              t('Sauna und heißes Bad sind der gefährlichste Teil vom Weightcut. Es gab dabei Todesfälle, oft weil jemand allein war.'),
+              t('Ziel: {0} kg. Heute dürfen durch Schwitzen höchstens {1} kg weg.', fmt(plan.targetKg), fmt(plan.maxLossKg)),
+              t('Überlege zuerst, ob lockere Bewegung reicht. Über Nacht wirst du meist auch noch etwas leichter.'),
             ]}
           />
           <Confirm onDone={() => update({ ...session, confirmed: true })} />
@@ -168,37 +169,37 @@ export default function HeatScreen() {
 
       {step.kind === 'methode' ? (
         <>
-          <Text style={styles.heading}>Such dir eins von beiden aus. Später wechseln geht nicht.</Text>
+          <Text style={styles.heading}>{t('Such dir eins von beiden aus. Später wechseln geht nicht.')}</Text>
           {(['sauna', 'bad'] as HeatMethod[]).map((m) => (
             <View key={m} style={styles.group}>
               <GuideCard title={METHOD_LABEL[m]} lines={methodLines(m, plan.rounds[m])} />
-              <Button title={`${METHOD_LABEL[m]} wählen`} onPress={() => update({ ...session, method: m })} />
+              <Button title={t('{0} wählen', t(METHOD_LABEL[m]))} onPress={() => update({ ...session, method: m })} />
             </View>
           ))}
         </>
       ) : null}
 
       {step.kind === 'vorher' ? (
-        <Section title="Wieg dich vor dem Start" hint="Ohne Kleidung, nach der Toilette. Benutze danach immer dieselbe Waage.">
-          <WeightInput key="vorher" label="Gewicht jetzt" lastKg={null} button="Weiter" onSave={(kg) => update({ ...session, beforeKg: kg })} />
+        <Section title={t('Wieg dich vor dem Start')} hint={t('Ohne Kleidung, nach der Toilette. Benutze danach immer dieselbe Waage.')}>
+          <WeightInput key="vorher" label={t('Gewicht jetzt')} lastKg={null} button={t('Weiter')} onSave={(kg) => update({ ...session, beforeKg: kg })} />
         </Section>
       ) : null}
 
       {step.kind === 'durchgang' && method ? (
         <>
           <Section
-            title={`Durchgang ${step.no} von höchstens ${step.of}`}
-            hint={`Du wiegst ${fmt(last!)} kg. Bis zum Ziel fehlen ${fmt(step.openKg)} kg. Durch Schwitzen dürfen heute noch höchstens ${fmt(step.leftKg)} kg weg.${step.no > 1 ? ` Mach erst mindestens ${WEIGHT_LOSS.heat[method].pauseMin} Minuten Pause. Geh nur weiter, wenn du dich gut fühlst.` : ''}`}
+            title={t('Durchgang {0} von höchstens {1}', step.no, step.of)}
+            hint={t('Du wiegst {0} kg. Bis zum Ziel fehlen {1} kg. Durch Schwitzen dürfen heute noch höchstens {2} kg weg.{3}', fmt(last!), fmt(step.openKg), fmt(step.leftKg), step.no > 1 ? t(' Mach erst mindestens {0} Minuten Pause. Geh nur weiter, wenn du dich gut fühlst.', WEIGHT_LOSS.heat[method].pauseMin) : '')}
           >
             <WeightInput
               key={session.rounds.length}
-              label="Gewicht nach diesem Durchgang, abgetrocknet"
+              label={t('Gewicht nach diesem Durchgang, abgetrocknet')}
               lastKg={last}
-              button="Durchgang fertig"
+              button={t('Durchgang fertig')}
               onSave={(kg) => update({ ...session, rounds: [...session.rounds, kg] })}
             />
           </Section>
-          <GuideCard title="Sofort raus, wenn …" warn lines={[STOP_SIGNS, CALL_112]} />
+          <GuideCard title={t('Sofort raus, wenn …')} warn lines={[STOP_SIGNS, CALL_112]} />
           <GuideCard title={METHOD_LABEL[method]} lines={methodLines(method, step.of)} />
         </>
       ) : null}
@@ -206,12 +207,12 @@ export default function HeatScreen() {
       {step.kind === 'fertig' && method ? (
         <>
           <GuideCard {...doneText(step.reason, method, plan, step.openKg)} />
-          <GuideCard title="Achte weiter auf dich" lines={[STOP_SIGNS, CALL_112]} />
+          <GuideCard title={t('Achte weiter auf dich')} lines={[STOP_SIGNS, CALL_112]} />
         </>
       ) : null}
 
       {session.beforeKg !== null ? (
-        <GuideCard title="Dein Zettel" lines={[`Vorher: ${fmt(session.beforeKg)} kg`, ...session.rounds.map((kg, i) => `Nach Durchgang ${i + 1}: ${fmt(kg)} kg`)]} />
+        <GuideCard title={t('Dein Zettel')} lines={[t('Vorher: {0} kg', fmt(session.beforeKg)), ...session.rounds.map((kg, i) => t('Nach Durchgang {0}: {1} kg', i + 1, fmt(kg)))]} />
       ) : null}
     </ScrollView>
   );

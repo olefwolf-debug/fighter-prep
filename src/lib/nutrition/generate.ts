@@ -16,6 +16,8 @@ import { NutritionPlanSchema, type NutritionPlan } from './plan-schema';
 import { buildNutritionSystem, buildNutritionUserPrompt } from './prompt';
 import { checkNutritionPlan, microShortfalls, type Totals } from './validate-plan';
 import { weekTargets } from './week-targets';
+import { msg, type Lang } from '@/i18n';
+import { languageBlock } from '@/lib/prompt-language';
 
 export { weekTargets };
 
@@ -62,11 +64,12 @@ export async function generateNutritionPlan(
   trainingPlan?: DisplayPlan | null,
   adjust?: { feedback: NutritionFeedback | null; previous: NutritionPlan | null },
   progress?: WeightProgress | null,
+  language: Lang = 'de',
 ): Promise<GeneratedNutrition> {
-  if (!profile.nutrition.wanted) throw new PlanGenerationError('Du hast keinen Ernährungsplan gewählt.', 400);
+  if (!profile.nutrition.wanted) throw new PlanGenerationError(msg('Du hast keinen Ernährungsplan gewählt.'), 400);
   const targets = weekTargets(profile, todayIso, trainingPlan, progress);
   if (!targets) {
-    throw new PlanGenerationError('Mit deinen Angaben kann die App keinen sicheren Ernährungsplan erstellen. Die Gründe stehen unter „Heute“.', 422);
+    throw new PlanGenerationError(msg('Mit deinen Angaben kann die App keinen sicheren Ernährungsplan erstellen. Die Gründe stehen unter „Heute“.'), 422);
   }
   const { week, basis } = targets;
   const weightKg = basis.weight.currentKg;
@@ -75,13 +78,13 @@ export async function generateNutritionPlan(
 
   const notes = week.warnings.length ? [`Hinweise des Codes: ${week.warnings.join(' ')}`] : [];
   const system = buildNutritionSystem(profile, week, foods, weightKg);
-  const messages: ConversationMessage[] = [{ role: 'user', content: buildNutritionUserPrompt(profile, notes, adjust) }];
+  const messages: ConversationMessage[] = [{ role: 'user', content: buildNutritionUserPrompt(profile, notes, adjust) + languageBlock(language) }];
   let lastErrors: string[] = [];
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const reply = await callModel(messages, system);
     if (reply.stopReason === 'refusal') {
-      throw new PlanGenerationError('Die KI hat die Anfrage abgelehnt. Bitte prüfe deine Freitext-Angaben.', 422);
+      throw new PlanGenerationError(msg('Die KI hat die Anfrage abgelehnt. Bitte prüfe deine Freitext-Angaben.'), 422);
     }
     if (reply.plan) {
       const result = checkNutritionPlan(reply.plan, week, allowed, weightKg);
@@ -104,5 +107,5 @@ export async function generateNutritionPlan(
   }
 
   console.warn('[nutrition-plan] Plan nach Korrektur weiter ungültig:', lastErrors);
-  throw new PlanGenerationError('Die KI hat keinen Ernährungsplan geliefert, der alle Ziele und Regeln einhält. Bitte versuche es noch einmal.', 502);
+  throw new PlanGenerationError(msg('Die KI hat keinen Ernährungsplan geliefert, der alle Ziele und Regeln einhält. Bitte versuche es noch einmal.'), 502);
 }

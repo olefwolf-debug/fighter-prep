@@ -9,6 +9,7 @@ import { NUTRITION_PLAN } from '@/config/safety-config';
 
 import type { NutritionDay, NutritionWeek } from './day-targets';
 import type { NutritionMeal, NutritionPlan } from './plan-schema';
+import { lang, msg, t } from '@/i18n';
 
 const PROTEINS = ['haehnchenbrust', 'putenbrust', 'thunfisch_dose', 'kabeljau', 'rindersteak', 'seelachs', 'garnelen', 'eiklar', 'griech_joghurt_mager', 'huettenkaese', 'tofu', 'tempeh', 'edamame', 'rote_linsen', 'linsen', 'kichererbsen', 'schwarze_bohnen'];
 const CARBS = ['reis', 'nudeln', 'haferflocken', 'quinoa', 'couscous', 'bulgur', 'vollkornreis', 'hirse', 'kartoffeln'];
@@ -17,9 +18,9 @@ const FATS = ['olivenoel', 'rapsoel', 'kokosoel'];
 const VEG_G = 100;
 
 const MEAL_NAMES: Record<number, string[]> = {
-  4: ['Frühstück', 'Mittagessen', 'Snack', 'Abendessen'],
-  5: ['Frühstück', 'Snack am Vormittag', 'Mittagessen', 'Snack', 'Abendessen'],
-  6: ['Frühstück', 'Snack am Vormittag', 'Mittagessen', 'Snack', 'Abendessen', 'Spätmahlzeit'],
+  4: [msg('Frühstück'), msg('Mittagessen'), msg('Snack'), msg('Abendessen')],
+  5: [msg('Frühstück'), msg('Snack am Vormittag'), msg('Mittagessen'), msg('Snack'), msg('Abendessen')],
+  6: [msg('Frühstück'), msg('Snack am Vormittag'), msg('Mittagessen'), msg('Snack'), msg('Abendessen'), msg('Spätmahlzeit')],
 };
 
 function solve3(m: number[][], r: number[]): number[] {
@@ -69,10 +70,16 @@ function lowFiberMeals(d: NutritionDay, allowed: Food[], names: string[], i: num
   return names.map((name) => ({
     name,
     zeitpunkt: '–',
-    gericht: b > 0 ? `${p.name} mit ${rice.name}` : `${p.name} mit ${veg.name}`,
-    zubereitung: 'Beispielplan der Vorschau: Alles weich garen, Öl dazugeben, mit Kräutern würzen.',
+    gericht: t('{0} mit {1}', t(p.name), inDish(b > 0 ? rice : veg)),
+    zubereitung: t('Beispielplan der Vorschau: Alles weich garen, Öl dazugeben, mit Kräutern würzen.'),
     zutaten: [...proteins.map((f, j) => [f, (a * per[j]) / n]), [rice, b / n], ...(sweet ? [[sweet, (b * sweetPer) / n]] : []), [oil, c / n], [veg, V]].map(([f, g]) => ({ food_id: (f as Food).id, gramm: Math.round(g as number) })).filter((z) => z.gramm > 0),
   }));
+}
+
+/** Name mitten im Satz: auf Englisch und Spanisch klein („… with brown rice“), außer Eigennamen. */
+function inDish(food: Food): string {
+  const name = t(food.name);
+  return lang() === 'de' || /^(Greek|Alaska|Brazil|Brussels|Chinese)\b/.test(name) ? name : name[0].toLowerCase() + name.slice(1);
 }
 
 /** Snack vor dem Training: etwa 25 g Kohlenhydrate aus dem ersten passenden Lebensmittel. */
@@ -85,9 +92,9 @@ function quickSnack(d: NutritionDay, allowed: Food[]): { meal: NutritionMeal; fo
     grams,
     meal: {
       name: NUTRITION_PLAN.quickCarbs.mealName,
-      zeitpunkt: `${NUTRITION_PLAN.quickCarbs.minutesBefore.join('–')} Min. vor dem Training`,
-      gericht: food.name,
-      zubereitung: 'Beispielplan der Vorschau: So essen, wie es ist.',
+      zeitpunkt: t('{0} Min. vor dem Training', NUTRITION_PLAN.quickCarbs.minutesBefore.join('–')),
+      gericht: t(food.name),
+      zubereitung: t('Beispielplan der Vorschau: So essen, wie es ist.'),
       zutaten: [{ food_id: food.id, gramm: grams }],
     },
   };
@@ -123,8 +130,8 @@ export function examplePlan(profile: FighterProfile, week: NutritionWeek): Nutri
         mahlzeiten: [...names.slice(0, n).map((name) => ({
           name,
           zeitpunkt: '–',
-          gericht: `${foods[0].name} mit ${foods[1].name} und ${veg.name}`,
-          zubereitung: 'Beispielplan der Vorschau: Alles garen, mit etwas Öl und Gewürzen abschmecken.',
+          gericht: t('{0} mit {1} und {2}', t(foods[0].name), inDish(foods[1]), inDish(veg)),
+          zubereitung: t('Beispielplan der Vorschau: Alles garen, mit etwas Öl und Gewürzen abschmecken.'),
           zutaten: [
             ...foods.map((f, j) => ({ food_id: f.id, gramm: Math.round(grams[j] / n) })).filter((z) => z.gramm > 0),
             { food_id: veg.id, gramm: VEG_G },
@@ -132,7 +139,7 @@ export function examplePlan(profile: FighterProfile, week: NutritionWeek): Nutri
         })), ...extra],
       };
     }),
-    tipps: ['Dies ist ein Beispielplan der Vorschau. Der echte Plan wird von der KI erstellt und vom Code geprüft.'],
+    tipps: [t('Dies ist ein Beispielplan der Vorschau. Der echte Plan wird von der KI erstellt und vom Code geprüft.')],
     wuensche_umgesetzt: [],
     wuensche_nicht_umgesetzt: [],
   };

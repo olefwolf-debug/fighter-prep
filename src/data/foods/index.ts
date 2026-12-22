@@ -1,6 +1,7 @@
 // Lebensmittel-Liste und Filter: Der Code sortiert vorher aus, was nicht zu Ernährungsform,
 // Unverträglichkeiten und Abneigungen passt. Die KI sieht nur den Rest (wie bei den Übungen).
 
+import { translate } from '@/i18n';
 import type { FighterProfile } from '@/types/profile';
 
 import { FOODS } from './foods.generated';
@@ -52,13 +53,14 @@ const INTOLERANCE_ALLERGENS: Record<string, Allergen[]> = {
 
 const norm = (s: string) => s.toLowerCase().normalize('NFC').trim();
 /** Für Vergleiche: Umlaute vereinheitlichen, damit „Erdnuss“ auch „Erdnüsse“ trifft. */
-const fold = (s: string) => norm(s).replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss');
+const fold = (s: string) =>
+  norm(s).replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 
 /**
  * Freitext-Unverträglichkeiten → Allergene (Prüfbericht 5.6, F1). Kommt eines der Wörter im Eintrag vor,
  * wird das Allergen gesperrt. Lieber einmal zu viel aussortieren als eine allergische Reaktion riskieren.
  */
-const ALLERGEN_KEYWORDS: [string[], Allergen[]][] = [
+const ALLERGEN_KEYWORDS: [(string | RegExp)[], Allergen[]][] = [
   [['erdnus'], ['erdnuss']],
   [['nuss', 'nuess', 'mandel', 'cashew', 'pistazie', 'macadamia', 'pekan', 'walnus', 'haselnus'], ['schalenfruechte']],
   [['gluten', 'zoeliakie', 'weizen', 'dinkel', 'roggen', 'gerste', 'hafer'], ['gluten']],
@@ -73,13 +75,28 @@ const ALLERGEN_KEYWORDS: [string[], Allergen[]][] = [
   [['sesam'], ['sesam']],
   [['lupine'], ['lupine']],
   [['sulfit', 'schwefel'], ['sulfite']],
+  // Englisch und Spanisch (ohne Akzente). „soy“ heißt auf Spanisch auch „ich bin“: „soy alérgico“ meint kein Soja.
+  [['peanut', 'groundnut', 'cacahuete', 'cacahuate', /\bmani\b/], ['erdnuss']],
+  [[/(?<!coco|butter|dough)nuts?\b/, 'almond', 'pistachio', 'nuez', 'nueces', 'frutos secos', 'fruto seco', 'almendra', 'avellana', 'anacardo', 'pistacho', 'pacana', 'pecan'], ['schalenfruechte']],
+  [['celiac', 'coeliac', 'wheat', 'spelt', 'barley', /\brye\b/, /\boats?\b/, 'trigo', 'espelta', 'centeno', 'cebada', /\bavena\b/], ['gluten']],
+  [['dairy', 'milk', 'whey', 'lactosa', 'leche', 'lacteo', 'caseina'], ['milch']],
+  [[/\beggs?\b/, 'huevo'], ['ei']],
+  [[/\bsoya?\b(?!\s+(un|una|muy|alergic|intoleran|celiac|vegan|vegetarian))/, 'soybean', 'soyabean'], ['soja']],
+  [[/(^|[^l])fish/, 'pescado', /\bpez\b/, /\bpeces\b/], ['fisch']],
+  [['shellfish', 'seafood', 'crustacean', 'prawn', /\bcrabs?\b/, 'lobster', 'marisco', 'crustaceo', 'gamba', 'langostino', 'cangrejo', 'langosta'], ['krebstiere', 'weichtiere']],
+  [['mussel', /\bclams?\b/, 'squid', 'octopus', 'oyster', 'scallop', 'mollusc', 'mollusk', 'mejillon', 'almeja', 'calamar', 'pulpo', /\bostras?\b/, 'molusco'], ['weichtiere']],
+  [['celery', 'celeriac', /\bapio\b/], ['sellerie']],
+  [['mustard', 'mostaza'], ['senf']],
+  [['ajonjoli'], ['sesam']],
+  [['lupin', 'altramu'], ['lupine']],
+  [['sulphite', 'sulphur', 'sulfur', 'azufre'], ['sulfite']],
 ];
 
 /** Allergene, die ein Freitext meint (z. B. „Nussallergie“ → Schalenfrüchte). */
 export function allergensInText(text: string): Allergen[] {
   const t = fold(text);
   const out = new Set<Allergen>();
-  for (const [words, allergens] of ALLERGEN_KEYWORDS) if (words.some((w) => t.includes(w))) allergens.forEach((a) => out.add(a));
+  for (const [words, allergens] of ALLERGEN_KEYWORDS) if (words.some((w) => (typeof w === 'string' ? t.includes(w) : w.test(t)))) allergens.forEach((a) => out.add(a));
   // „Ei“ als eigenes Wort (nicht in „Eisen“, „Eiweiß“ usw.)
   if (/(^|[^a-z])ei([^a-z]|$)/.test(t)) out.add('ei');
   return [...out];
@@ -91,6 +108,11 @@ const stem = (w: string) => w.replace(/(en|n|e|s)$/u, '');
 const SYNONYMS: Record<string, string[]> = {
   pilz: ['champignon'],
   kohl: ['kohl', 'wirsing'],
+  mushroom: ['champignon', 'pilz'],
+  seta: ['champignon', 'pilz'],
+  champinon: ['champignon', 'pilz'],
+  cabbage: ['kohl', 'wirsing'],
+  col: ['kohl', 'wirsing'],
 };
 
 /** Abneigungen, die eine ganze Herkunft meinen („kein Fisch“, „kein Fleisch“). */
@@ -103,15 +125,36 @@ const ORIGIN_TERMS: Record<string, Origin[]> = {
   rind: ['rind'],
   rindfleisch: ['rind'],
   geflügel: ['gefluegel'],
+  // Englisch und Spanisch
+  fish: ['fisch'],
+  seafood: ['fisch', 'meeresfruechte'],
+  shellfish: ['meeresfruechte'],
+  meat: ['gefluegel', 'rind', 'schwein', 'lamm'],
+  'red meat': ['rind', 'schwein', 'lamm'],
+  pork: ['schwein'],
+  beef: ['rind'],
+  lamb: ['lamm'],
+  poultry: ['gefluegel'],
+  pescado: ['fisch'],
+  marisco: ['meeresfruechte'],
+  carne: ['gefluegel', 'rind', 'schwein', 'lamm'],
+  'carne roja': ['rind', 'schwein', 'lamm'],
+  cerdo: ['schwein'],
+  ternera: ['rind'],
+  vacuno: ['rind'],
+  cordero: ['lamm'],
 };
 
-/** Wörter aus einem Freitext (Komma, „und“, Zeilen). */
+/** Wörter aus einem Freitext (Komma, „und“/„and“/„y“, Zeilen), ohne „kein“, „no“ oder Artikel davor. */
 export function textTerms(text: string): string[] {
   return text
-    .split(/[,;/\n]|\bund\b/u)
-    .map((t) => norm(t))
+    .split(/[,;/\n]|\bund\b|\s(?:oder|and|or|y|e|o|ni|nor)\s/iu)
+    .map((t) => norm(t).replace(/[.!]+$/, '').replace(/^((keine?|keinen|no|not|without|any|the|sin|nada de|ni|el|la|los|las)\s+)+/, ''))
     .filter((t) => t.length >= 3);
 }
+
+/** Mögliche Einzahlformen eines englischen oder spanischen Wortes (berries → berry, tomatoes → tomato). */
+const singulars = (w: string) => [w, w.replace(/s$/, ''), w.replace(/es$/, ''), w.replace(/ies$/, 'y'), w.replace(/ces$/, 'z')];
 
 function nameMatches(food: Food, term: string): boolean {
   const name = fold(food.name);
@@ -121,7 +164,14 @@ function nameMatches(food: Food, term: string): boolean {
   if (fs.length >= 3 && name.includes(fs)) return true;
   // „Haselnuss“ → auch „Haselnüsse“: Stammform ohne doppeltes s vergleichen
   if (fs.endsWith('ss') && fs.length >= 5 && name.includes(fs.slice(0, -2))) return true;
-  return (SYNONYMS[s] ?? []).some((syn) => name.includes(fold(syn)));
+  if ((SYNONYMS[fs] ?? SYNONYMS[s] ?? []).some((syn) => name.includes(fold(syn)))) return true;
+  // Auf Englisch oder Spanisch eingegeben: mit den übersetzten Namen vergleichen (ganze Wörter, Einzahl oder Mehrzahl).
+  const forms = singulars(fold(term));
+  return (['en', 'es'] as const).some((l) =>
+    fold(translate(l, food.name))
+      .split(/[^a-z]+/)
+      .some((word) => singulars(word).some((w) => w.length >= 3 && forms.some((f) => f.length >= 3 && (w === f || (l === 'en' && f.length >= 4 && w.endsWith(f)))))),
+  ) || (term.includes(' ') && (['en', 'es'] as const).some((l) => fold(translate(l, food.name)).includes(fold(term))));
 }
 
 export interface FoodFilterResult {

@@ -15,6 +15,7 @@ import { loadProfile, loadTrainingPlan, loadUsage, saveCandidatePlan, type Store
 import { TRAINING_FEEDBACK, feedbackIsEmpty, type TrainingFeedbackKey } from '@/lib/training/feedback';
 import { radius, themed, useColors } from '@/theme';
 import type { FighterProfile } from '@/types/profile';
+import { t } from '@/i18n';
 
 export default function AdjustPlanScreen() {
   const styles = useStyles();
@@ -47,8 +48,8 @@ export default function AdjustPlanScreen() {
   if (!profile || !stored) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>Es gibt noch keinen Plan zum Anpassen.</Text>
-        <Button title="Zum Trainingsplan" onPress={() => router.replace('/trainingsplan')} />
+        <Text style={styles.muted}>{t('Es gibt noch keinen Plan zum Anpassen.')}</Text>
+        <Button title={t('Zum Trainingsplan')} onPress={() => router.replace('/trainingsplan')} />
       </View>
     );
   }
@@ -74,7 +75,7 @@ export default function AdjustPlanScreen() {
       });
       router.replace('/trainingsplan');
     } catch (e) {
-      setError(`${e instanceof Error ? e.message : 'Unbekannter Fehler.'} Dein bisheriger Plan bleibt unverändert.`);
+      setError(t('{0} Dein bisheriger Plan bleibt unverändert.', e instanceof Error ? e.message : t('Unbekannter Fehler.')));
       setLoading(false);
     }
   };
@@ -88,45 +89,41 @@ export default function AdjustPlanScreen() {
       ) : null}
       {outdated ? (
         <View style={styles.warnBox}>
-          <Text style={styles.warnText}>
-            Deine Daten haben sich geändert – erstelle deinen Plan lieber ganz neu (auf der Trainingsplan-Seite).
-          </Text>
+          <Text style={styles.warnText}>{t('Deine Daten haben sich geändert – erstelle deinen Plan lieber ganz neu (auf der Trainingsplan-Seite).')}</Text>
         </View>
       ) : null}
 
-      <Section title="Was soll sich ändern?" hint="Die Sicherheitsgrenzen bleiben gleich – auch mehr Umfang gibt es nur bis zu diesen Grenzen.">
-        <MultiChips label="Training" options={trainingLabels} values={chosen} onChange={setChosen} />
-        <Text style={styles.muted}>
-          Die Ernährung passt du auf der Seite „Ernährungsplan“ an.
-        </Text>
+      <Section title={t('Was soll sich ändern?')} hint={t('Die Sicherheitsgrenzen bleiben gleich – auch mehr Umfang gibt es nur bis zu diesen Grenzen.')}>
+        <MultiChips label={t('Training')} options={trainingLabels} values={chosen} onChange={setChosen} />
+        <Text style={styles.muted}>{t('Die Ernährung passt du auf der Seite „Ernährungsplan“ an.')}</Text>
         <TextField
-          label="Noch etwas?"
+          label={t('Noch etwas?')}
           optional
           value={text}
           onChangeText={setText}
           maxLength={INPUT_LIMITS.note}
           counter
           multiline
-          placeholder="z. B. lieber mehr Kurzhantel-Übungen"
-          hint="Sicherheitsgrenzen der App können hierüber nicht verändert werden."
+          placeholder={t('z. B. lieber mehr Kurzhantel-Übungen')}
+          hint={t('Sicherheitsgrenzen der App können hierüber nicht verändert werden.')}
         />
       </Section>
 
       {left !== null ? (
         <Text style={styles.small}>
-          {limitReached ? 'Für heute sind keine neuen Pläne mehr möglich. Morgen geht es wieder.' : `Heute noch ${left} neue Pläne möglich.`}
+          {limitReached ? t('Für heute sind keine neuen Pläne mehr möglich. Morgen geht es wieder.') : left === 1 ? t('Heute noch 1 neuer Plan möglich.') : t('Heute noch {0} neue Pläne möglich.', left)}
         </Text>
       ) : null}
 
       {loading ? (
         <View style={styles.infoBox}>
           <ActivityIndicator color={colors.primary} />
-          <Text style={styles.infoText}>Dein angepasster Plan wird erstellt und geprüft (1–2 Minuten).</Text>
+          <Text style={styles.infoText}>{t('Dein angepasster Plan wird erstellt und geprüft (1–2 Minuten).')}</Text>
         </View>
       ) : null}
 
-      <Button title={loading ? 'Wird erstellt …' : 'Neuen Plan erstellen'} onPress={submit} disabled={empty || loading || limitReached} />
-      <Button title="Abbrechen" variant="secondary" onPress={() => router.back()} disabled={loading} />
+      <Button title={loading ? t('Wird erstellt …') : t('Neuen Plan erstellen')} onPress={submit} disabled={empty || loading || limitReached} />
+      <Button title={t('Abbrechen')} variant="secondary" onPress={() => router.back()} disabled={loading} />
     </ScrollView>
   );
 }

@@ -4,10 +4,10 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { monthTitle } from '@/components/calendar/shared';
 import { ErrorText, FieldLabel } from '@/components/form';
 import {
   MAX_YEARS_AHEAD,
-  MONTH_NAMES,
   WEEKDAY_SHORT,
   addMonths,
   fightDateBounds,
@@ -18,6 +18,7 @@ import {
 } from '@/lib/calendar';
 import { formatGermanDate, parseGermanDate } from '@/lib/profile-validation';
 import { themed } from '@/theme';
+import { showDate, t } from '@/i18n';
 
 type Props = {
   label: string;
@@ -31,6 +32,8 @@ export function CalendarField({ label, value, onChange, error }: Props) {
   const { minIso, maxIso } = fightDateBounds(new Date());
   const selectedIso = parseGermanDate(value);
   const startIso = selectedIso && isWithin(selectedIso, minIso, maxIso) ? selectedIso : minIso;
+
+  const shownDate = selectedIso ? showDate(selectedIso) : '';
 
   const [open, setOpen] = useState(false);
   const [view, setView] = useState(() => ({
@@ -56,11 +59,11 @@ export function CalendarField({ label, value, onChange, error }: Props) {
       <Pressable
         onPress={toggle}
         role="button"
-        aria-label={`${label}: ${value || 'kein Datum gewählt'}`}
+        aria-label={`${label}: ${shownDate || t('kein Datum gewählt')}`}
         aria-expanded={open}
         style={[styles.box, error ? styles.boxError : null]}
       >
-        <Text style={value ? styles.value : styles.placeholder}>{value || 'Datum wählen'}</Text>
+        <Text style={value ? styles.value : styles.placeholder}>{shownDate || t('Datum wählen')}</Text>
         <Text style={styles.icon}>{open ? '▲' : '▼'}</Text>
       </Pressable>
 
@@ -70,19 +73,19 @@ export function CalendarField({ label, value, onChange, error }: Props) {
             <Pressable
               onPress={() => canPrev && go(-1)}
               role="button"
-              aria-label="Vorheriger Monat"
+              aria-label={t('Vorheriger Monat')}
               aria-disabled={!canPrev}
               style={styles.navButton}
             >
               <Text style={[styles.navText, !canPrev && styles.disabledText]}>‹</Text>
             </Pressable>
             <Text style={styles.monthTitle}>
-              {MONTH_NAMES[view.month0]} {view.year}
+              {monthTitle(view.year, view.month0)}
             </Text>
             <Pressable
               onPress={() => canNext && go(1)}
               role="button"
-              aria-label="Nächster Monat"
+              aria-label={t('Nächster Monat')}
               aria-disabled={!canNext}
               style={styles.navButton}
             >
@@ -93,7 +96,7 @@ export function CalendarField({ label, value, onChange, error }: Props) {
           <View style={styles.week}>
             {WEEKDAY_SHORT.map((d) => (
               <Text key={d} style={[styles.cell, styles.weekday]}>
-                {d}
+                {t(d)}
               </Text>
             ))}
           </View>
@@ -114,7 +117,7 @@ export function CalendarField({ label, value, onChange, error }: Props) {
                       setOpen(false);
                     }}
                     role="button"
-                    aria-label={formatGermanDate(iso)}
+                    aria-label={showDate(iso)}
                     aria-disabled={!enabled}
                     aria-selected={selected}
                     style={styles.cell}
@@ -135,7 +138,7 @@ export function CalendarField({ label, value, onChange, error }: Props) {
               })}
             </View>
           ))}
-          <Text style={styles.hint}>Wählbar ab morgen bis in {MAX_YEARS_AHEAD} Jahren.</Text>
+          <Text style={styles.hint}>{t('Wählbar ab morgen bis in {0} Jahren.', MAX_YEARS_AHEAD)}</Text>
         </View>
       ) : null}
       <ErrorText error={error} />

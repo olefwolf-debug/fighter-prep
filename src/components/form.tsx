@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } fro
 
 import { charCount } from '@/lib/free-text';
 import { themed, useColors } from '@/theme';
+import { t } from '@/i18n';
 
 export function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   const styles = useStyles();
@@ -22,7 +23,7 @@ export function FieldLabel({ label, optional }: { label: string; optional?: bool
   return (
     <Text style={styles.label}>
       {label}
-      {optional ? <Text style={styles.optional}> (optional)</Text> : null}
+      {optional ? <Text style={styles.optional}>{` (${t('optional')})`}</Text> : null}
     </Text>
   );
 }
@@ -96,9 +97,7 @@ export function TextField({
         {suffix ? <Text style={styles.suffix}>{suffix}</Text> : null}
       </View>
       {counter && maxLength ? (
-        <Text style={styles.counter}>
-          {charCount(value)} / {maxLength} Zeichen
-        </Text>
+        <Text style={styles.counter}>{t('{0} / {1} Zeichen', charCount(value), maxLength)}</Text>
       ) : null}
       {hint ? <Text style={styles.fieldHint}>{hint}</Text> : null}
       <ErrorText error={error} />
@@ -146,7 +145,7 @@ export function Chip({
         compact ? styles.chipCompact : null,
       ]}
     >
-      <Text style={[styles.chipText, active && styles.chipTextActive]}>{label}</Text>
+      <Text style={[styles.chipText, active && styles.chipTextActive]}>{t(label)}</Text>
     </Pressable>
   );
 }
@@ -223,8 +222,8 @@ export function YesNo({
     <ChoiceChips
       label={label}
       options={[
-        { value: true, label: 'Ja' },
-        { value: false, label: 'Nein' },
+        { value: true, label: t('Ja') },
+        { value: false, label: t('Nein') },
       ]}
       value={value}
       onChange={onChange}

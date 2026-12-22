@@ -13,6 +13,7 @@ import type { PlanBasis } from '@/lib/calc/plan-basis';
 import type { TrainingPhase } from '@/lib/training/phases';
 import type { DisplayPlan } from '@/lib/training/plan-schema';
 import type { FighterProfile, TrainingSession, Weekday } from '@/types/profile';
+import { msg, t } from '@/i18n';
 
 const ALL_DAYS: Weekday[] = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'];
 
@@ -20,9 +21,9 @@ const ALL_DAYS: Weekday[] = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'];
 export type DayType = 'ruhe' | 'training' | 'hart';
 
 export const DAY_TYPE_LABEL: Record<DayType, string> = {
-  ruhe: 'Ruhetag',
-  training: 'Trainingstag',
-  hart: 'Harter Trainingstag',
+  ruhe: msg('Ruhetag'),
+  training: msg('Trainingstag'),
+  hart: msg('Harter Trainingstag'),
 };
 
 /** Eine Einheit mit Tag, Dauer und Intensität – aus dem Vereinstraining oder dem Zusatzplan. */
@@ -132,13 +133,15 @@ export function nutritionWeek(
 
   if (days.some((d) => d.raisedForEnergyAvailability)) {
     warnings.push(
-      'An Tagen mit viel Training planen wir mehr Essen ein, damit dein Körper genug Energie für Training und Erholung hat. Das Abnehmen geht dadurch etwas langsamer.',
+      t('An Tagen mit viel Training planen wir mehr Essen ein, damit dein Körper genug Energie für Training und Erholung hat. Das Abnehmen geht dadurch etwas langsamer.'),
     );
   }
   const lowCarb = days.filter((d) => d.type !== 'ruhe' && d.carbsPerKg < NUTRITION.carbsWarnPerKgTrainingDay);
   if (lowCarb.length) {
     warnings.push(
-      `An ${lowCarb.length} Trainingstag(en) liegen die Kohlenhydrate unter ${NUTRITION.carbsWarnPerKgTrainingDay} g pro kg Körpergewicht. Das kann die Leistung im Training senken.`,
+      lowCarb.length === 1
+        ? t('An 1 Trainingstag liegen die Kohlenhydrate unter {0} g pro kg Körpergewicht. Das kann die Leistung im Training senken.', NUTRITION.carbsWarnPerKgTrainingDay)
+        : t('An {0} Trainingstagen liegen die Kohlenhydrate unter {1} g pro kg Körpergewicht. Das kann die Leistung im Training senken.', lowCarb.length, NUTRITION.carbsWarnPerKgTrainingDay),
     );
   }
 

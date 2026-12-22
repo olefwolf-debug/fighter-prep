@@ -11,7 +11,8 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 4. **Cloud-Chats arbeiten in eigenen Arbeitszweigen** (`claude/...`). Der Chat am PC prüft diese und übernimmt sie nach `main` – nur mit OK von Ole (oder der Person, die gerade am PC ist).
 5. **Vor dem Hochladen immer prüfen:** `npx jest`, `npx tsc --noEmit`, `npx expo lint`. Nichts hochladen, was rot ist.
 6. **Fertig? Eintrag aus „Gerade in Arbeit“ entfernen** und unten im „Verlauf“ eine Zeile ergänzen.
-7. **Nie** den API-Schlüssel (`.env`) hochladen, nie etwas veröffentlichen oder ein öffentliches Repository anlegen (z. B. `npm run vorschau`) ohne ausdrückliches OK von Ole.
+7. **Jeder neue sichtbare Text braucht Englisch und Spanisch.** Der deutsche Text ist der Schlüssel: `t('Deutscher Text {0}', wert)` in Bildschirmen und Rechnungen, `msg('…')` für feste Listen auf oberster Ebene (dort nie `t()`, sonst bleibt die Sprache vom App-Start stehen; beim Anzeigen dann `t(wert)`). Übersetzung in `src/i18n/messages.ts` als `[Englisch, Spanisch]`: britisches Englisch, Spanisch aus Spanien mit „tú“, sinngemäß statt wörtlich. `npx jest i18n` meldet jeden fehlenden Text. Sicherheitstexte in allen drei Sprachen gleich streng.
+8. **Nie** den API-Schlüssel (`.env`) hochladen, nie etwas veröffentlichen oder ein öffentliches Repository anlegen (z. B. `npm run vorschau`) ohne ausdrückliches OK von Ole.
 
 ## Wofür welcher Chat da ist
 
@@ -31,10 +32,11 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 | Wer | Was | Dateien | Seit |
 |-----|-----|---------|------|
-| PC-Chat | Sprachen Englisch und Spanisch: betrifft fast alle Dateien mit Text. **Bitte bis dahin nichts in `src/` ändern.** | `src/` | 22.12.2026 |
+| – | nichts | – | – |
 
 ## Verlauf
 
+- 22.12.2026 – PC-Chat: **Sprachen Deutsch, Englisch, Spanisch.** Flagge oben links auf der Startseite (`language-button.tsx`), Texte in `src/i18n/`. Beim ersten Start gilt die Sprache des Handys (sonst Englisch). KI-Texte kommen in der gewählten Sprache (`prompt-language.ts`), Anweisungen und Prüfungen bleiben deutsch. Beschwerden, Allergien, Abneigungen und verbotene Begriffe werden in allen drei Sprachen erkannt (`languages-safety.test.ts`). Gespeicherte KI-Pläne behalten ihre Sprache bis zum Neu-Erstellen (Hinweis). Dazu: Pfeil oben links in den vier Bereichen der Leiste führt zurück zur Startseite.
 - 22.12.2026 – PC-Chat: Monats- und Gesamtansicht im Kalender zeichnen einen Rahmen um die ganze Phase (`phaseFrames` + `components/calendar/phase-outline.tsx`). Gesamtansicht bleibt bei einzelnen Monaten (Wahl von Ole), der Rahmen schließt am Monatsende.
 - 22.12.2026 – PC-Chat: Leiste unten (Heute, Kalender, Essen, Daten) in `src/app/(tabs)/`; Adressen bleiben gleich. „Übersicht“ heißt jetzt „Heute“ (mit Training und Essen von heute), die Angaben stehen in `daten.tsx`. **Für alle Chats:** Von Seiten außerhalb der Leiste mit `router.dismissTo(…)` zu diesen vier Bereichen zurück, innerhalb der Leiste mit `router.navigate(…)`, sonst öffnet sich eine zweite Leiste. Welcher Ernährungsplan gilt, steht nur in `lib/nutrition/shown-plan.ts`.
 - 22.12.2026 – PC-Chat: Schritt 6b, Stil „Waage“ (Wahl von Ole) auf allen Bildschirmen, hell und dunkel nach Handy-Einstellung. **Neu für alle Chats:** Farben nie fest eintragen und nicht mehr `colors` importieren, sondern `const useStyles = themed((colors) => StyleSheet.create({ … }))` und in der Komponente `const styles = useStyles();` bzw. `useColors()` (alles aus `@/theme`). Übersicht mit Gewichts-Skala (`weight-hero.tsx`, `lib/weight/scale.ts`). `theme.test.ts` prüft die Lesbarkeit der Farben.

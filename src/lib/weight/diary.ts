@@ -8,6 +8,7 @@ import { nutritionWeek } from '@/lib/nutrition/day-targets';
 import type { FighterProfile } from '@/types/profile';
 
 import { addDays, clampAdjust, daysBetween, plannedCurve, progressBasis, startBasis, type WeightProgress } from './progress';
+import { num, t } from '@/i18n';
 
 export interface WeightEntry {
   date: string; // ISO, höchstens ein Eintrag pro Tag
@@ -154,7 +155,7 @@ export interface Review {
   plannedKg: number | null;
 }
 
-const kg1 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const kg1 = (n: number) => num(n, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const round10 = (n: number) => Math.round(n / 10) * 10;
 
 /** Tagebuch auswerten. Ändert nichts – das macht applyReview. */
@@ -164,21 +165,21 @@ export function review(diary: WeightDiary, profile: FighterProfile, todayIso: st
   const out = (status: ReviewStatus, text: string, plannedKg: number | null = null, newAdjustKcal: number | null = null): Review => ({
     status, text, newAdjustKcal, avgKg, plannedKg,
   });
-  if (!progress || !diary.start) return out('zu-wenig-daten', 'Trage dein Gewicht ein, um zu starten.');
+  if (!progress || !diary.start) return out('zu-wenig-daten', t('Trage dein Gewicht ein, um zu starten.'));
 
   if (profile.fightDate && todayIso > profile.fightDate) {
-    return out('kampfwoche', 'Dein Kampf ist vorbei. Trage unter „Kampfdatum hat sich geändert“ ein, wie es weitergeht.');
+    return out('kampfwoche', t('Dein Kampf ist vorbei. Trage unter „Kampfdatum hat sich geändert“ ein, wie es weitergeht.'));
   }
   const start = startBasis(profile, progress);
   const now = progressBasis(profile, progress, todayIso);
   if (profile.fightDate && todayIso >= now.dates.fightWeekStart) {
-    return out('kampfwoche', 'In der Kampfwoche schwankt dein Gewicht vor allem durch Wasser. Die App passt deine Kalorien jetzt nicht mehr über das Tagebuch an.');
+    return out('kampfwoche', t('In der Kampfwoche schwankt dein Gewicht vor allem durch Wasser. Die App passt deine Kalorien jetzt nicht mehr über das Tagebuch an.'));
   }
   const curve = plannedCurve(profile, start);
   const dayNow = daysBetween(progress.startIso, todayIso);
   const planned = start.targets ? curve.at(dayNow) : null;
   if (now.status === 'rejected') {
-    return out('nicht-erreichbar', 'Von deinem jetzigen Gewicht aus ist dein Ziel nicht mehr sicher erreichbar. Die App kürzt dein Essen deshalb nicht weiter. Sprich früh mit deinem Trainer über eine höhere Klasse.', planned);
+    return out('nicht-erreichbar', t('Von deinem jetzigen Gewicht aus ist dein Ziel nicht mehr sicher erreichbar. Die App kürzt dein Essen deshalb nicht weiter. Sprich früh mit deinem Trainer über eine höhere Klasse.'), planned);
   }
 
   const a = windowOf(diary.entries, todayIso, 6, 0);
@@ -186,7 +187,7 @@ export function review(diary: WeightDiary, profile: FighterProfile, todayIso: st
   const enough = a.length >= DIARY.minEntriesPerWeek && b.length >= DIARY.minEntriesPerWeek;
   const losing = start.mode === 'loss' && start.dietWeeksPlan.length > 0;
   if (!enough || dayNow < DIARY.reviewAfterDays) {
-    return out('zu-wenig-daten', `Die App beurteilt dein Tempo, sobald du 2 Wochen lang mindestens ${DIARY.minEntriesPerWeek}-mal pro Woche einträgst. Einzelne Tage schwanken durch Wasser und Essen – das ist normal.`, planned);
+    return out('zu-wenig-daten', t('Die App beurteilt dein Tempo, sobald du 2 Wochen lang mindestens {0}-mal pro Woche einträgst. Einzelne Tage schwanken durch Wasser und Essen – das ist normal.', DIARY.minEntriesPerWeek), planned);
   }
 
   const dayOf = (w: WeightEntry[]) => mean(w.map((e) => daysBetween(progress.startIso, e.date)));
@@ -199,39 +200,39 @@ export function review(diary: WeightDiary, profile: FighterProfile, todayIso: st
   // 1) Zu schnell: mehr essen.
   const maxRate = (now.limit.chronic.maxWeeklyPercent / 100) * mB;
   if (lossRate > maxRate + DIARY.rateNoiseKg) {
-    const text = `Du nimmst zu schnell ab (etwa ${kg1(lossRate)} kg pro Woche, sicher sind höchstens ${kg1(maxRate)} kg).`;
+    const text = t('Du nimmst zu schnell ab (etwa {0} kg pro Woche, sicher sind höchstens {1} kg).', kg1(lossRate), kg1(maxRate));
     const step = Math.min(DIARY.maxRaiseStepKcal, Math.max(50, round10(((lossRate - maxRate) * WL.kcalPerKg) / 7)));
     const next = clampAdjust(diary.adjustKcal + step);
-    if (sinceAdjust < DIARY.waitAfterRaiseDays) return out('zu-schnell', `${text} Dein Essen wurde gerade erst angepasst. Halte dich daran und beobachte es weiter.`, planned);
-    if (next === diary.adjustKcal) return out('zu-schnell', `${text} Die App hat dein Essen schon so weit wie möglich erhöht. Lass das bitte ärztlich abklären.`, planned);
-    return out('zu-schnell', `${text} Du bekommst ab jetzt ${next - diary.adjustKcal} kcal mehr pro Tag.`, planned, next);
+    if (sinceAdjust < DIARY.waitAfterRaiseDays) return out('zu-schnell', t('{0} Dein Essen wurde gerade erst angepasst. Halte dich daran und beobachte es weiter.', text), planned);
+    if (next === diary.adjustKcal) return out('zu-schnell', t('{0} Die App hat dein Essen schon so weit wie möglich erhöht. Lass das bitte ärztlich abklären.', text), planned);
+    return out('zu-schnell', t('{0} Du bekommst ab jetzt {1} kcal mehr pro Tag.', text, next - diary.adjustKcal), planned, next);
   }
 
-  if (!losing) return out('halten', 'Dein Plan ist Gewicht halten. Kleine Schwankungen sind normal.', planned);
-  if (mA <= curve.dietEndKg + 0.05) return out('ziel-erreicht', 'Du hast dein Diät-Ziel erreicht. Ab jetzt heißt es: Gewicht halten.', planned);
+  if (!losing) return out('halten', t('Dein Plan ist Gewicht halten. Kleine Schwankungen sind normal.'), planned);
+  if (mA <= curve.dietEndKg + 0.05) return out('ziel-erreicht', t('Du hast dein Diät-Ziel erreicht. Ab jetzt heißt es: Gewicht halten.'), planned);
 
   // 2) Über der Kurve?
   const tol = DIARY.toleranceShare * progress.startKg;
   const [devA, devB] = [mA - curve.at(dA), mB - curve.at(dB)];
-  if (devA <= tol) return out('im-plan', 'Du bist im Plan. Weiter so!', planned);
+  if (devA <= tol) return out('im-plan', t('Du bist im Plan. Weiter so!'), planned);
 
   const shortfall = perWeek(curve.at(dB) - curve.at(dA)) - lossRate;
   if (devB <= tol || shortfall <= DIARY.rateNoiseKg) {
-    return out('ueber-plan', 'Du liegst etwas über der Kurve. Das ist noch kein Grund, weniger zu essen. Mach weiter wie bisher.', planned);
+    return out('ueber-plan', t('Du liegst etwas über der Kurve. Das ist noch kein Grund, weniger zu essen. Mach weiter wie bisher.'), planned);
   }
   if (sinceAdjust < DIARY.reviewAfterDays) {
-    return out('ueber-plan', 'Dein Essen wurde erst vor Kurzem angepasst. Gib deinem Körper 2 Wochen Zeit, bevor die App wieder etwas ändert.', planned);
+    return out('ueber-plan', t('Dein Essen wurde erst vor Kurzem angepasst. Gib deinem Körper 2 Wochen Zeit, bevor die App wieder etwas ändert.'), planned);
   }
-  const slow = 'Du nimmst seit 2 Wochen langsamer ab als geplant.';
+  const slow = t('Du nimmst seit 2 Wochen langsamer ab als geplant.');
   const step = Math.min(DIARY.maxLowerStepKcal, Math.max(50, round10((shortfall * WL.kcalPerKg) / 7)));
   const next = clampAdjust(diary.adjustKcal - step);
   const kcalWith = (adjustKcal: number) =>
     nutritionWeek(profile, progressBasis(profile, { ...progress, adjustKcal }, todayIso))?.days.reduce((s, d) => s + d.targets.kcal, 0) ?? 0;
   const lessPerDay = Math.round((kcalWith(diary.adjustKcal) - kcalWith(next)) / 7);
   if (next === diary.adjustKcal || lessPerDay < 10) {
-    return out('zu-langsam', `${slow} Noch weniger Essen wäre aber nicht sicher. Prüfe, ob du die Mengen genau abwiegst und auch Getränke und Snacks mitzählst. Sprich mit deinem Trainer über eine höhere Klasse, wenn es dabei bleibt.`, planned);
+    return out('zu-langsam', t('{0} Noch weniger Essen wäre aber nicht sicher. Prüfe, ob du die Mengen genau abwiegst und auch Getränke und Snacks mitzählst. Sprich mit deinem Trainer über eine höhere Klasse, wenn es dabei bleibt.', slow), planned);
   }
-  return out('zu-langsam', `${slow} Du bekommst ab jetzt im Schnitt ${lessPerDay} kcal weniger pro Tag.`, planned, next);
+  return out('zu-langsam', t('{0} Du bekommst ab jetzt im Schnitt {1} kcal weniger pro Tag.', slow, lessPerDay), planned, next);
 }
 
 /** Startpunkt setzen, auswerten und eine nötige Anpassung übernehmen. */

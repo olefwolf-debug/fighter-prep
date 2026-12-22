@@ -7,11 +7,12 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { Button } from '@/components/form';
 import { localIsoDate } from '@/lib/calendar';
 import { currentWeekPlan } from '@/lib/nutrition/current-week';
-import { buildShoppingList, toggleCheck, type ShoppingItem } from '@/lib/nutrition/shopping-list';
+import { CONFLICT_NOTE, buildShoppingList, toggleCheck, type ShoppingItem } from '@/lib/nutrition/shopping-list';
 import { weekTargets } from '@/lib/nutrition/week-targets';
 import { loadNutritionPlan, loadProfile, loadShoppingChecks, loadTrainingPlan, loadWeightProgress, saveShoppingChecks, type StoredNutritionPlan } from '@/lib/storage';
 import { radius, themed } from '@/theme';
 import type { FighterProfile } from '@/types/profile';
+import { t } from '@/i18n';
 
 function Item({ item, checked, onToggle }: { item: ShoppingItem; checked: boolean; onToggle: () => void }) {
   const styles = useStyles();
@@ -20,7 +21,7 @@ function Item({ item, checked, onToggle }: { item: ShoppingItem; checked: boolea
       <View style={[styles.box, checked && styles.boxChecked]}>{checked ? <Text style={styles.tick}>✓</Text> : null}</View>
       <View style={styles.flex}>
         <Text style={[styles.itemName, checked && styles.done]}>
-          {item.name} <Text style={styles.amount}>· {item.amount}</Text>
+          {t(item.name)} <Text style={styles.amount}>· {item.amount}</Text>
         </Text>
         {item.hints.map((h, i) => (
           <Text key={i} style={styles.hint}>
@@ -67,8 +68,8 @@ export default function ShoppingListScreen() {
   if (!profile || !stored || !plan) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>Es gibt keinen aktuellen Ernährungsplan.</Text>
-        <Button title="Zum Ernährungsplan" onPress={() => router.dismissTo('/ernaehrungsplan')} />
+        <Text style={styles.muted}>{t('Es gibt keinen aktuellen Ernährungsplan.')}</Text>
+        <Button title={t('Zum Ernährungsplan')} onPress={() => router.dismissTo('/ernaehrungsplan')} />
       </View>
     );
   }
@@ -84,25 +85,23 @@ export default function ShoppingListScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.progress}>
-        {done} von {total} im Korb
-      </Text>
+      <Text style={styles.progress}>{t('{0} von {1} im Korb', done, total)}</Text>
 
       {list.conflicts.length > 0 ? (
         <View style={styles.warnBox}>
-          <Text style={styles.boxTitle}>Nicht kaufen</Text>
+          <Text style={styles.boxTitle}>{t('Nicht kaufen')}</Text>
           {list.conflicts.map((c) => (
             <Text key={c.id} style={styles.warnText}>
-              • {c.name} ({c.conflict})
+              • {t(c.name)} ({c.conflict})
             </Text>
           ))}
-          <Text style={styles.warnText}>Diese Lebensmittel passen nicht mehr zu deinen Angaben. Erstelle den Ernährungsplan neu.</Text>
+          <Text style={styles.warnText}>{t('Diese Lebensmittel passen nicht mehr zu deinen Angaben. Erstelle den Ernährungsplan neu.')}</Text>
         </View>
       ) : null}
 
       {list.aisles.map((a) => (
         <View key={a.key} style={styles.card}>
-          <Text style={styles.boxTitle}>{a.label}</Text>
+          <Text style={styles.boxTitle}>{t(a.label)}</Text>
           {a.items.map((i) => (
             <Item key={i.id} item={i} checked={checked.includes(i.id)} onToggle={() => toggle(i.id)} />
           ))}
@@ -110,13 +109,13 @@ export default function ShoppingListScreen() {
       ))}
 
       {list.notes
-        .filter((n) => !n.includes('passen nicht mehr'))
+        .filter((n) => n !== t(CONFLICT_NOTE))
         .map((n, i) => (
           <Text key={i} style={styles.small}>
             {n}
           </Text>
         ))}
-      {done > 0 ? <Button title="Alle Haken entfernen" variant="secondary" onPress={() => { setChecked([]); saveShoppingChecks(stored.createdAt, []); }} /> : null}
+      {done > 0 ? <Button title={t('Alle Haken entfernen')} variant="secondary" onPress={() => { setChecked([]); saveShoppingChecks(stored.createdAt, []); }} /> : null}
     </ScrollView>
   );
 }

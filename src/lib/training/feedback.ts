@@ -5,22 +5,23 @@ import { z } from 'zod';
 
 import { INPUT_LIMITS } from '@/config/input-limits';
 import { sanitizeFreeText } from '@/lib/free-text';
+import { msg } from '@/i18n';
 
 export const TRAINING_FEEDBACK = [
-  { key: 'volumen_hoch', label: 'Volumen zu hoch', prompt: 'Der Umfang ist zu hoch: weniger oder kürzere Zusatzeinheiten.' },
+  { key: 'volumen_hoch', label: msg('Volumen zu hoch'), prompt: 'Der Umfang ist zu hoch: weniger oder kürzere Zusatzeinheiten.' },
   {
     key: 'volumen_niedrig',
-    label: 'Volumen zu niedrig',
+    label: msg('Volumen zu niedrig'),
     prompt: 'Der Umfang ist zu niedrig: etwas mehr Umfang ist gewünscht – aber nur bis zu den Grenzen der Eckdaten, nie darüber.',
   },
-  { key: 'intensitaet_hoch', label: 'Intensität zu hoch', prompt: 'Die Einheiten sind zu anstrengend: Intensität senken.' },
+  { key: 'intensitaet_hoch', label: msg('Intensität zu hoch'), prompt: 'Die Einheiten sind zu anstrengend: Intensität senken.' },
   {
     key: 'intensitaet_niedrig',
-    label: 'Intensität zu niedrig',
+    label: msg('Intensität zu niedrig'),
     prompt: 'Die Einheiten sind zu leicht: etwas höhere Intensität – aber nur bis zu den Grenzen der Eckdaten, nie darüber.',
   },
-  { key: 'andere_uebungen', label: 'Andere Übungen', prompt: 'Andere Übungen wählen (gleiches Ziel, andere Auswahl).' },
-  { key: 'andere_tage', label: 'Andere Trainingstage', prompt: 'Die Zusatzeinheiten auf andere Wochentage legen.' },
+  { key: 'andere_uebungen', label: msg('Andere Übungen'), prompt: 'Andere Übungen wählen (gleiches Ziel, andere Auswahl).' },
+  { key: 'andere_tage', label: msg('Andere Trainingstage'), prompt: 'Die Zusatzeinheiten auf andere Wochentage legen.' },
 ] as const;
 
 export type TrainingFeedbackKey = (typeof TRAINING_FEEDBACK)[number]['key'];

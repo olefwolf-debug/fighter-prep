@@ -7,6 +7,7 @@ import { ChoiceChips, TextField } from '@/components/form';
 import { TimeField } from '@/components/picker-field';
 import { themed } from '@/theme';
 import { WEEKDAYS, type SessionDraft } from '@/types/profile';
+import { t } from '@/i18n';
 
 const INTENSITIES = Array.from({ length: 10 }, (_, i) => ({ value: i + 1, label: String(i + 1) }));
 
@@ -30,27 +31,27 @@ export function SessionEditor({
   return (
     <View style={styles.box}>
       <View style={styles.header}>
-        <Text style={styles.title}>Einheit {index + 1}</Text>
-        <Pressable onPress={onRemove} role="button" aria-label={`Einheit ${index + 1} entfernen`}>
-          <Text style={styles.remove}>Entfernen</Text>
+        <Text style={styles.title}>{t('Einheit {0}', index + 1)}</Text>
+        <Pressable onPress={onRemove} role="button" aria-label={t('Einheit {0} entfernen', index + 1)}>
+          <Text style={styles.remove}>{t('Entfernen')}</Text>
         </Pressable>
       </View>
 
-      <ChoiceChips label="Tag" options={WEEKDAYS} value={session.day} onChange={(day) => set({ day })} error={err('day')} />
+      <ChoiceChips label={t('Tag')} options={WEEKDAYS} value={session.day} onChange={(day) => set({ day })} error={err('day')} />
 
       <View style={styles.row}>
         <TimeField
-          label="Uhrzeit"
+          label={t('Uhrzeit')}
           value={session.startTime}
           onChange={(startTime) => set({ startTime })}
           error={err('startTime')}
         />
         <TextField
-          label="Dauer"
+          label={t('Dauer')}
           value={session.durationMin}
           onChangeText={(durationMin) => set({ durationMin })}
           placeholder="90"
-          suffix="Min."
+          suffix={t('Min.')}
           inputMode="numeric"
           error={err('durationMin')}
           width={160}
@@ -58,7 +59,7 @@ export function SessionEditor({
       </View>
 
       <ChoiceChips
-        label="Intensität (1 = sehr locker, 10 = maximal)"
+        label={t('Intensität (1 = sehr locker, 10 = maximal)')}
         options={INTENSITIES}
         value={session.intensity}
         onChange={(intensity) => set({ intensity })}
@@ -66,11 +67,11 @@ export function SessionEditor({
       />
 
       <TextField
-        label="Art des Trainings"
+        label={t('Art des Trainings')}
         optional
         value={session.type}
         onChangeText={(type) => set({ type })}
-        placeholder="z. B. Sparring, Technik, Pratzen"
+        placeholder={t('z. B. Sparring, Technik, Pratzen')}
         error={err('type')}
         maxLength={INPUT_LIMITS.short}
       />

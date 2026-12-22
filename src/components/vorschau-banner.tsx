@@ -4,17 +4,15 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { IS_VORSCHAU } from '@/lib/demo';
 import { radius, themed } from '@/theme';
+import { t } from '@/i18n';
 
 export function VorschauBanner() {
   const styles = useStyles();
   if (!IS_VORSCHAU) return null;
   return (
     <View style={styles.box}>
-      <Text style={styles.title}>Vorschau-Version</Text>
-      <Text style={styles.text}>
-        Nur zum Ansehen der Oberfläche. Eingaben bleiben in diesem Browser. Der Trainingsplan ist ein Beispiel – die KI ist
-        hier nicht angeschlossen.
-      </Text>
+      <Text style={styles.title}>{t('Vorschau-Version')}</Text>
+      <Text style={styles.text}>{t('Nur zum Ansehen der Oberfläche. Eingaben bleiben in diesem Browser. Der Trainingsplan ist ein Beispiel – die KI ist hier nicht angeschlossen.')}</Text>
     </View>
   );
 }

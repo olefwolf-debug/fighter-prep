@@ -7,6 +7,7 @@ import type { TrainingPlan } from '@/lib/training/plan-schema';
 import type { FighterProfile } from '@/types/profile';
 
 import type { StoredTrainingPlan, Usage } from './storage';
+import { msg, translate } from '@/i18n';
 
 /**
  * Nur die Angaben, die den Plan beeinflussen. Ändert sich eine davon, ist der Plan „veraltet“:
@@ -69,7 +70,9 @@ export const fightChanged = (a: FighterProfile, b: FighterProfile) =>
 
 export const generationsLeft = (usage: Usage, limit: number = APP_LIMITS.generationsPerDay) => Math.max(0, limit - usage.count);
 
-export const LIMIT_REACHED_TEXT = `Du hast heute schon ${APP_LIMITS.generationsPerDay} Pläne erstellen lassen. Morgen geht es wieder – dein aktueller Plan bleibt so lange erhalten.`;
+export const LIMIT_REACHED = msg('Du hast heute schon {0} Pläne erstellen lassen. Morgen geht es wieder – dein aktueller Plan bleibt so lange erhalten.');
+/** So antwortet der Server (immer deutsch). Die App erkennt den Fall daran und zeigt ihn in der Sprache des Nutzers. */
+export const LIMIT_REACHED_TEXT = translate('de', LIMIT_REACHED, APP_LIMITS.generationsPerDay);
 
 // ---------- Plan sicher ersetzen ----------
 

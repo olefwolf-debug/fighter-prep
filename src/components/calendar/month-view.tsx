@@ -9,6 +9,7 @@ import { themed } from '@/theme';
 
 import { PhaseOutline } from './phase-outline';
 import { dayNum, SessionBars } from './shared';
+import { t } from '@/i18n';
 
 const ROW_HEIGHT = 58;
 const SEG_RADIUS = 10;
@@ -38,7 +39,7 @@ export function MonthView({
       <View style={styles.headRow}>
         {WEEKDAY_SHORT.map((w) => (
           <Text key={w} style={styles.headCell}>
-            {w}
+            {t(w)}
           </Text>
         ))}
       </View>
@@ -50,8 +51,8 @@ export function MonthView({
             const frame = frames[r][c];
             const inPlan = day.phaseKey !== null;
             const isToday = iso === todayIso;
-            const label = `${dayNum(iso)}.${day.isFight ? ', Kampftag' : day.isWeighIn ? ', Wiegen' : ''}${
-              inPlan ? `, ${day.regular.length + day.extra.length} Einheiten` : ''
+            const label = `${dayNum(iso)}.${day.isFight ? t(', Kampftag') : day.isWeighIn ? t(', Wiegen') : ''}${
+              inPlan ? t(', {0} Einheiten', day.regular.length + day.extra.length) : ''
             }`;
             return (
               <Pressable

@@ -16,6 +16,9 @@
  *  - IOC-Konsens REDs 2023 (Energieverfügbarkeit < 30 kcal/kg FFM = niedrig)
  *  - NCAA/NFHS/AAP (1,5 %/Woche; Mindest-Körperfett)
  */
+
+import { msg } from '@/i18n';
+
 export const WEIGHT_LOSS = {
   /** Abnehm- und Weightcut-Pläne erst ab diesem Alter (Entscheidung Ole, 20.12.2026). */
   minAgeForWeightLoss: 18,
@@ -224,5 +227,6 @@ export const WEIGHT_LOSS = {
 } as const;
 
 /** Hinweis zu allen Werten im Bereich "maximal". */
-export const MAX_RANGE_DISCLAIMER =
-  'Allgemeine Richtwerte, keine medizinische Beratung. Ein akuter Cut sollte nur mit qualifizierter Betreuung erfolgen. Die Langzeitfolgen häufiger Weightcuts sind laut ISSN nicht ausreichend erforscht.';
+export const MAX_RANGE_DISCLAIMER = msg(
+  'Allgemeine Richtwerte, keine medizinische Beratung. Ein akuter Cut sollte nur mit qualifizierter Betreuung erfolgen. Die Langzeitfolgen häufiger Weightcuts sind laut ISSN nicht ausreichend erforscht.',
+);

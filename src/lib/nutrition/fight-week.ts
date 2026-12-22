@@ -17,12 +17,13 @@ import { extraSessionsOn, nutritionWeek, type DaySession, type NutritionDay, typ
 import { examplePlan } from './example-plan';
 import { refuelFor, type Refuel, type WeighInInput } from './refuel';
 import { scaledDayErrors } from './validate-plan';
+import { num, t } from '@/i18n';
 
 const F = WL.fightWeekFood;
 const WEEKDAY_OF: Weekday[] = ['so', 'mo', 'di', 'mi', 'do', 'fr', 'sa'];
 export const weekdayOf = (iso: string): Weekday => WEEKDAY_OF[new Date(`${iso}T00:00:00Z`).getUTCDay()];
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
-const fmt = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
+const fmt = (n: number) => num(n, { maximumFractionDigits: 1 });
 
 export type FightWeekState =
   /** Kein Kampf oder noch nicht Kampfwoche. */
@@ -178,31 +179,31 @@ export function fightWeek(
   const warnings: string[] = [];
   if (stages && stages.highest > 0) {
     const dry = (kg * (stages.gutPercent + stages.carbsPercent + stages.drinkLessPercent)) / 100;
-    if (!waterDone) warnings.push(`Das Ziel ist nicht garantiert. Durch Essen und Trinken allein landest du wahrscheinlich zwischen ${fmt(Math.max(0, kg - dry * F.effectRange[1]))} und ${fmt(kg - dry * F.effectRange[0])} kg.`);
-    warnings.push(`Wieg dich in den letzten ${F.checkFromDays} Tagen vor dem Wiegen jeden Morgen und trag es ein. Die App sagt dir, wenn du den Cut abbrechen solltest.`);
-    warnings.push('Keine Sauna und kein heißes Bad auf eigene Faust: nur, wenn die App es am letzten Tag freigibt, und nie ohne Fachperson vor Ort. Nie Schwitzanzug, Dampfbad, Abführmittel, Entwässerungsmittel, Erbrechen oder Infusionen.');
-    if (profile.sex === 'female') warnings.push('Rund um die Periode kannst du durch Wasser etwa 0,5 kg schwerer sein. Fast alle Studien zum Weightcut wurden mit Männern gemacht. Plane deshalb lieber vorsichtig.');
+    if (!waterDone) warnings.push(t('Das Ziel ist nicht garantiert. Durch Essen und Trinken allein landest du wahrscheinlich zwischen {0} und {1} kg.', fmt(Math.max(0, kg - dry * F.effectRange[1])), fmt(kg - dry * F.effectRange[0])));
+    warnings.push(t('Wieg dich in den letzten {0} Tagen vor dem Wiegen jeden Morgen und trag es ein. Die App sagt dir, wenn du den Cut abbrechen solltest.', F.checkFromDays));
+    warnings.push(t('Keine Sauna und kein heißes Bad auf eigene Faust: nur, wenn die App es am letzten Tag freigibt, und nie ohne Fachperson vor Ort. Nie Schwitzanzug, Dampfbad, Abführmittel, Entwässerungsmittel, Erbrechen oder Infusionen.'));
+    if (profile.sex === 'female') warnings.push(t('Rund um die Periode kannst du durch Wasser etwa 0,5 kg schwerer sein. Fast alle Studien zum Weightcut wurden mit Männern gemacht. Plane deshalb lieber vorsichtig.'));
   }
   if (waterDone) {
-    warnings.push('Nach deinem Gewicht von heute brauchst du keinen Wasserverlust mehr. Trink heute normal und schwitz nicht zusätzlich.');
+    warnings.push(t('Nach deinem Gewicht von heute brauchst du keinen Wasserverlust mehr. Trink heute normal und schwitz nicht zusätzlich.'));
   }
   if (missingKg > 0) {
-    warnings.push(`Es wird knapp: Du liegst etwas über dem sicheren Bereich. Rechne damit, dass beim Wiegen bis zu ${fmt(Math.ceil(missingKg * 10) / 10)} kg fehlen können. Versuch das nicht mit mehr Schwitzen auszugleichen, sondern sprich jetzt mit deinem Trainer.`);
+    warnings.push(t('Es wird knapp: Du liegst etwas über dem sicheren Bereich. Rechne damit, dass beim Wiegen bis zu {0} kg fehlen können. Versuch das nicht mit mehr Schwitzen auszugleichen, sondern sprich jetzt mit deinem Trainer.', fmt(Math.ceil(missingKg * 10) / 10)));
   }
   if (easy.size > 0) {
-    warnings.push(`An Tagen mit weniger Kohlenhydraten nur locker trainieren, höchstens ${F.easyMinutes} Minuten. So ist auch dein Essen gerechnet. Du kannst müder und gereizter sein als sonst.`);
+    warnings.push(t('An Tagen mit weniger Kohlenhydraten nur locker trainieren, höchstens {0} Minuten. So ist auch dein Essen gerechnet. Du kannst müder und gereizter sein als sonst.', F.easyMinutes));
   }
   if (stages && !animal) {
-    warnings.push('Mit rein pflanzlichem Essen sind so wenig Ballaststoffe kaum möglich. Der Cut kann deshalb etwas kleiner ausfallen als berechnet.');
+    warnings.push(t('Mit rein pflanzlichem Essen sind so wenig Ballaststoffe kaum möglich. Der Cut kann deshalb etwas kleiner ausfallen als berechnet.'));
   }
   if (stages && stages.waterPercent > 0) {
     const sweatKg = (kg * stages.sweatPercent) / 100;
     warnings.push(
       sweatKg >= 0.05
-        ? `Dein Ziel braucht etwa ${fmt(stages.waterPercent)} % Wasserverlust. Davon kommen etwa ${fmt((kg * stages.drinkLessPercent) / 100)} kg durch weniger Trinken am letzten Tag und etwa ${fmt(sweatKg)} kg durch leichtes Schwitzen am letzten Tag. ${(profile.weighInHoursBeforeFight ?? 24) >= WL.heat.minRecoveryHours ? 'Dafür reicht oft lockere Bewegung. ' : 'Nur mit lockerer Bewegung: Für Sauna oder heißes Bad ist die Zeit bis zum Kampf zu kurz. '}Mach es nie ohne Fachperson vor Ort und nie mehr, als hier steht.`
-        : `Dein Ziel braucht etwa ${fmt(stages.waterPercent)} % Wasserverlust. Er kommt nur durch weniger Trinken am letzten Tag. Nicht zusätzlich schwitzen.`,
+        ? t('Dein Ziel braucht etwa {0} % Wasserverlust. Davon kommen etwa {1} kg durch weniger Trinken am letzten Tag und etwa {2} kg durch leichtes Schwitzen am letzten Tag. {3} Mach es nie ohne Fachperson vor Ort und nie mehr, als hier steht.', fmt(stages.waterPercent), fmt((kg * stages.drinkLessPercent) / 100), fmt(sweatKg), (profile.weighInHoursBeforeFight ?? 24) >= WL.heat.minRecoveryHours ? t('Dafür reicht oft lockere Bewegung.') : t('Nur mit lockerer Bewegung: Für Sauna oder heißes Bad ist die Zeit bis zum Kampf zu kurz.'))
+        : t('Dein Ziel braucht etwa {0} % Wasserverlust. Er kommt nur durch weniger Trinken am letzten Tag. Nicht zusätzlich schwitzen.', fmt(stages.waterPercent)),
     );
-    warnings.push('Ab dem letzten Tag nie allein: Eine zweite Person muss bei dir sein.');
+    warnings.push(t('Ab dem letzten Tag nie allein: Eine zweite Person muss bei dir sein.'));
   }
 
   const maxProtein = Math.max(...days.map((d) => d.targets.proteinG));

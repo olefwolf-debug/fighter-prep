@@ -11,6 +11,8 @@ import { calcPhases, noRoomForExtra, type TrainingPhase } from './phases';
 import { TrainingPlanSchema, type DisplayPlan, type TrainingPlan } from './plan-schema';
 import { buildTrainingSystem, buildTrainingUserPrompt } from './prompt';
 import { validatePlan } from './validate-plan';
+import { msg, type Lang } from '@/i18n';
+import { languageBlock } from '@/lib/prompt-language';
 
 export const MODEL = 'claude-opus-5-5';
 /** 1 Versuch + höchstens 1 Korrektur – sonst wartet der Nutzer zu lange. */
@@ -61,19 +63,19 @@ export function createClaudeCaller(client: Anthropic = new Anthropic()): CallMod
 }
 
 export const NO_ROOM_TEXT =
-  'Dein reguläres Training ist schon so umfangreich, dass die App kein Zusatztraining empfiehlt. Achte stattdessen auf Schlaf, Ernährung und lockere Regeneration.';
+  msg('Dein reguläres Training ist schon so umfangreich, dass die App kein Zusatztraining empfiehlt. Achte stattdessen auf Schlaf, Ernährung und lockere Regeneration.');
 
 /** Plan ohne Zusatzeinheiten – wird ohne KI erstellt. */
 export function noExtraTrainingPlan(phases: TrainingPhase[]): TrainingPlan {
   return {
     phases: phases.map((p) => ({
       phase: p.key,
-      focus: 'Kein Zusatztraining',
+      focus: msg('Kein Zusatztraining'),
       explanation: NO_ROOM_TEXT,
       sessions: [],
     })),
     injuryNote: '',
-    generalTips: ['7–9 Stunden Schlaf pro Nacht', 'Plane bewusst lockere Tage ein, wenn du dich müde fühlst.'],
+    generalTips: [msg('7–9 Stunden Schlaf pro Nacht'), msg('Plane bewusst lockere Tage ein, wenn du dich müde fühlst.')],
     wuensche_umgesetzt: [],
     wuensche_nicht_umgesetzt: [],
   };
@@ -89,6 +91,8 @@ export interface GenerateOptions {
   feedback?: PlanFeedback | null;
   /** Bisheriger Plan als Kurzfassung für die Anpassung. */
   previous?: DisplayPlan | null;
+  /** Sprache der Texte im Plan (Standard: Deutsch). */
+  language?: Lang;
 }
 
 export async function generateTrainingPlan(
@@ -99,21 +103,21 @@ export async function generateTrainingPlan(
 ): Promise<GeneratedTraining> {
   const phases = calcPhases(profile, todayIso);
   if (phases.length === 0) {
-    throw new PlanGenerationError('Der Kampftag liegt nicht in der Zukunft.', 400);
+    throw new PlanGenerationError(msg('Der Kampftag liegt nicht in der Zukunft.'), 400);
   }
 
   // Kein Platz für Zusatztraining: ohne (bezahlten) KI-Aufruf direkt erklären.
   if (noRoomForExtra(profile)) return { plan: noExtraTrainingPlan(phases), phases };
 
   const system = buildTrainingSystem(profile, phases);
-  const messages: ConversationMessage[] = [{ role: 'user', content: buildTrainingUserPrompt(profile, phases, todayIso, options.feedback, options.previous) }];
+  const messages: ConversationMessage[] = [{ role: 'user', content: buildTrainingUserPrompt(profile, phases, todayIso, options.feedback, options.previous) + languageBlock(options.language) }];
   let lastErrors: string[] = [];
 
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const reply = await callModel(messages, system);
 
     if (reply.stopReason === 'refusal') {
-      throw new PlanGenerationError('Die KI hat die Anfrage abgelehnt. Bitte prüfe deine Freitext-Angaben.', 422);
+      throw new PlanGenerationError(msg('Die KI hat die Anfrage abgelehnt. Bitte prüfe deine Freitext-Angaben.'), 422);
     }
 
     if (reply.plan) {
@@ -133,7 +137,7 @@ export async function generateTrainingPlan(
 
   console.warn('[training-plan] Plan nach Korrektur weiter ungültig:', lastErrors);
   throw new PlanGenerationError(
-    'Die KI hat keinen Plan geliefert, der alle Sicherheitsregeln einhält. Bitte versuche es noch einmal.',
+    msg('Die KI hat keinen Plan geliefert, der alle Sicherheitsregeln einhält. Bitte versuche es noch einmal.'),
     502,
   );
 }

@@ -6,12 +6,12 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 
 import { Disclaimer } from '@/components/disclaimer';
 import { Button, Section } from '@/components/form';
-import { formatGermanDate } from '@/lib/profile-validation';
 import { loadProfile } from '@/lib/storage';
 import { themed } from '@/theme';
 import { COMEBACK_REASONS, EXPERIENCES, PAUSE_LENGTHS, WEEKDAYS, dietLabel, type FighterProfile } from '@/types/profile';
+import { num, showDate, t } from '@/i18n';
 
-const fmt = (n: number) => n.toLocaleString('de-DE');
+const fmt = (n: number) => num(n);
 
 function Row({ label, value }: { label: string; value: string }) {
   const styles = useStyles();
@@ -43,8 +43,8 @@ export default function DataScreen() {
   if (profile === null) {
     return (
       <View style={styles.center}>
-        <Text style={styles.empty}>Noch keine Daten gespeichert.</Text>
-        <Button title="Daten eingeben" onPress={() => router.replace('/eingabe')} />
+        <Text style={styles.empty}>{t('Noch keine Daten gespeichert.')}</Text>
+        <Button title={t('Daten eingeben')} onPress={() => router.replace('/eingabe')} />
       </View>
     );
   }
@@ -54,93 +54,93 @@ export default function DataScreen() {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Button
-        title="Meine Daten bearbeiten"
+        title={t('Meine Daten bearbeiten')}
         variant="secondary"
         onPress={() => router.push({ pathname: '/eingabe', params: { bearbeiten: '1' } })}
       />
 
-      <Section title="Kampf">
-        <Row label="Kampfsportart" value={profile.sport} />
-        <Row label="Kampfdatum" value={profile.fightDate ? formatGermanDate(profile.fightDate) : 'noch keins'} />
+      <Section title={t('Kampf')}>
+        <Row label={t('Kampfsportart')} value={t(profile.sport)} />
+        <Row label={t('Kampfdatum')} value={profile.fightDate ? showDate(profile.fightDate) : t('noch keins')} />
         {profile.weighInHoursBeforeFight !== null ? (
-          <Row label="Wiegen" value={`${fmt(profile.weighInHoursBeforeFight)} Std. vor dem Kampf`} />
+          <Row label={t('Wiegen')} value={t('{0} Std. vor dem Kampf', fmt(profile.weighInHoursBeforeFight))} />
         ) : null}
-        <Button title="Kampfdatum hat sich geändert" variant="secondary" onPress={() => router.push('/kampf-geaendert')} />
+        <Button title={t('Kampfdatum hat sich geändert')} variant="secondary" onPress={() => router.push('/kampf-geaendert')} />
       </Section>
 
-      <Section title="Körperdaten">
-        <Row label="Aktuelles Gewicht" value={`${fmt(profile.currentWeightKg)} kg`} />
-        <Row label="Zielgewicht" value={profile.targetWeightKg !== null ? `${fmt(profile.targetWeightKg)} kg` : '–'} />
-        <Row label="Größe" value={`${fmt(profile.heightCm)} cm`} />
+      <Section title={t('Körperdaten')}>
+        <Row label={t('Aktuelles Gewicht')} value={t('{0} kg', fmt(profile.currentWeightKg))} />
+        <Row label={t('Zielgewicht')} value={profile.targetWeightKg !== null ? t('{0} kg', fmt(profile.targetWeightKg)) : '–'} />
+        <Row label={t('Größe')} value={t('{0} cm', fmt(profile.heightCm))} />
         <Row
-          label="Körperfett"
-          value={profile.bodyFatPercent != null ? `${fmt(profile.bodyFatPercent)} %` : 'nicht angegeben (wird geschätzt)'}
+          label={t('Körperfett')}
+          value={profile.bodyFatPercent != null ? `${fmt(profile.bodyFatPercent)} %` : t('nicht angegeben (wird geschätzt)')}
         />
-        <Row label="Alter" value={`${profile.age} Jahre`} />
-        <Row label="Geschlecht" value={profile.sex === 'male' ? 'Männlich' : 'Weiblich'} />
+        <Row label={t('Alter')} value={t('{0} Jahre', profile.age)} />
+        <Row label={t('Geschlecht')} value={profile.sex === 'male' ? t('Männlich') : t('Weiblich')} />
       </Section>
 
-      <Section title="Trainingsstand">
-        <Row label="Erfahrung" value={EXPERIENCES.find((e) => e.value === (profile.experience ?? 'fortgeschritten'))?.label ?? '–'} />
+      <Section title={t('Trainingsstand')}>
+        <Row label={t('Erfahrung')} value={t(EXPERIENCES.find((e) => e.value === (profile.experience ?? 'fortgeschritten'))?.label ?? '–')} />
         <Row
-          label="Wiedereinstieg"
+          label={t('Wiedereinstieg')}
           value={
             profile.comeback
-              ? `${COMEBACK_REASONS.find((r) => r.value === profile.comeback!.reason)?.label.split(' (')[0]}, Pause ${PAUSE_LENGTHS.find((p) => p.value === profile.comeback!.pause)?.label}`
-              : 'Nein'
+              ? t('{0}, Pause {1}', t(COMEBACK_REASONS.find((r) => r.value === profile.comeback!.reason)?.label ?? '–').split(' (')[0], t(PAUSE_LENGTHS.find((p) => p.value === profile.comeback!.pause)?.label ?? '–'))
+              : t('Nein')
           }
         />
-        {profile.comeback?.note ? <Row label="Was war los" value={profile.comeback.note} /> : null}
+        {profile.comeback?.note ? <Row label={t('Was war los')} value={profile.comeback.note} /> : null}
         {profile.comeback && profile.comeback.reason !== 'sonstiges' ? (
-          <Row label="Freigabe" value={profile.comeback.clearance ? 'Ja' : 'Nein'} />
+          <Row label={t('Freigabe')} value={profile.comeback.clearance ? t('Ja') : t('Nein')} />
         ) : null}
       </Section>
 
-      <Section title="Reguläres Training">
+      <Section title={t('Reguläres Training')}>
         {profile.trainingSessions.length === 0 ? (
-          <Text style={styles.rowValue}>Keine festen Einheiten eingetragen.</Text>
+          <Text style={styles.rowValue}>{t('Keine festen Einheiten eingetragen.')}</Text>
         ) : (
           profile.trainingSessions.map((s) => (
             <Row
               key={s.id}
-              label={`${dayLabel(s.day)}, ${s.startTime} Uhr`}
-              value={`${s.durationMin} Min. · Intensität ${s.intensity}/10${s.type ? ` · ${s.type}` : ''}`}
+              label={t('{0}, {1} Uhr', t(dayLabel(s.day)), s.startTime)}
+              value={`${t('{0} Min. · Intensität {1}/10', s.durationMin, s.intensity)}${s.type ? ` · ${s.type}` : ''}`}
             />
           ))
         )}
       </Section>
 
-      <Section title="Zusatztraining">
-        <Row label="Ausrüstung" value={profile.equipment.join(', ') || '–'} />
-        <Row label="Verletzungen" value={profile.injuries || '–'} />
+      <Section title={t('Zusatztraining')}>
+        <Row label={t('Ausrüstung')} value={profile.equipment.map((e) => t(e)).join(', ') || '–'} />
+        <Row label={t('Verletzungen')} value={profile.injuries || '–'} />
       </Section>
 
-      <Section title="Ernährung & Weightcut">
-        <Row label="Ernährungsplan" value={profile.nutrition.wanted ? 'Ja' : 'Nein'} />
+      <Section title={t('Ernährung & Weightcut')}>
+        <Row label={t('Ernährungsplan')} value={profile.nutrition.wanted ? t('Ja') : t('Nein')} />
         {profile.nutrition.wanted ? (
           <>
-            <Row label="Ernährungsform" value={dietLabel(profile.nutrition)} />
-            <Row label="Unverträglichkeiten" value={profile.nutrition.intolerances.join(', ') || '–'} />
-            <Row label="Abneigungen" value={profile.nutrition.dislikes || '–'} />
-            <Row label="Mahlzeiten pro Tag" value={String(profile.nutrition.mealsPerDay ?? 4)} />
-            <Row label="Einkaufszettel" value={profile.nutrition.shoppingList ? 'Ja' : 'Nein'} />
+            <Row label={t('Ernährungsform')} value={t(dietLabel(profile.nutrition))} />
+            <Row label={t('Unverträglichkeiten')} value={profile.nutrition.intolerances.map((e) => t(e)).join(', ') || '–'} />
+            <Row label={t('Abneigungen')} value={profile.nutrition.dislikes || '–'} />
+            <Row label={t('Mahlzeiten pro Tag')} value={String(profile.nutrition.mealsPerDay ?? 4)} />
+            <Row label={t('Einkaufszettel')} value={profile.nutrition.shoppingList ? t('Ja') : t('Nein')} />
           </>
         ) : null}
         <Row
-          label="Weightcut"
+          label={t('Weightcut')}
           value={
             profile.fightDate === null
-              ? 'kein Kampfdatum'
+              ? t('kein Kampfdatum')
               : profile.weightCutWanted
                 ? profile.cutSupervised
-                  ? 'Ja, mit Betreuung'
-                  : 'Ja'
-                : 'Nein'
+                  ? t('Ja, mit Betreuung')
+                  : t('Ja')
+                : t('Nein')
           }
         />
       </Section>
 
-      <Section title="Deine Wünsche & Hinweise">
+      <Section title={t('Deine Wünsche & Hinweise')}>
         <Text style={styles.wishes}>{profile.wishes?.trim() ? profile.wishes : '–'}</Text>
       </Section>
 

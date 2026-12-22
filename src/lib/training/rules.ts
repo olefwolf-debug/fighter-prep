@@ -7,6 +7,7 @@ import type { FighterProfile } from '@/types/profile';
 
 import { availabilityHint } from './availability';
 import { needsConservativePlan } from './phases';
+import { t } from '@/i18n';
 
 /** Alle Freitexte, in denen Verletzungen/Beschwerden stehen können. */
 function injuryText(profile: FighterProfile): string {
@@ -17,7 +18,9 @@ function injuryText(profile: FighterProfile): string {
 
 /** Betroffene Körperregionen (aus „Verletzungen oder Beschwerden“ und dem Wiedereinstieg-Text). */
 export function injuredRegions(profile: FighterProfile): BodyRegion[] {
-  const text = ` ${normalize(injuryText(profile))} `;
+  const plain = normalize(injuryText(profile)).replace(/\b(back (to|into|in the gym)|((come|came|coming|get|got|getting|am|been) back))\b/g, ' ');
+  // Zusätzlich ohne Satzzeichen, damit ganze Wörter auch vor Komma oder Punkt erkannt werden.
+  const text = ` ${plain}  ${plain.replace(/[^a-z0-9]+/g, ' ')} `;
   return (Object.keys(INJURY_REGIONS) as BodyRegion[]).filter((r) =>
     INJURY_REGIONS[r].keywords.some((k) => text.includes(normalize(k))),
   );
@@ -57,18 +60,18 @@ export function trainingNotices(profile: FighterProfile): string[] {
   const notes: string[] = [];
   const c = profile.comeback;
   if ((profile.experience ?? 'fortgeschritten') === 'anfaenger') {
-    notes.push('Als Anfänger startest du mit weniger Umfang und Intensität. Saubere Technik geht vor Gewicht und Tempo.');
+    notes.push(t('Als Anfänger startest du mit weniger Umfang und Intensität. Saubere Technik geht vor Gewicht und Tempo.'));
   }
   if (c) {
-    notes.push('Wiedereinstieg: Die ersten Wochen sind bewusst leichter, danach steigert sich der Plan schrittweise. Keine Maximaltests am Anfang.');
+    notes.push(t('Wiedereinstieg: Die ersten Wochen sind bewusst leichter, danach steigert sich der Plan schrittweise. Keine Maximaltests am Anfang.'));
     if (c.reason === 'krankheit') {
-      notes.push('Bei Fieber, Brustschmerzen, Herzstolpern oder Atemnot nicht trainieren und ärztlich abklären lassen.');
+      notes.push(t('Bei Fieber, Brustschmerzen, Herzstolpern oder Atemnot nicht trainieren und ärztlich abklären lassen.'));
     }
     if (c.reason !== 'sonstiges' && c.clearance !== true) {
       notes.push(
         c.reason === 'verletzung'
-          ? 'Du hast noch keine ärztliche oder physiotherapeutische Freigabe: Lass das abklären, bevor du den betroffenen Bereich wieder belastest. Bis dahin ist dein Plan besonders vorsichtig.'
-          : 'Du hast noch keine ärztliche Freigabe: Lass dich nach einer schweren oder längeren Krankheit untersuchen, bevor du wieder voll trainierst. Bis dahin ist dein Plan besonders vorsichtig.',
+          ? t('Du hast noch keine ärztliche oder physiotherapeutische Freigabe: Lass das abklären, bevor du den betroffenen Bereich wieder belastest. Bis dahin ist dein Plan besonders vorsichtig.')
+          : t('Du hast noch keine ärztliche Freigabe: Lass dich nach einer schweren oder längeren Krankheit untersuchen, bevor du wieder voll trainierst. Bis dahin ist dein Plan besonders vorsichtig.'),
       );
     }
   }

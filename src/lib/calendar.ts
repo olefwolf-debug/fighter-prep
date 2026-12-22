@@ -1,24 +1,26 @@
 // Datumslogik für den Kalender und die Prüfung des Kampfdatums – an einer Stelle,
 // damit Kalender und Formularprüfung immer dieselben Grenzen verwenden.
 
+import { msg } from '@/i18n';
+
 const pad = (n: number) => String(n).padStart(2, '0');
 
 export const MONTH_NAMES = [
-  'Januar',
-  'Februar',
-  'März',
-  'April',
-  'Mai',
-  'Juni',
-  'Juli',
-  'August',
-  'September',
-  'Oktober',
-  'November',
-  'Dezember',
+  msg('Januar'),
+  msg('Februar'),
+  msg('März'),
+  msg('April'),
+  msg('Mai'),
+  msg('Juni'),
+  msg('Juli'),
+  msg('August'),
+  msg('September'),
+  msg('Oktober'),
+  msg('November'),
+  msg('Dezember'),
 ];
 
-export const WEEKDAY_SHORT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+export const WEEKDAY_SHORT = [msg('Mo'), msg('Di'), msg('Mi'), msg('Do'), msg('Fr'), msg('Sa'), msg('So')];
 
 /** Maximal so viele Jahre im Voraus kann ein Kampf liegen. */
 export const MAX_YEARS_AHEAD = 2;

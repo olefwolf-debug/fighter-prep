@@ -4,10 +4,21 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
+import { LanguageButton } from '@/components/language-button';
+import { t } from '@/i18n';
+import { LanguageProvider } from '@/i18n/provider';
 import { useScheme } from '@/lib/use-scheme';
 import { useColors } from '@/theme';
 
 export default function RootLayout() {
+  return (
+    <LanguageProvider>
+      <AppStack />
+    </LanguageProvider>
+  );
+}
+
+function AppStack() {
   const colors = useColors();
   const base = useScheme() === 'dark' ? DarkTheme : DefaultTheme;
   const theme = {
@@ -32,21 +43,21 @@ export default function RootLayout() {
           contentStyle: { backgroundColor: colors.background },
         }}
       >
-        <Stack.Screen name="index" options={{ title: 'Fighter Prep' }} />
-        <Stack.Screen name="eingabe" options={{ title: 'Deine Daten' }} />
-        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Heute' }} />
+        <Stack.Screen name="index" options={{ title: 'Fighter Prep', headerLeft: () => <LanguageButton /> }} />
+        <Stack.Screen name="eingabe" options={{ title: t('Deine Daten') }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: t('Heute') }} />
         {/* Vom Kalender aus dreht sich die Seite selbst herein. */}
         <Stack.Screen
           name="trainingsplan"
-          options={({ route }) => ({ title: 'Trainingsplan', animation: (route.params as { von?: string } | undefined)?.von === 'kalender' ? 'none' : 'default' })}
+          options={({ route }) => ({ title: t('Trainingsplan'), animation: (route.params as { von?: string } | undefined)?.von === 'kalender' ? 'none' : 'default' })}
         />
-        <Stack.Screen name="plan-anpassen" options={{ title: 'Plan anpassen' }} />
-        <Stack.Screen name="ernaehrung-anpassen" options={{ title: 'Ernährungsplan anpassen' }} />
-        <Stack.Screen name="einkaufszettel" options={{ title: 'Einkaufszettel' }} />
-        <Stack.Screen name="gewicht" options={{ title: 'Gewichts-Tagebuch' }} />
-        <Stack.Screen name="weightcut" options={{ title: 'Weightcut-Anleitung' }} />
-        <Stack.Screen name="sauna-bad" options={{ title: 'Sauna oder heißes Bad' }} />
-        <Stack.Screen name="kampf-geaendert" options={{ title: 'Kampfdatum geändert' }} />
+        <Stack.Screen name="plan-anpassen" options={{ title: t('Plan anpassen') }} />
+        <Stack.Screen name="ernaehrung-anpassen" options={{ title: t('Ernährungsplan anpassen') }} />
+        <Stack.Screen name="einkaufszettel" options={{ title: t('Einkaufszettel') }} />
+        <Stack.Screen name="gewicht" options={{ title: t('Gewichts-Tagebuch') }} />
+        <Stack.Screen name="weightcut" options={{ title: t('Weightcut-Anleitung') }} />
+        <Stack.Screen name="sauna-bad" options={{ title: t('Sauna oder heißes Bad') }} />
+        <Stack.Screen name="kampf-geaendert" options={{ title: t('Kampfdatum geändert') }} />
       </Stack>
     </ThemeProvider>
   );

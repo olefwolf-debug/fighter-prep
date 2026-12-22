@@ -17,6 +17,7 @@ import { loadNutritionPlan, loadProfile, loadTrainingPlan, loadWeightProgress, l
 import type { WeightProgress } from '@/lib/weight/progress';
 import { radius, themed, useColors } from '@/theme';
 import type { FighterProfile } from '@/types/profile';
+import { t } from '@/i18n';
 
 export default function AdjustNutritionScreen() {
   const styles = useStyles();
@@ -53,8 +54,8 @@ export default function AdjustNutritionScreen() {
   if (!profile || !stored) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>Es gibt noch keinen Ernährungsplan zum Anpassen.</Text>
-        <Button title="Zum Ernährungsplan" onPress={() => router.dismissTo('/ernaehrungsplan')} />
+        <Text style={styles.muted}>{t('Es gibt noch keinen Ernährungsplan zum Anpassen.')}</Text>
+        <Button title={t('Zum Ernährungsplan')} onPress={() => router.dismissTo('/ernaehrungsplan')} />
       </View>
     );
   }
@@ -73,7 +74,7 @@ export default function AdjustNutritionScreen() {
       await saveNutritionPlan({ ...result, profile, createdAt: new Date().toISOString(), version: stored.version + 1 });
       router.dismissTo('/ernaehrungsplan');
     } catch (e) {
-      setError(`${e instanceof Error ? e.message : 'Unbekannter Fehler.'} Dein bisheriger Ernährungsplan bleibt unverändert.`);
+      setError(t('{0} Dein bisheriger Ernährungsplan bleibt unverändert.', e instanceof Error ? e.message : t('Unbekannter Fehler.')));
       setLoading(false);
     }
   };
@@ -86,48 +87,42 @@ export default function AdjustNutritionScreen() {
         </View>
       ) : null}
 
-      <Section title="Was soll sich ändern?" hint="Nur der Ernährungsplan wird neu erstellt. Deine Tagesziele bleiben gleich.">
-        <MultiChips label="Ernährung" options={NUTRITION_FEEDBACK.map((f) => f.label)} values={chosen} onChange={setChosen} />
+      <Section title={t('Was soll sich ändern?')} hint={t('Nur der Ernährungsplan wird neu erstellt. Deine Tagesziele bleiben gleich.')}>
+        <MultiChips label={t('Ernährung')} options={NUTRITION_FEEDBACK.map((f) => f.label)} values={chosen} onChange={setChosen} />
         <TextField
-          label="Was passt nicht?"
+          label={t('Was passt nicht?')}
           optional
           value={text}
           onChangeText={setText}
           maxLength={INPUT_LIMITS.note}
           counter
           multiline
-          placeholder="z. B. mittags nur kalte Gerichte, kein Fisch zum Frühstück"
-          hint="Sicherheitsgrenzen und Kalorienziele können hierüber nicht verändert werden."
+          placeholder={t('z. B. mittags nur kalte Gerichte, kein Fisch zum Frühstück')}
+          hint={t('Sicherheitsgrenzen und Kalorienziele können hierüber nicht verändert werden.')}
         />
       </Section>
 
       <View style={styles.infoBox}>
-        <Text style={styles.infoText}>
-          Allergien, Lebensmittel, die du nicht magst, Ernährungsform oder Anzahl der Mahlzeiten änderst du dauerhaft unter „Meine Daten
-          bearbeiten“. Danach erstellst du auf der Seite „Ernährungsplan“ nur den Ernährungsplan neu.
-        </Text>
-        <Text style={styles.infoText}>
-          Dein Gewicht verändert sich nicht wie geplant? Die Kalorienziele passt die App selbst an, nicht die KI. Trage dafür
-          dein Gewicht im Gewichts-Tagebuch ein.
-        </Text>
+        <Text style={styles.infoText}>{t('Allergien, Lebensmittel, die du nicht magst, Ernährungsform oder Anzahl der Mahlzeiten änderst du dauerhaft unter „Meine Daten bearbeiten“. Danach erstellst du auf der Seite „Ernährungsplan“ nur den Ernährungsplan neu.')}</Text>
+        <Text style={styles.infoText}>{t('Dein Gewicht verändert sich nicht wie geplant? Die Kalorienziele passt die App selbst an, nicht die KI. Trage dafür dein Gewicht im Gewichts-Tagebuch ein.')}</Text>
       </View>
 
       {left !== null ? (
         <Text style={styles.small}>
-          {limitReached ? 'Für heute sind keine neuen Pläne mehr möglich. Morgen geht es wieder.' : `Heute noch ${left} neue Pläne möglich.`}
+          {limitReached ? t('Für heute sind keine neuen Pläne mehr möglich. Morgen geht es wieder.') : t('Heute noch {0} neue Pläne möglich.', left)}
         </Text>
       ) : null}
 
       {loading ? (
         <View style={styles.infoBox}>
           <ActivityIndicator color={colors.primary} />
-          <Text style={styles.infoTextCenter}>Dein angepasster Ernährungsplan wird erstellt und nachgerechnet (2–3 Minuten).</Text>
+          <Text style={styles.infoTextCenter}>{t('Dein angepasster Ernährungsplan wird erstellt und nachgerechnet (2–3 Minuten).')}</Text>
         </View>
       ) : null}
 
-      <Button title={loading ? 'Wird erstellt …' : 'Neuen Ernährungsplan erstellen'} onPress={submit} disabled={empty || loading || limitReached} />
-      <Button title="Meine Daten bearbeiten" variant="secondary" onPress={() => router.push({ pathname: '/eingabe', params: { bearbeiten: '1' } })} disabled={loading} />
-      <Button title="Abbrechen" variant="secondary" onPress={() => router.back()} disabled={loading} />
+      <Button title={loading ? t('Wird erstellt …') : t('Neuen Ernährungsplan erstellen')} onPress={submit} disabled={empty || loading || limitReached} />
+      <Button title={t('Meine Daten bearbeiten')} variant="secondary" onPress={() => router.push({ pathname: '/eingabe', params: { bearbeiten: '1' } })} disabled={loading} />
+      <Button title={t('Abbrechen')} variant="secondary" onPress={() => router.back()} disabled={loading} />
     </ScrollView>
   );
 }

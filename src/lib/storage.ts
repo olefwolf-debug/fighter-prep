@@ -3,6 +3,7 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { isLang, type Lang } from '@/i18n';
 import { migrateDraft, migrateProfile, migrateStoredPlan } from '@/lib/migrate';
 import type { NutritionWeek } from '@/lib/nutrition/day-targets';
 import { NutritionPlanSchema, type NutritionPlan } from '@/lib/nutrition/plan-schema';
@@ -15,6 +16,7 @@ import { parseDiary, progressOf, validKg, withStart, type WeightDiary } from '@/
 import { isValidTime } from '@/lib/profile-validation';
 import type { FighterProfile, ProfileDraft } from '@/types/profile';
 
+const LANGUAGE_KEY = 'fighterprep:language:v1';
 const DRAFT_KEY = 'fighterprep:draft:v1';
 const PROFILE_KEY = 'fighterprep:profile:v1';
 const TRAINING_KEY = 'fighterprep:training:v1';
@@ -42,6 +44,8 @@ export interface StoredTrainingPlan {
   profile: FighterProfile;
   /** Fortlaufende Nummer (1 = erster Plan). Fehlt in alten Plänen → 1. */
   version?: number;
+  /** Sprache, in der die KI den Plan geschrieben hat. Fehlt in alten Plänen → Deutsch. */
+  lang?: Lang;
 }
 
 async function load(key: string): Promise<unknown> {
@@ -69,6 +73,13 @@ async function remove(...keys: string[]): Promise<void> {
   }
 }
 
+/** Gewählte Sprache (null = noch keine gewählt → Sprache des Geräts). */
+export const loadLanguage = async (): Promise<Lang | null> => {
+  const saved = await load(LANGUAGE_KEY);
+  return isLang(saved) ? saved : null;
+};
+export const saveLanguage = (language: Lang) => save(LANGUAGE_KEY, language);
+
 export const loadDraft = async () => migrateDraft(await load(DRAFT_KEY));
 export const saveDraft = (draft: ProfileDraft) => save(DRAFT_KEY, draft);
 export const loadProfile = async () => migrateProfile(await load(PROFILE_KEY));
@@ -89,6 +100,8 @@ export interface StoredNutritionPlan {
   /** Das Profil, mit dem der Plan erstellt wurde – um Änderungen zu erkennen. */
   profile: FighterProfile;
   version: number;
+  /** Sprache, in der die KI den Plan geschrieben hat. Fehlt in alten Plänen → Deutsch. */
+  lang?: Lang;
 }
 
 export async function loadNutritionPlan(): Promise<StoredNutritionPlan | null> {

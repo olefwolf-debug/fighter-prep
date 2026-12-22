@@ -6,7 +6,7 @@ import { darkColors, lightColors } from '@/theme';
 // Hintergrund schon vor dem Laden der App passend zu hell oder dunkel.
 const PAGE = `body{background:${lightColors.background}}@media (prefers-color-scheme:dark){body{background:${darkColors.background}}}`;
 
-// Grundgerüst der Webseite (nur Web): setzt die Sprache auf Deutsch.
+// Grundgerüst der Webseite (nur Web). Startet mit Deutsch; der LanguageProvider setzt lang auf die gewählte Sprache.
 // headNodes/bodyNodes enthalten Styles und App-Scripts – ohne sie lädt die App nicht.
 export default function Root({ children }: PropsWithChildren) {
   const { htmlAttributes, bodyAttributes, headNodes, bodyNodes } = useServerDocumentContext();

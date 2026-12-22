@@ -12,6 +12,7 @@ import { promptSafe } from '@/lib/free-text';
 
 import { APP_STANDARD, type Ref } from '@/config/sources';
 import type { MethodId } from '@/config/training-methods';
+import { decimal, msg, t } from '@/i18n';
 
 export { APP_STANDARD, SOURCE_IDS, type Ref, type SourceId } from '@/config/sources';
 
@@ -114,9 +115,9 @@ const BOXEN: SportProfile = {
   label: 'Boxen',
   style: 'schlag',
   formats: [
-    { label: 'Amateur (Elite/Jugend)', rounds: 3, roundSec: 180, restSec: 60, ref: ['iba2026'] },
-    { label: 'Amateur (Junioren)', rounds: 3, roundSec: 120, restSec: 60, ref: ['iba2026'] },
-    { label: 'Profi (Titelkampf, bis zu)', rounds: 12, roundSec: 180, restSec: 60, ref: ['wbc2024'] },
+    { label: msg('Amateur (Elite/Jugend)'), rounds: 3, roundSec: 180, restSec: 60, ref: ['iba2026'] },
+    { label: msg('Amateur (Junioren)'), rounds: 3, roundSec: 120, restSec: 60, ref: ['iba2026'] },
+    { label: msg('Profi (Titelkampf, bis zu)'), rounds: 12, roundSec: 180, restSec: 60, ref: ['wbc2024'] },
   ],
   boutsPerDay: { min: 1, max: 1, ref: [A] },
   qualities: {
@@ -183,8 +184,8 @@ const MMA: SportProfile = {
   label: 'MMA',
   style: 'gemischt',
   formats: [
-    { label: 'Standardkampf', rounds: 3, roundSec: 300, restSec: 60, ref: ['abc2026'] },
-    { label: 'Titel- oder Hauptkampf', rounds: 5, roundSec: 300, restSec: 60, ref: ['abc2026'] },
+    { label: msg('Standardkampf'), rounds: 3, roundSec: 300, restSec: 60, ref: ['abc2026'] },
+    { label: msg('Titel- oder Hauptkampf'), rounds: 5, roundSec: 300, restSec: 60, ref: ['abc2026'] },
   ],
   boutsPerDay: { min: 1, max: 1, ref: ['abc2026'] },
   qualities: {
@@ -254,7 +255,7 @@ const KICKBOXEN: SportProfile = {
   label: 'Kickboxen',
   style: 'schlag',
   formats: [
-    { label: 'Ringsport (K1, Low Kick, Full Contact), Junioren und Senioren', rounds: 3, roundSec: 120, restSec: 60, ref: ['wako2022'] },
+    { label: msg('Ringsport (K1, Low Kick, Full Contact), Junioren und Senioren'), rounds: 3, roundSec: 120, restSec: 60, ref: ['wako2022'] },
   ],
   boutsPerDay: { min: 1, max: 1, ref: [A] },
   qualities: {
@@ -323,8 +324,8 @@ const MUAY_THAI: SportProfile = {
   label: 'Muay Thai',
   style: 'schlag',
   formats: [
-    { label: 'Amateur Elite', rounds: 3, roundSec: 180, restSec: 60, ref: ['ifma2026'] },
-    { label: 'Amateur U18', rounds: 3, roundSec: 120, restSec: 60, ref: ['ifma2026'] },
+    { label: msg('Amateur Elite'), rounds: 3, roundSec: 180, restSec: 60, ref: ['ifma2026'] },
+    { label: msg('Amateur U18'), rounds: 3, roundSec: 120, restSec: 60, ref: ['ifma2026'] },
   ],
   boutsPerDay: { min: 1, max: 3, ref: ['ifma2026'] },
   qualities: {
@@ -396,8 +397,8 @@ const RINGEN: SportProfile = {
   label: 'Ringen',
   style: 'grappling',
   formats: [
-    { label: 'U20, U23 und Senioren', rounds: 2, roundSec: 180, restSec: 30, note: 'mind. 20 Min. Pause zwischen zwei Kämpfen; Gewichtsklasse über 2 Tage', ref: ['uww2026'] },
-    { label: 'U15 und U17', rounds: 2, roundSec: 120, restSec: 30, ref: ['uww2026'] },
+    { label: msg('U20, U23 und Senioren'), rounds: 2, roundSec: 180, restSec: 30, note: 'mind. 20 Min. Pause zwischen zwei Kämpfen; Gewichtsklasse über 2 Tage', ref: ['uww2026'] },
+    { label: msg('U15 und U17'), rounds: 2, roundSec: 120, restSec: 30, ref: ['uww2026'] },
   ],
   boutsPerDay: { min: 1, max: 5, ref: ['uww2026', A] },
   qualities: {
@@ -467,7 +468,7 @@ const JUDO: SportProfile = {
   label: 'Judo',
   style: 'grappling',
   formats: [
-    { label: 'Senioren, Junioren, Kadetten', rounds: 1, roundSec: 240, restSec: 0, note: 'bei Gleichstand Golden Score ohne Zeitlimit; Wiegen am Vortag', ref: ['ijf2023', 'bja2026'] },
+    { label: msg('Senioren, Junioren, Kadetten'), rounds: 1, roundSec: 240, restSec: 0, note: 'bei Gleichstand Golden Score ohne Zeitlimit; Wiegen am Vortag', ref: ['ijf2023', 'bja2026'] },
   ],
   boutsPerDay: { min: 1, max: 6, ref: ['ijf2023', A] },
   qualities: {
@@ -536,12 +537,12 @@ const BJJ: SportProfile = {
   label: 'BJJ',
   style: 'grappling',
   formats: [
-    { label: 'Erwachsene Weißgurt', rounds: 1, roundSec: 300, restSec: 0, ref: ['ibjjf2024'] },
-    { label: 'Erwachsene Blaugurt', rounds: 1, roundSec: 360, restSec: 0, ref: ['ibjjf2024'] },
-    { label: 'Erwachsene Lilagurt', rounds: 1, roundSec: 420, restSec: 0, ref: ['ibjjf2024'] },
-    { label: 'Erwachsene Braungurt', rounds: 1, roundSec: 480, restSec: 0, ref: ['ibjjf2024'] },
-    { label: 'Erwachsene Schwarzgurt', rounds: 1, roundSec: 600, restSec: 0, ref: ['ibjjf2024'] },
-    { label: 'Juvenile (16–17)', rounds: 1, roundSec: 300, restSec: 0, ref: ['ibjjf2024'] },
+    { label: msg('Erwachsene Weißgurt'), rounds: 1, roundSec: 300, restSec: 0, ref: ['ibjjf2024'] },
+    { label: msg('Erwachsene Blaugurt'), rounds: 1, roundSec: 360, restSec: 0, ref: ['ibjjf2024'] },
+    { label: msg('Erwachsene Lilagurt'), rounds: 1, roundSec: 420, restSec: 0, ref: ['ibjjf2024'] },
+    { label: msg('Erwachsene Braungurt'), rounds: 1, roundSec: 480, restSec: 0, ref: ['ibjjf2024'] },
+    { label: msg('Erwachsene Schwarzgurt'), rounds: 1, roundSec: 600, restSec: 0, ref: ['ibjjf2024'] },
+    { label: msg('Juvenile (16–17)'), rounds: 1, roundSec: 300, restSec: 0, ref: ['ibjjf2024'] },
   ],
   boutsPerDay: { min: 4, max: 6, ref: ['andreato2017'] },
   qualities: {
@@ -790,12 +791,12 @@ export function fightFormatPlan(profile: SportProfile, own?: { rounds: number; r
   return { rounds: own.rounds, roundSec, restSec, nearest, custom, conditioning, intensityHint };
 }
 
-const fmtMin = (m: number) => String(m).replace('.', ',');
+const fmtMin = (m: number) => decimal(m);
 
 /** Kurzbeschreibung eines Formats, z. B. „3 × 3 Min., 1 Min. Pause“. */
 export function formatLabel(rounds: number, roundSec: number, restSec: number): string {
   const min = fmtMin(roundSec / 60);
-  if (rounds <= 1) return `1 Kampf × ${min} Min.`;
-  const rest = restSec >= 60 ? `${fmtMin(restSec / 60)} Min.` : `${restSec} s`;
-  return `${rounds} × ${min} Min., ${rest} Pause`;
+  if (rounds <= 1) return t('1 Kampf × {0} Min.', min);
+  const rest = restSec >= 60 ? t('{0} Min.', fmtMin(restSec / 60)) : `${restSec} s`;
+  return t('{0} × {1} Min., {2} Pause', rounds, min, rest);
 }

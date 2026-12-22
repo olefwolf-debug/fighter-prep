@@ -7,6 +7,7 @@ import { APP_STANDARD, type Ref } from '@/config/sources';
 import type { PhaseKey } from '@/config/training-config';
 import type { SessionKind } from '@/lib/training/session-kinds';
 import type { Experience } from '@/types/profile';
+import { msg } from '@/i18n';
 
 export const METHOD_IDS = [
   'maximalkraft_schwer', 'kraft_grundlage', 'schnellkraft_kontrast', 'plyometrie', 'ballistik_medizinball', 'rotation_explosiv',
@@ -67,7 +68,7 @@ const ALL_LOAD: PhaseKey[] = ['einstieg', 'aufbau', 'spezifik', 'peak', 'vortape
 export const TRAINING_METHODS: Record<MethodId, TrainingMethod> = {
   maximalkraft_schwer: {
     id: 'maximalkraft_schwer',
-    label: 'Maximalkraft (schwer, wenige Wiederholungen)',
+    label: msg('Maximalkraft (schwer, wenige Wiederholungen)'),
     goal: 'Maximalkraft steigern, Grundlage für Schnellkraft',
     kinds: ['kraft'],
     params: { sets: [2, 5], reps: [2, 6], loadPct1RM: [80, 90], rir: [1, 3], restSec: [180, 300], intensity: [7, 8], perWeek: [1, 2] },
@@ -81,7 +82,7 @@ export const TRAINING_METHODS: Record<MethodId, TrainingMethod> = {
   },
   kraft_grundlage: {
     id: 'kraft_grundlage',
-    label: 'Kraft-Grundlage (mittlere Last, saubere Technik)',
+    label: msg('Kraft-Grundlage (mittlere Last, saubere Technik)'),
     goal: 'Kraft und Technik aufbauen (Anfänger, Jugendliche, Wiedereinstieg)',
     kinds: ['kraft'],
     params: { sets: [2, 3], reps: [8, 12], rir: [2, 4], restSec: [60, 120], intensity: [5, 7], perWeek: [1, 2] },
@@ -93,7 +94,7 @@ export const TRAINING_METHODS: Record<MethodId, TrainingMethod> = {
   },
   schnellkraft_kontrast: {
     id: 'schnellkraft_kontrast',
-    label: 'Schnellkraft mit Lasten (explosiv)',
+    label: msg('Schnellkraft mit Lasten (explosiv)'),
     goal: 'Kraft schnell entfalten (Schlag, Tritt, Wurf, Takedown)',
     kinds: ['kraft'],
     params: { sets: [3, 5], reps: [3, 6], loadPct1RM: [30, 70], rir: [3, 5], restSec: [120, 240], intensity: [6, 8], perWeek: [1, 2] },
@@ -106,7 +107,7 @@ export const TRAINING_METHODS: Record<MethodId, TrainingMethod> = {
   },
   plyometrie: {
     id: 'plyometrie',
-    label: 'Sprungtraining (Plyometrie)',
+    label: msg('Sprungtraining (Plyometrie)'),
     goal: 'Schnellkraft der Beine, Sprung- und Antrittskraft',
     kinds: ['kraft', 'intervalle'],
     params: { sets: [3, 6], reps: [5, 10], restSec: [60, 180], intensity: [6, 8], perWeek: [1, 2] },
@@ -118,7 +119,7 @@ export const TRAINING_METHODS: Record<MethodId, TrainingMethod> = {
   },
   ballistik_medizinball: {
     id: 'ballistik_medizinball',
-    label: 'Medizinball-Würfe (ballistisch)',
+    label: msg('Medizinball-Würfe (ballistisch)'),
     goal: 'Schnellkraft Oberkörper und Rumpf mit leichter Last',
     kinds: ['kraft'],
     params: { sets: [3, 5], reps: [3, 8], restSec: [60, 120], intensity: [5, 7], perWeek: [1, 3] },
@@ -130,7 +131,7 @@ export const TRAINING_METHODS: Record<MethodId, TrainingMethod> = {
   },
   rotation_explosiv: {
     id: 'rotation_explosiv',
-    label: 'Explosive Rotation',
+    label: msg('Explosive Rotation'),
     goal: 'Kraftübertragung aus Hüfte und Rumpf (Schlag, Tritt, Wurf)',
     kinds: ['kraft'],
     params: { sets: [2, 4], reps: [4, 8], restSec: [60, 120], intensity: [5, 7], perWeek: [1, 2] },
@@ -142,7 +143,7 @@ export const TRAINING_METHODS: Record<MethodId, TrainingMethod> = {
   },
   runden_hiit: {
     id: 'runden_hiit',
-    label: 'Runden-Intervalle im Kampfformat',
+    label: msg('Runden-Intervalle im Kampfformat'),
     goal: 'Wiederholte Hochintensität und Erholung zwischen Runden',
     kinds: ['intervalle'],
     params: { workSec: [60, 600], restSec: [30, 300], sets: [2, 6], intensity: [7, 9], perWeek: [1, 2] },
@@ -154,7 +155,7 @@ export const TRAINING_METHODS: Record<MethodId, TrainingMethod> = {
   },
   sprint_intervalle: {
     id: 'sprint_intervalle',
-    label: 'Kurze Sprints (wiederholt)',
+    label: msg('Kurze Sprints (wiederholt)'),
     goal: 'Anaerobe Leistung, schnelle Erholung zwischen Aktionen',
     kinds: ['intervalle'],
     params: { workSec: [5, 30], restSec: [30, 180], sets: [6, 12], intensity: [8, 9], perWeek: [1, 2] },
@@ -166,7 +167,7 @@ export const TRAINING_METHODS: Record<MethodId, TrainingMethod> = {
   },
   grundlagenausdauer: {
     id: 'grundlagenausdauer',
-    label: 'Lockere Grundlagenausdauer',
+    label: msg('Lockere Grundlagenausdauer'),
     goal: 'Aerobe Basis und aktive Erholung',
     kinds: ['ausdauer', 'regeneration'],
     params: { durationMin: [20, 45], intensity: [3, 5], perWeek: [1, 2] },
@@ -178,7 +179,7 @@ export const TRAINING_METHODS: Record<MethodId, TrainingMethod> = {
   },
   tempo_intervalle: {
     id: 'tempo_intervalle',
-    label: 'Lange Intervalle (z. B. 4 × 4 Min.)',
+    label: msg('Lange Intervalle (z. B. 4 × 4 Min.)'),
     goal: 'VO2max und aerobe Grundlage steigern',
     kinds: ['intervalle', 'ausdauer'],
     params: { workSec: [120, 240], restSec: [120, 180], sets: [3, 5], intensity: [7, 8], perWeek: [1, 2] },
@@ -190,7 +191,7 @@ export const TRAINING_METHODS: Record<MethodId, TrainingMethod> = {
   },
   isometrie_halten: {
     id: 'isometrie_halten',
-    label: 'Isometrisches Halten',
+    label: msg('Isometrisches Halten'),
     goal: 'Haltekraft (Clinch, Griff, Positionen am Boden), Sehnen',
     kinds: ['kraft'],
     params: { sets: [3, 5], holdSec: [5, 30], restSec: [60, 120], intensity: [5, 8], perWeek: [1, 3] },
@@ -202,7 +203,7 @@ export const TRAINING_METHODS: Record<MethodId, TrainingMethod> = {
   },
   kraftausdauer_zirkel: {
     id: 'kraftausdauer_zirkel',
-    label: 'Kraftausdauer-Zirkel',
+    label: msg('Kraftausdauer-Zirkel'),
     goal: 'Lokale Kraftausdauer',
     kinds: ['kraft', 'intervalle'],
     params: { sets: [2, 3], reps: [12, 20], loadPct1RM: [40, 60], restSec: [30, 90], intensity: [6, 7], perWeek: [1, 1] },
@@ -214,7 +215,7 @@ export const TRAINING_METHODS: Record<MethodId, TrainingMethod> = {
   },
   griff_training: {
     id: 'griff_training',
-    label: 'Griffkraft und Griffausdauer',
+    label: msg('Griffkraft und Griffausdauer'),
     goal: 'Griff für Gi, Clinch und Kontrolle',
     kinds: ['kraft'],
     params: { sets: [2, 4], holdSec: [10, 45], restSec: [60, 120], intensity: [5, 7], perWeek: [1, 2] },
@@ -226,7 +227,7 @@ export const TRAINING_METHODS: Record<MethodId, TrainingMethod> = {
   },
   nacken_isometrie: {
     id: 'nacken_isometrie',
-    label: 'Nacken isometrisch',
+    label: msg('Nacken isometrisch'),
     goal: 'Nackenkraft in alle Richtungen',
     kinds: ['kraft'],
     params: { sets: [2, 3], holdSec: [5, 15], restSec: [30, 60], intensity: [3, 5], perWeek: [1, 3] },
@@ -238,7 +239,7 @@ export const TRAINING_METHODS: Record<MethodId, TrainingMethod> = {
   },
   rumpf_anti_rotation: {
     id: 'rumpf_anti_rotation',
-    label: 'Rumpf: Anti-Rotation und Stabilität',
+    label: msg('Rumpf: Anti-Rotation und Stabilität'),
     goal: 'Stabiler Rumpf, Schutz des unteren Rückens',
     kinds: ['kraft', 'mobilitaet'],
     params: { sets: [2, 4], reps: [6, 12], holdSec: [10, 30], restSec: [30, 90], intensity: [3, 6], perWeek: [1, 3] },
@@ -250,7 +251,7 @@ export const TRAINING_METHODS: Record<MethodId, TrainingMethod> = {
   },
   mobilitaet: {
     id: 'mobilitaet',
-    label: 'Mobilität und Beweglichkeit',
+    label: msg('Mobilität und Beweglichkeit'),
     goal: 'Bewegungsumfang für Tritte, Guard, Positionen; Erholung',
     kinds: ['mobilitaet', 'regeneration'],
     params: { durationMin: [10, 25], intensity: [1, 3], perWeek: [1, 4] },

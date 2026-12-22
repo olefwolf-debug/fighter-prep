@@ -1,82 +1,84 @@
 // Datentypen für die Eingaben eines Kämpfers.
 
+import { msg } from '@/i18n';
+
 export type Sex = 'male' | 'female';
 export type Weekday = 'mo' | 'di' | 'mi' | 'do' | 'fr' | 'sa' | 'so';
 export type DietType = 'omnivor' | 'vegetarisch' | 'vegan' | 'pescetarisch' | 'halal' | 'andere';
 
 export const WEEKDAYS: { value: Weekday; label: string }[] = [
-  { value: 'mo', label: 'Mo' },
-  { value: 'di', label: 'Di' },
-  { value: 'mi', label: 'Mi' },
-  { value: 'do', label: 'Do' },
-  { value: 'fr', label: 'Fr' },
-  { value: 'sa', label: 'Sa' },
-  { value: 'so', label: 'So' },
+  { value: 'mo', label: msg('Mo') },
+  { value: 'di', label: msg('Di') },
+  { value: 'mi', label: msg('Mi') },
+  { value: 'do', label: msg('Do') },
+  { value: 'fr', label: msg('Fr') },
+  { value: 'sa', label: msg('Sa') },
+  { value: 'so', label: msg('So') },
 ];
 
 // „Andere“ ist bewusst entfernt (Entscheidung Ole, 21.12.2026): Nur Sportarten mit geprüftem Sportprofil,
 // damit keine Fehler im Training entstehen.
-export const SPORTS = ['Boxen', 'MMA', 'Kickboxen', 'Muay Thai', 'Ringen', 'Judo', 'BJJ'] as const;
+export const SPORTS = [msg('Boxen'), msg('MMA'), msg('Kickboxen'), msg('Muay Thai'), msg('Ringen'), msg('Judo'), msg('BJJ')] as const;
 export type Sport = (typeof SPORTS)[number];
 
 /** Gehört die Sportart zur Liste? Alte Profile können noch eine selbst eingetragene Sportart haben. */
 export const isKnownSport = (s: string): s is Sport => (SPORTS as readonly string[]).includes(s);
 
-export const EQUIPMENT = [
-  'Nur Körpergewicht',
-  'Kurzhanteln',
-  'Langhantel',
-  'Kettlebell',
-  'Springseil',
-  'Sandsack',
-  'Klimmzugstange',
-  'Medizinball',
-  'Widerstandsband',
-  'Seil / Handtuch',
-  'Laufband / Ergometer',
-  'Rudergerät',
-  'Assault Bike',
-  'Komplettes Fitnessstudio',
+export const EQUIPMENT: string[] = [
+  msg('Nur Körpergewicht'),
+  msg('Kurzhanteln'),
+  msg('Langhantel'),
+  msg('Kettlebell'),
+  msg('Springseil'),
+  msg('Sandsack'),
+  msg('Klimmzugstange'),
+  msg('Medizinball'),
+  msg('Widerstandsband'),
+  msg('Seil / Handtuch'),
+  msg('Laufband / Ergometer'),
+  msg('Rudergerät'),
+  msg('Assault Bike'),
+  msg('Komplettes Fitnessstudio'),
 ];
 
 export const DIETS: { value: DietType; label: string }[] = [
-  { value: 'omnivor', label: 'Alles' },
-  { value: 'vegetarisch', label: 'Vegetarisch' },
-  { value: 'vegan', label: 'Vegan' },
-  { value: 'pescetarisch', label: 'Pescetarisch' },
-  { value: 'halal', label: 'Halal' },
-  { value: 'andere', label: 'Andere' },
+  { value: 'omnivor', label: msg('Alles') },
+  { value: 'vegetarisch', label: msg('Vegetarisch') },
+  { value: 'vegan', label: msg('Vegan') },
+  { value: 'pescetarisch', label: msg('Pescetarisch') },
+  { value: 'halal', label: msg('Halal') },
+  { value: 'andere', label: msg('Andere') },
 ];
 
 /** Lesbarer Name der Ernährungsform – bei "Andere" der selbst eingetragene Text. */
 export function dietLabel(nutrition: FighterProfile['nutrition']): string {
   if (!nutrition.diet) return '–';
-  if (nutrition.diet === 'andere') return nutrition.dietCustom?.trim() || 'Andere';
+  if (nutrition.diet === 'andere') return nutrition.dietCustom?.trim() || msg('Andere');
   return DIETS.find((d) => d.value === nutrition.diet)?.label ?? nutrition.diet;
 }
 
 /** Erfahrungsstand im Kampfsport. */
 export type Experience = 'anfaenger' | 'fortgeschritten' | 'wettkampf';
 export const EXPERIENCES: { value: Experience; label: string }[] = [
-  { value: 'anfaenger', label: 'Anfänger' },
-  { value: 'fortgeschritten', label: 'Fortgeschritten' },
-  { value: 'wettkampf', label: 'Wettkampferfahren' },
+  { value: 'anfaenger', label: msg('Anfänger') },
+  { value: 'fortgeschritten', label: msg('Fortgeschritten') },
+  { value: 'wettkampf', label: msg('Wettkampferfahren') },
 ];
 
 /** Wiedereinstieg nach einer Pause. */
 export type ComebackReason = 'verletzung' | 'krankheit' | 'sonstiges';
 export const COMEBACK_REASONS: { value: ComebackReason; label: string }[] = [
-  { value: 'verletzung', label: 'Verletzung' },
-  { value: 'krankheit', label: 'Krankheit' },
-  { value: 'sonstiges', label: 'Sonstiges (z. B. Beruf, Familie, Motivation)' },
+  { value: 'verletzung', label: msg('Verletzung') },
+  { value: 'krankheit', label: msg('Krankheit') },
+  { value: 'sonstiges', label: msg('Sonstiges (z. B. Beruf, Familie, Motivation)') },
 ];
 export type PauseLength = 'unter2w' | '2bis4w' | '1bis3m' | '3bis6m' | 'ueber6m';
 export const PAUSE_LENGTHS: { value: PauseLength; label: string }[] = [
-  { value: 'unter2w', label: 'unter 2 Wochen' },
-  { value: '2bis4w', label: '2–4 Wochen' },
-  { value: '1bis3m', label: '1–3 Monate' },
-  { value: '3bis6m', label: '3–6 Monate' },
-  { value: 'ueber6m', label: 'über 6 Monate' },
+  { value: 'unter2w', label: msg('unter 2 Wochen') },
+  { value: '2bis4w', label: msg('2–4 Wochen') },
+  { value: '1bis3m', label: msg('1–3 Monate') },
+  { value: '3bis6m', label: msg('3–6 Monate') },
+  { value: 'ueber6m', label: msg('über 6 Monate') },
 ];
 
 export interface Comeback {
@@ -88,7 +90,7 @@ export interface Comeback {
   clearance: boolean | null;
 }
 
-export const INTOLERANCES = ['Laktose', 'Gluten', 'Nüsse', 'Erdnüsse', 'Ei', 'Soja', 'Fisch', 'Meeresfrüchte'];
+export const INTOLERANCES: string[] = [msg('Laktose'), msg('Gluten'), msg('Nüsse'), msg('Erdnüsse'), msg('Ei'), msg('Soja'), msg('Fisch'), msg('Meeresfrüchte')];
 
 /** Eine reguläre Trainingseinheit (fertig geprüft). */
 export interface TrainingSession {

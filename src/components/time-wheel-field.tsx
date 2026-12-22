@@ -26,6 +26,7 @@ import {
   timeToIndexes,
 } from '@/lib/time-wheel';
 import { themed } from '@/theme';
+import { t } from '@/i18n';
 
 const PAD_ROWS = (WHEEL_VISIBLE_ROWS - 1) / 2; // leere Zeilen über/unter der Liste
 
@@ -142,11 +143,11 @@ export function TimeWheelField({ label, value, onChange, error }: Props) {
       <Pressable
         onPress={toggle}
         role="button"
-        aria-label={`${label}: ${value || 'keine Uhrzeit gewählt'}`}
+        aria-label={`${label}: ${value || t('keine Uhrzeit gewählt')}`}
         aria-expanded={open}
         style={[styles.box, error ? styles.boxError : null]}
       >
-        <Text style={value ? styles.value : styles.placeholder}>{value || 'Uhrzeit wählen'}</Text>
+        <Text style={value ? styles.value : styles.placeholder}>{value || t('Uhrzeit wählen')}</Text>
         <Text style={styles.icon}>{open ? '▲' : '▼'}</Text>
       </Pressable>
 
@@ -155,21 +156,21 @@ export function TimeWheelField({ label, value, onChange, error }: Props) {
           <View style={styles.wheels}>
             <View style={styles.highlight} pointerEvents="none" />
             <WheelColumn
-              label="Stunden"
+              label={t('Stunden')}
               values={HOURS}
               index={sel.hourIndex}
               onChange={(hourIndex) => update({ hourIndex })}
             />
             <Text style={styles.colon}>:</Text>
             <WheelColumn
-              label="Minuten"
+              label={t('Minuten')}
               values={MINUTES}
               index={sel.minuteIndex}
               onChange={(minuteIndex) => update({ minuteIndex })}
             />
           </View>
           <Button
-            title="Fertig"
+            title={t('Fertig')}
             variant="secondary"
             onPress={() => {
               onChange(indexesToTime(sel.hourIndex, sel.minuteIndex));

@@ -6,6 +6,7 @@ import { Modal, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/form';
 import { radius, themed } from '@/theme';
+import { t } from '@/i18n';
 
 /** Stimmt das eingetippte Wort? (Leerzeichen und Groß-/Kleinschreibung egal) */
 export const confirmWordMatches = (typed: string, word: string) => typed.trim().toLocaleUpperCase('de-DE') === word.toLocaleUpperCase('de-DE');
@@ -15,7 +16,7 @@ export function ConfirmDialog({
   title,
   message,
   confirmLabel,
-  cancelLabel = 'Abbrechen',
+  cancelLabel = t('Abbrechen'),
   onConfirm,
   onCancel,
   danger,
@@ -44,6 +45,7 @@ export function ConfirmDialog({
     setTyped('');
     onConfirm();
   };
+  const [wordBefore, wordAfter] = t('Tippe zur Bestätigung {0} ein:').split('{0}');
   const ok = !confirmWord || confirmWordMatches(typed, confirmWord);
 
   return (
@@ -55,14 +57,16 @@ export function ConfirmDialog({
           {confirmWord ? (
             <View style={styles.wordBox}>
               <Text style={styles.wordLabel}>
-                Tippe zur Bestätigung <Text style={styles.word}>{confirmWord}</Text> ein:
+                {wordBefore}
+                <Text style={styles.word}>{confirmWord}</Text>
+                {wordAfter}
               </Text>
               <TextInput
                 value={typed}
                 onChangeText={setTyped}
                 autoCapitalize="characters"
                 autoCorrect={false}
-                aria-label={`${confirmWord} eintippen`}
+                aria-label={t('{0} eintippen', confirmWord)}
                 style={styles.input}
               />
             </View>

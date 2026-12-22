@@ -25,6 +25,7 @@ import {
   type Weekday,
   type WindowDraft,
 } from '@/types/profile';
+import { decimal, t } from '@/i18n';
 
 export type ValidationErrors = Record<string, string>;
 
@@ -78,11 +79,11 @@ function checkRange(
 ): number | null {
   const value = parseNumber(text);
   if (value === null) {
-    errors[key] = `Bitte ${label} als Zahl eingeben.`;
+    errors[key] = t('Bitte {0} als Zahl eingeben.', label);
     return null;
   }
   if (value < min || value > max) {
-    errors[key] = `Bitte einen Wert zwischen ${min} und ${max} ${unit} eingeben.`;
+    errors[key] = t('Bitte einen Wert zwischen {0} und {1} {2} eingeben.', min, max, unit);
     return null;
   }
   return value;
@@ -90,7 +91,7 @@ function checkRange(
 
 /** Fehlermeldung, wenn ein Text zu lang ist. */
 function checkLength(errors: ValidationErrors, key: string, text: string, max: number): void {
-  if (text.trim().length > max) errors[key] = `Bitte höchstens ${max} Zeichen (jetzt ${text.trim().length}).`;
+  if (text.trim().length > max) errors[key] = t('Bitte höchstens {0} Zeichen (jetzt {1}).', max, text.trim().length);
 }
 
 export function validateDraft(draft: ProfileDraft, today: Date = new Date()): ValidationResult {
@@ -98,8 +99,8 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
 
   // Kampfsportart
   const sport = draft.sport;
-  if (!sport) errors.sport = 'Bitte eine Kampfsportart wählen.';
-  else if (!isKnownSport(sport)) errors.sport = 'Bitte eine Kampfsportart aus der Liste wählen.';
+  if (!sport) errors.sport = t('Bitte eine Kampfsportart wählen.');
+  else if (!isKnownSport(sport)) errors.sport = t('Bitte eine Kampfsportart aus der Liste wählen.');
 
   // Kampfdatum (entfällt bei „Ich habe noch kein Kampfdatum“)
   const noFight = draft.noFightDate === true;
@@ -107,47 +108,47 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
   if (noFight) {
     // nichts zu prüfen
   } else if (!fightDate) {
-    errors.fightDate = 'Bitte ein gültiges Datum im Format TT.MM.JJJJ eingeben.';
+    errors.fightDate = t('Bitte ein gültiges Datum im Format TT.MM.JJJJ eingeben.');
   } else {
     const { minIso, maxIso } = fightDateBounds(today);
     if (fightDate < minIso) {
-      errors.fightDate = 'Das Kampfdatum muss frühestens morgen sein.';
+      errors.fightDate = t('Das Kampfdatum muss frühestens morgen sein.');
     } else if (fightDate > maxIso) {
-      errors.fightDate = `Das Kampfdatum darf höchstens ${MAX_YEARS_AHEAD} Jahre in der Zukunft liegen.`;
+      errors.fightDate = t('Das Kampfdatum darf höchstens {0} Jahre in der Zukunft liegen.', MAX_YEARS_AHEAD);
     }
   }
 
   // Körperdaten
-  const currentWeightKg = checkRange(errors, 'currentWeight', draft.currentWeight, 35, 200, 'das Gewicht', 'kg');
+  const currentWeightKg = checkRange(errors, 'currentWeight', draft.currentWeight, 35, 200, t('das Gewicht'), 'kg');
   // Ohne Kampfdatum ist das Zielgewicht freiwillig.
   const targetWeightKg =
     noFight && !draft.targetWeight.trim()
       ? null
-      : checkRange(errors, 'targetWeight', draft.targetWeight, 35, 200, 'das Zielgewicht', 'kg');
-  const heightCm = checkRange(errors, 'height', draft.height, 120, 230, 'die Größe', 'cm');
+      : checkRange(errors, 'targetWeight', draft.targetWeight, 35, 200, t('das Zielgewicht'), 'kg');
+  const heightCm = checkRange(errors, 'height', draft.height, 120, 230, t('die Größe'), 'cm');
   // Körperfett ist freiwillig – leer = wird geschätzt.
   const bodyFatText = (draft.bodyFat ?? '').trim();
   const bodyFatPercent = bodyFatText
-    ? checkRange(errors, 'bodyFat', bodyFatText, WEIGHT_LOSS.bodyFatInputRange.min, WEIGHT_LOSS.bodyFatInputRange.max, 'das Körperfett', '%')
+    ? checkRange(errors, 'bodyFat', bodyFatText, WEIGHT_LOSS.bodyFatInputRange.min, WEIGHT_LOSS.bodyFatInputRange.max, t('das Körperfett'), '%')
     : null;
-  const age = checkRange(errors, 'age', draft.age, 12, 80, 'das Alter', 'Jahren');
-  if (age !== null && !Number.isInteger(age)) errors.age = 'Bitte das Alter in ganzen Jahren eingeben.';
-  if (!draft.sex) errors.sex = 'Bitte auswählen.';
+  const age = checkRange(errors, 'age', draft.age, 12, 80, t('das Alter'), t('Jahren'));
+  if (age !== null && !Number.isInteger(age)) errors.age = t('Bitte das Alter in ganzen Jahren eingeben.');
+  if (!draft.sex) errors.sex = t('Bitte auswählen.');
 
   // Wiegen
-  const weighInHours = noFight ? null : checkRange(errors, 'weighInHours', draft.weighInHours, 0, 72, 'die Stunden', 'Stunden');
+  const weighInHours = noFight ? null : checkRange(errors, 'weighInHours', draft.weighInHours, 0, 72, t('die Stunden'), t('Stunden'));
   const dayOptions = weighInHours === null ? [] : possibleWeighInDays(weighInHours);
   const weighInDay = dayOptions.length > 1 ? (dayOptions.find((d) => String(d) === draft.weighInDay) ?? null) : null;
-  if (dayOptions.length > 1 && weighInDay === null) errors.weighInDay = 'Bitte auswählen. Sonst kann der Plan um einen Tag falsch liegen.';
+  if (dayOptions.length > 1 && weighInDay === null) errors.weighInDay = t('Bitte auswählen. Sonst kann der Plan um einen Tag falsch liegen.');
 
   // Trainingseinheiten
   const trainingSessions: TrainingSession[] = [];
   for (const s of draft.sessions) {
     const prefix = `sessions.${s.id}`;
-    if (!s.day) errors[`${prefix}.day`] = 'Bitte einen Tag wählen.';
-    if (!isValidTime(s.startTime)) errors[`${prefix}.startTime`] = 'Uhrzeit bitte als HH:MM, z. B. 18:30.';
-    const duration = checkRange(errors, `${prefix}.durationMin`, s.durationMin, 15, 300, 'die Dauer', 'Minuten');
-    if (s.intensity === null) errors[`${prefix}.intensity`] = 'Bitte die Intensität wählen.';
+    if (!s.day) errors[`${prefix}.day`] = t('Bitte einen Tag wählen.');
+    if (!isValidTime(s.startTime)) errors[`${prefix}.startTime`] = t('Uhrzeit bitte als HH:MM, z. B. 18:30.');
+    const duration = checkRange(errors, `${prefix}.durationMin`, s.durationMin, 15, 300, t('die Dauer'), t('Minuten'));
+    if (s.intensity === null) errors[`${prefix}.intensity`] = t('Bitte die Intensität wählen.');
     checkLength(errors, `${prefix}.type`, s.type, L.short);
     if (s.day && isValidTime(s.startTime) && duration !== null && s.intensity !== null) {
       const [h, m] = s.startTime.trim().split(':');
@@ -163,7 +164,7 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
   }
 
   if (draft.sessions.length > L.sessions) {
-    errors.sessions = `Bitte höchstens ${L.sessions} Trainingseinheiten eintragen.`;
+    errors.sessions = t('Bitte höchstens {0} Trainingseinheiten eintragen.', L.sessions);
   }
 
   // Freie Zeiten für Zusatztraining (freiwillig)
@@ -176,10 +177,10 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
   if (draft.equipmentOther.trim()) equipment.push(draft.equipmentOther.trim());
 
   // Ernährung
-  if (draft.nutritionWanted === null) errors.nutritionWanted = 'Bitte Ja oder Nein wählen.';
-  if (draft.nutritionWanted && !draft.diet) errors.diet = 'Bitte eine Ernährungsform wählen.';
+  if (draft.nutritionWanted === null) errors.nutritionWanted = t('Bitte Ja oder Nein wählen.');
+  if (draft.nutritionWanted && !draft.diet) errors.diet = t('Bitte eine Ernährungsform wählen.');
   if (draft.nutritionWanted && draft.diet === 'andere' && !(draft.dietOther ?? '').trim()) {
-    errors.dietOther = 'Bitte deine Ernährungsform eintragen.';
+    errors.dietOther = t('Bitte deine Ernährungsform eintragen.');
   }
   if (draft.nutritionWanted) {
     checkLength(errors, 'dietOther', draft.dietOther ?? '', L.short);
@@ -190,19 +191,19 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
   if (draft.intolerancesOther.trim()) intolerances.push(draft.intolerancesOther.trim());
 
   // Weightcut (ohne Kampfdatum gibt es keinen)
-  if (!noFight && draft.weightCutWanted === null) errors.weightCutWanted = 'Bitte Ja oder Nein wählen.';
+  if (!noFight && draft.weightCutWanted === null) errors.weightCutWanted = t('Bitte Ja oder Nein wählen.');
 
   // Trainingsstand
-  if (!draft.experience) errors.experience = 'Bitte deinen Erfahrungsstand wählen.';
+  if (!draft.experience) errors.experience = t('Bitte deinen Erfahrungsstand wählen.');
   let comeback: Comeback | null = null;
   if (draft.comebackWanted) {
-    if (!draft.comebackReason) errors.comebackReason = 'Bitte einen Grund wählen.';
-    if (!draft.comebackPause) errors.comebackPause = 'Bitte die Dauer der Pause wählen.';
+    if (!draft.comebackReason) errors.comebackReason = t('Bitte einen Grund wählen.');
+    if (!draft.comebackPause) errors.comebackPause = t('Bitte die Dauer der Pause wählen.');
     const note = draft.comebackNote ?? '';
-    if (charCount(note.trim()) > L.note) errors.comebackNote = `Bitte höchstens ${L.note} Zeichen (jetzt ${charCount(note.trim())}).`;
+    if (charCount(note.trim()) > L.note) errors.comebackNote = t('Bitte höchstens {0} Zeichen (jetzt {1}).', L.note, charCount(note.trim()));
     const needsClearance = draft.comebackReason === 'verletzung' || draft.comebackReason === 'krankheit';
     if (needsClearance && (draft.comebackClearance === null || draft.comebackClearance === undefined)) {
-      errors.comebackClearance = 'Bitte Ja oder Nein wählen.';
+      errors.comebackClearance = t('Bitte Ja oder Nein wählen.');
     }
     if (draft.comebackReason && draft.comebackPause) {
       comeback = {
@@ -219,18 +220,18 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
   const minutesText = (draft.roundMinutes ?? '').trim();
   let fightFormat: FighterProfile['fightFormat'] = null;
   if (roundsText || minutesText) {
-    if (!roundsText) errors.fightRounds = 'Bitte auch die Anzahl der Runden eintragen – oder beide Felder leer lassen.';
-    if (!minutesText) errors.roundMinutes = 'Bitte auch die Minuten pro Runde eintragen – oder beide Felder leer lassen.';
-    const rounds = roundsText ? checkRange(errors, 'fightRounds', roundsText, L.fightRounds.min, L.fightRounds.max, 'die Runden', 'Runden') : null;
-    if (rounds !== null && !Number.isInteger(rounds)) errors.fightRounds = 'Bitte die Runden als ganze Zahl eingeben.';
-    const roundMin = minutesText ? checkRange(errors, 'roundMinutes', minutesText, L.roundMinutes.min, L.roundMinutes.max, 'die Minuten', 'Minuten') : null;
-    if (roundMin !== null && Math.round(roundMin * 2) !== roundMin * 2) errors.roundMinutes = 'Bitte in halben Minuten eingeben, z. B. 3 oder 1,5.';
+    if (!roundsText) errors.fightRounds = t('Bitte auch die Anzahl der Runden eintragen – oder beide Felder leer lassen.');
+    if (!minutesText) errors.roundMinutes = t('Bitte auch die Minuten pro Runde eintragen – oder beide Felder leer lassen.');
+    const rounds = roundsText ? checkRange(errors, 'fightRounds', roundsText, L.fightRounds.min, L.fightRounds.max, t('die Runden'), t('Runden')) : null;
+    if (rounds !== null && !Number.isInteger(rounds)) errors.fightRounds = t('Bitte die Runden als ganze Zahl eingeben.');
+    const roundMin = minutesText ? checkRange(errors, 'roundMinutes', minutesText, L.roundMinutes.min, L.roundMinutes.max, t('die Minuten'), t('Minuten')) : null;
+    if (roundMin !== null && Math.round(roundMin * 2) !== roundMin * 2) errors.roundMinutes = t('Bitte in halben Minuten eingeben, z. B. 3 oder 1,5.');
     if (rounds !== null && roundMin !== null && !errors.fightRounds && !errors.roundMinutes) fightFormat = { rounds, roundMin };
   }
 
   // Wünsche
   const wishes = draft.wishes ?? '';
-  if (charCount(wishes.trim()) > L.wishes) errors.wishes = `Bitte höchstens ${L.wishes} Zeichen (jetzt ${charCount(wishes.trim())}).`;
+  if (charCount(wishes.trim()) > L.wishes) errors.wishes = t('Bitte höchstens {0} Zeichen (jetzt {1}).', L.wishes, charCount(wishes.trim()));
 
   if (Object.keys(errors).length > 0) return { profile: null, errors };
 
@@ -308,7 +309,7 @@ export const visibleFields = (draft: ProfileDraft) => ({
   cutSupervised: draft.experience === 'anfaenger' && !draft.noFightDate && draft.weightCutWanted === true,
 });
 
-const fmtNum = (n: number) => String(n).replace('.', ',');
+const fmtNum = decimal;
 
 /** Gespeichertes Profil → ausgefülltes Formular („Meine Daten bearbeiten“). */
 export function profileToDraft(p: FighterProfile): ProfileDraft {
@@ -392,28 +393,28 @@ function validateAvailability(draft: ProfileDraft, errors: Record<string, string
       const start = normTime(w.start);
       const end = normTime(w.end);
       if (!start || !end) {
-        errors[key] = 'Bitte Beginn und Ende wählen.';
+        errors[key] = t('Bitte Beginn und Ende wählen.');
         continue;
       }
       if (toMin(end) - toMin(start) < TRAINING.minWindowMin) {
-        errors[key] = `Das Ende muss mindestens ${TRAINING.minWindowMin} Minuten nach dem Beginn liegen.`;
+        errors[key] = t('Das Ende muss mindestens {0} Minuten nach dem Beginn liegen.', TRAINING.minWindowMin);
         continue;
       }
       if (list.some((x) => toMin(start) < toMin(x.end) && toMin(x.start) < toMin(end))) {
-        errors[key] = `Überschneidet sich mit einem anderen Zeitfenster am ${label}.`;
+        errors[key] = t('Überschneidet sich mit einem anderen Zeitfenster am {0}.', t(label));
         continue;
       }
       list.push({ start, end });
     }
-    if (list.length > TRAINING.maxWindowsPerDay) errors.availability = `Höchstens ${TRAINING.maxWindowsPerDay} Zeitfenster pro Tag.`;
+    if (list.length > TRAINING.maxWindowsPerDay) errors.availability = t('Höchstens {0} Zeitfenster pro Tag.', TRAINING.maxWindowsPerDay);
     out[day] = list.sort((a, b) => a.start.localeCompare(b.start));
   }
   return out;
 }
 
-const normTime = (t: string): string | null => {
-  if (!isValidTime(t)) return null;
-  const [h, m] = t.trim().split(':');
+const normTime = (text: string): string | null => {
+  if (!isValidTime(text)) return null;
+  const [h, m] = text.trim().split(':');
   return `${h.padStart(2, '0')}:${m}`;
 };
 

@@ -7,6 +7,7 @@ import { calcBmr, calcEnergy } from '@/lib/calc/energy';
 import { dryCapacity } from '@/lib/calc/cut-stages';
 import { findForbiddenTerms } from '@/lib/safety';
 import type { Sex, TrainingSession } from '@/types/profile';
+import { num, t } from '@/i18n';
 
 export interface LimitInput {
   sex: Sex;
@@ -109,19 +110,19 @@ export function estimateBodyFatDeurenberg(weightKg: number, heightCm: number, ag
 export function checkLimitInput(input: LimitInput): string[] {
   const errors: string[] = [];
   const num = (v: unknown, label: string, min: number, max: number) => {
-    if (typeof v !== 'number' || !Number.isFinite(v)) errors.push(`${label}: bitte eine Zahl eingeben.`);
-    else if (v < min || v > max) errors.push(`${label}: bitte einen Wert zwischen ${min} und ${max} eingeben.`);
+    if (typeof v !== 'number' || !Number.isFinite(v)) errors.push(t('{0}: bitte eine Zahl eingeben.', label));
+    else if (v < min || v > max) errors.push(t('{0}: bitte einen Wert zwischen {1} und {2} eingeben.', label, min, max));
   };
-  if (input.sex !== 'male' && input.sex !== 'female') errors.push('Geschlecht: bitte auswählen.');
-  num(input.age, 'Alter', 12, 80);
-  num(input.heightCm, 'Größe', 120, 230);
-  num(input.weightKg, 'Gewicht', 35, 200);
-  num(input.daysToWeighIn, 'Tage bis zum Wiegen', 0, 3650);
-  num(input.recoveryHours, 'Stunden zwischen Wiegen und Kampf', 0, 1000);
+  if (input.sex !== 'male' && input.sex !== 'female') errors.push(t('Geschlecht: bitte auswählen.'));
+  num(input.age, t('Alter'), 12, 80);
+  num(input.heightCm, t('Größe'), 120, 230);
+  num(input.weightKg, t('Gewicht'), 35, 200);
+  num(input.daysToWeighIn, t('Tage bis zum Wiegen'), 0, 3650);
+  num(input.recoveryHours, t('Stunden zwischen Wiegen und Kampf'), 0, 1000);
   if (input.bodyFatPercent !== null) {
-    num(input.bodyFatPercent, 'Körperfett', WL.bodyFatInputRange.min, WL.bodyFatInputRange.max);
+    num(input.bodyFatPercent, t('Körperfett'), WL.bodyFatInputRange.min, WL.bodyFatInputRange.max);
   }
-  if (!Array.isArray(input.trainingSessions)) errors.push('Trainingseinheiten fehlen.');
+  if (!Array.isArray(input.trainingSessions)) errors.push(t('Trainingseinheiten fehlen.'));
   return errors;
 }
 
@@ -296,12 +297,12 @@ export function calcWeightLossLimit(input: LimitInput, options: LimitOptions = {
 
   if (!measured) {
     warnings.push(
-      'Dein Körperfett wurde geschätzt. Bei muskulösen Athleten ist die Schätzung oft zu hoch – deshalb rechnen wir vorsichtiger (höchstens 1 % pro Woche). Ein gemessener Wert macht das Ergebnis genauer.',
+      t('Dein Körperfett wurde geschätzt. Bei muskulösen Athleten ist die Schätzung oft zu hoch – deshalb rechnen wir vorsichtiger (höchstens 1 % pro Woche). Ein gemessener Wert macht das Ergebnis genauer.'),
     );
   }
   if (kf <= minBodyFat) {
     warnings.push(
-      `Dein Körperfett (${(kf * 100).toLocaleString('de-DE', { maximumFractionDigits: 1 })} %) liegt schon an oder unter der Untergrenze von ${minBodyFat * 100} % – über die Ernährung ist kein weiterer Fettverlust sicher möglich.`,
+      t('Dein Körperfett ({0} %) liegt schon an oder unter der Untergrenze von {1} % – über die Ernährung ist kein weiterer Fettverlust sicher möglich.', num(kf * 100, { maximumFractionDigits: 1 }), minBodyFat * 100),
     );
   }
 
@@ -452,7 +453,7 @@ export function checkPlannedLoss(planned: PlannedLoss, input: LimitInput, option
   const errors: string[] = [];
   const tol = 0.05;
   const limit = calcWeightLossLimit(input, options);
-  if (limit.errors.length > 0) return ['Ungültige Eingaben – es darf kein Plan erstellt werden.'];
+  if (limit.errors.length > 0) return [t('Ungültige Eingaben – es darf kein Plan erstellt werden.')];
   const ctx: SimContext = {
     input,
     fatFreeMassKg: limit.fatFreeMassKg,
@@ -464,19 +465,19 @@ export function checkPlannedLoss(planned: PlannedLoss, input: LimitInput, option
   const startKg = input.weightKg;
 
   if (planned.weeklyLossKg.length > limit.chronic.weeks) {
-    errors.push(`Höchstens ${limit.chronic.weeks} Wochen Diät vor der Kampfwoche, geplant sind ${planned.weeklyLossKg.length}.`);
+    errors.push(t('Höchstens {0} Wochen Diät vor der Kampfwoche, geplant sind {1}.', limit.chronic.weeks, planned.weeklyLossKg.length));
   }
   let bm = startKg;
   let fm = startKg - limit.fatFreeMassKg;
   planned.weeklyLossKg.forEach((kg, i) => {
     if (!Number.isFinite(kg) || kg < 0) {
-      errors.push(`Woche ${i + 1}: ungültige Abnahme.`);
+      errors.push(t('Woche {0}: ungültige Abnahme.', i + 1));
       return;
     }
     const max = i < limit.chronic.weeks ? weekMax(ctx, bm, fm).kg : 0;
     const allowed = options.recommendedOnly ? Math.min(max, (WL.recommendedWeeklyPercent / 100) * bm) : max;
     if (kg > allowed + tol) {
-      errors.push(`Woche ${i + 1}: ${kg.toFixed(2)} kg geplant, erlaubt sind höchstens ${allowed.toFixed(2)} kg.`);
+      errors.push(t('Woche {0}: {1} kg geplant, erlaubt sind höchstens {2} kg.', i + 1, kg.toFixed(2), allowed.toFixed(2)));
     }
     bm -= kg;
     fm -= kg;
@@ -484,24 +485,24 @@ export function checkPlannedLoss(planned: PlannedLoss, input: LimitInput, option
   // Nur wenn die Diät selbst unter das Mindestgewicht führen würde (liegt man schon darunter, ist Diät-Abnahme ohnehin 0).
   const dietSum = planned.weeklyLossKg.reduce((x, y) => x + y, 0);
   if (dietSum > tol && bm < limit.minWeightKg - tol) {
-    errors.push(`Das Gewicht vor der Kampfwoche läge unter dem Mindestgewicht von ${limit.minWeightKg.toFixed(1)} kg.`);
+    errors.push(t('Das Gewicht vor der Kampfwoche läge unter dem Mindestgewicht von {0} kg.', limit.minWeightKg.toFixed(1)));
   }
   const acutePercent = options.recommendedOnly ? limit.acute.recommendedPercent : limit.acute.maxPercent;
   const acuteMax = (bm * acutePercent) / 100;
   if (planned.acuteKg > acuteMax + tol) {
-    errors.push(`Akuter Cut: ${planned.acuteKg.toFixed(2)} kg geplant, erlaubt sind höchstens ${acuteMax.toFixed(2)} kg (${acutePercent} %).`);
+    errors.push(t('Akuter Cut: {0} kg geplant, erlaubt sind höchstens {1} kg ({2} %).', planned.acuteKg.toFixed(2), acuteMax.toFixed(2), acutePercent));
   }
   if ((planned.dehydrationPercent ?? 0) > limit.acute.dehydrationMaxPercent + 1e-9) {
-    errors.push(`Dehydrierung: höchstens ${limit.acute.dehydrationMaxPercent} % erlaubt.`);
+    errors.push(t('Dehydrierung: höchstens {0} % erlaubt.', limit.acute.dehydrationMaxPercent));
   }
   const total = planned.weeklyLossKg.reduce((a, b) => a + b, 0) + planned.acuteKg;
   const totalMax = options.recommendedOnly ? limit.total.recommendedKg : limit.total.maxKg;
   if (total > totalMax + tol) {
-    errors.push(`Insgesamt ${total.toFixed(2)} kg geplant, erlaubt sind höchstens ${totalMax.toFixed(2)} kg.`);
+    errors.push(t('Insgesamt {0} kg geplant, erlaubt sind höchstens {1} kg.', total.toFixed(2), totalMax.toFixed(2)));
   }
   if (planned.text) {
     const forbidden = findForbiddenTerms(planned.text);
-    if (forbidden.length > 0) errors.push(`Verbotene Methoden gefunden (${forbidden.join(', ')}).`);
+    if (forbidden.length > 0) errors.push(t('Verbotene Methoden gefunden ({0}).', forbidden.join(', ')));
   }
   return errors;
 }

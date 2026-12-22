@@ -12,6 +12,7 @@ import {
 } from '@/config/training-config';
 import type { FighterProfile, Weekday } from '@/types/profile';
 import { weighInDaysBefore } from '@/lib/calc/fight-dates';
+import { daysText, t, weeksText } from '@/i18n';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -98,9 +99,9 @@ export function weekLoad(profile: FighterProfile): WeekLoad {
 /** Dauer zum Anzeigen: „5 Tage“, „1 Woche“, „3 Wochen“. */
 export function phaseDurationLabel(p: Pick<TrainingPhase, 'weeks'> & { days?: number }): string {
   const days = p.days ?? p.weeks * 7; // ältere gespeicherte Pläne kennen "days" noch nicht
-  if (days % 7 === 0) return `${days / 7} ${days === 7 ? 'Woche' : 'Wochen'}`;
-  if (days < 14) return `${days} ${days === 1 ? 'Tag' : 'Tage'}`;
-  return `ca. ${Math.round(days / 7)} Wochen`;
+  if (days % 7 === 0) return weeksText(days / 7);
+  if (days < 14) return daysText(days);
+  return t('ca. {0} Wochen', Math.round(days / 7));
 }
 
 /** Ab so vielen regulären Einheiten pro Woche gibt es kein Zusatztraining mehr. */

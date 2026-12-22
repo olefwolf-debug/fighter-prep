@@ -4,6 +4,7 @@
 
 import { BODYWEIGHT, TRAINING } from '@/config/training-config';
 import { HARD_ENDURANCE_METHODS, PARAM_FIELDS, TRAINING_METHODS, type MethodId, type ParamKey } from '@/config/training-methods';
+import { msg } from '@/i18n';
 import { isKnownSport, WEEKDAYS, type FighterProfile, type Weekday } from '@/types/profile';
 
 import { daysWithTime, freeSlots, toMin } from './availability';
@@ -32,9 +33,9 @@ interface Bucket {
   match: (id: MethodId) => boolean;
 }
 const BUCKETS: Bucket[] = [
-  { title: 'Kraft & Schnellkraft', kind: 'kraft', match: (id) => !CONDITIONING.includes(id) && !MOBILITY.includes(id) },
-  { title: 'Kondition', kind: 'intervalle', match: (id) => CONDITIONING.includes(id) },
-  { title: 'Mobilität & Prehab', kind: 'mobilitaet', match: (id) => MOBILITY.includes(id) },
+  { title: msg('Kraft & Schnellkraft'), kind: 'kraft', match: (id) => !CONDITIONING.includes(id) && !MOBILITY.includes(id) },
+  { title: msg('Kondition'), kind: 'intervalle', match: (id) => CONDITIONING.includes(id) },
+  { title: msg('Mobilität & Prehab'), kind: 'mobilitaet', match: (id) => MOBILITY.includes(id) },
 ];
 
 /** Konservative Parameter: untere Grenzen, höchste Reserve; bei Wdh. oder Halten nur Wdh.; % 1RM weggelassen. */
@@ -141,8 +142,8 @@ export function examplePlan(profile: FighterProfile, phases: TrainingPhase[]): T
   const sessions = exampleSessions(profile, phases);
   return {
     phases: phases.map((p) => ({ phase: p.key, focus: p.name, explanation: p.purpose, sessions: sessions[p.key] ?? [] })),
-    injuryNote: profile.injuries.trim() || profile.comeback ? 'Übungen, die den betroffenen Bereich belasten, sind nicht im Plan.' : '',
-    generalTips: ['7–9 Stunden Schlaf pro Nacht'],
+    injuryNote: profile.injuries.trim() || profile.comeback ? msg('Übungen, die den betroffenen Bereich belasten, sind nicht im Plan.') : '',
+    generalTips: [msg('7–9 Stunden Schlaf pro Nacht')],
     wuensche_umgesetzt: [],
     wuensche_nicht_umgesetzt: [],
   };

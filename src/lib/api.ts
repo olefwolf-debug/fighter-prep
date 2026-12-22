@@ -3,7 +3,7 @@
 import { APP_LIMITS } from '@/config/app-limits';
 import { localIsoDate } from '@/lib/calendar';
 import { IS_VORSCHAU, demoTrainingPlan } from '@/lib/demo';
-import { LIMIT_REACHED_TEXT } from '@/lib/plan-store';
+import { LIMIT_REACHED, LIMIT_REACHED_TEXT } from '@/lib/plan-store';
 import { deviceId, loadUsage, saveUsage } from '@/lib/storage';
 import type { PlanFeedback } from '@/lib/training/feedback';
 import type { TrainingPhase } from '@/lib/training/phases';
@@ -15,6 +15,7 @@ import type { NutritionPlan } from '@/lib/nutrition/plan-schema';
 import { weekTargets } from '@/lib/nutrition/week-targets';
 import type { WeightProgress } from '@/lib/weight/progress';
 import type { FighterProfile } from '@/types/profile';
+import { lang, t, type Lang } from '@/i18n';
 
 export interface RequestOptions {
   feedback?: PlanFeedback | null;
@@ -23,20 +24,20 @@ export interface RequestOptions {
 
 export class LimitReachedError extends Error {
   constructor() {
-    super(LIMIT_REACHED_TEXT);
+    super(t(LIMIT_REACHED, APP_LIMITS.generationsPerDay));
   }
 }
 
 export async function requestTrainingPlan(
   profile: FighterProfile,
   options: RequestOptions = {},
-): Promise<{ plan: TrainingPlan; phases: TrainingPhase[] }> {
+): Promise<{ plan: TrainingPlan; phases: TrainingPhase[]; lang: Lang }> {
   const today = localIsoDate(new Date());
 
   // Vorschau (GitHub Pages): kein Server vorhanden → Beispielplan statt KI.
   if (IS_VORSCHAU) {
     await new Promise((resolve) => setTimeout(resolve, 800));
-    return demoTrainingPlan(profile, today);
+    return { ...demoTrainingPlan(profile, today), lang: lang() };
   }
 
   // Tageslimit auf dem Gerät (der Server zählt zusätzlich).
@@ -51,6 +52,7 @@ export async function requestTrainingPlan(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         profile,
+        language: lang(),
         today,
         deviceId: await deviceId(),
         feedback: options.feedback ?? null,
@@ -58,7 +60,7 @@ export async function requestTrainingPlan(
       }),
     });
   } catch {
-    throw new Error('Keine Verbindung zum Server. Läuft „npx expo start“ auf deinem Computer?');
+    throw new Error(t('Keine Verbindung zum Server. Läuft „npx expo start“ auf deinem Computer?'));
   }
 
   let data: { error?: string; plan?: TrainingPlan; phases?: TrainingPhase[] } = {};
@@ -69,10 +71,10 @@ export async function requestTrainingPlan(
   }
   if (response.status === 429 && data.error === LIMIT_REACHED_TEXT) throw new LimitReachedError();
   if (!response.ok || !data.plan || !data.phases) {
-    throw new Error(data.error ?? `Der Server hat mit einem Fehler geantwortet (${response.status}).`);
+    throw new Error(data.error ? t(data.error) : t('Der Server hat mit einem Fehler geantwortet ({0}).', response.status));
   }
   await saveUsage({ date: today, count: usage.count + 1 });
-  return { plan: data.plan, phases: data.phases };
+  return { plan: data.plan, phases: data.phases, lang: lang() };
 }
 
 export interface NutritionRequestOptions {
@@ -87,15 +89,15 @@ export interface NutritionRequestOptions {
 export async function requestNutritionPlan(
   profile: FighterProfile,
   options: NutritionRequestOptions = {},
-): Promise<{ plan: NutritionPlan; week: NutritionWeek }> {
+): Promise<{ plan: NutritionPlan; week: NutritionWeek; lang: Lang }> {
   const today = localIsoDate(new Date());
 
   // Vorschau (GitHub Pages): kein Server → Beispielplan, vom Code berechnet.
   if (IS_VORSCHAU) {
     await new Promise((resolve) => setTimeout(resolve, 800));
-    const t = weekTargets(profile, today, options.trainingPlan, options.progress);
-    if (!t) throw new Error('Mit deinen Angaben kann die App keinen sicheren Ernährungsplan erstellen. Die Gründe stehen unter „Heute“.');
-    return { plan: examplePlan(profile, t.week), week: t.week };
+    const target = weekTargets(profile, today, options.trainingPlan, options.progress);
+    if (!target) throw new Error(t('Mit deinen Angaben kann die App keinen sicheren Ernährungsplan erstellen. Die Gründe stehen unter „Heute“.'));
+    return { plan: examplePlan(profile, target.week), week: target.week, lang: lang() };
   }
 
   const usage = await loadUsage(today);
@@ -108,6 +110,7 @@ export async function requestNutritionPlan(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         profile,
+        language: lang(),
         today,
         deviceId: await deviceId(),
         trainingPlan: options.trainingPlan ?? undefined,
@@ -117,7 +120,7 @@ export async function requestNutritionPlan(
       }),
     });
   } catch {
-    throw new Error('Keine Verbindung zum Server. Läuft „npx expo start“ auf deinem Computer?');
+    throw new Error(t('Keine Verbindung zum Server. Läuft „npx expo start“ auf deinem Computer?'));
   }
 
   let data: { error?: string; plan?: NutritionPlan; week?: NutritionWeek } = {};
@@ -128,8 +131,8 @@ export async function requestNutritionPlan(
   }
   if (response.status === 429 && data.error === LIMIT_REACHED_TEXT) throw new LimitReachedError();
   if (!response.ok || !data.plan || !data.week) {
-    throw new Error(data.error ?? `Der Server hat mit einem Fehler geantwortet (${response.status}).`);
+    throw new Error(data.error ? t(data.error) : t('Der Server hat mit einem Fehler geantwortet ({0}).', response.status));
   }
   await saveUsage({ date: today, count: usage.count + 1 });
-  return { plan: data.plan, week: data.week };
+  return { plan: data.plan, week: data.week, lang: lang() };
 }

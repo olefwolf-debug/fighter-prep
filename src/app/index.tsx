@@ -1,5 +1,5 @@
-import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Disclaimer } from '@/components/disclaimer';
@@ -8,14 +8,18 @@ import { VorschauBanner } from '@/components/vorschau-banner';
 import { IS_VORSCHAU, demoProfile } from '@/lib/demo';
 import { loadProfile, saveDraft, saveProfile } from '@/lib/storage';
 import { themed } from '@/theme';
+import { t } from '@/i18n';
 
 export default function StartScreen() {
   const styles = useStyles();
   const [hasProfile, setHasProfile] = useState(false);
 
-  useEffect(() => {
-    loadProfile().then((p) => setHasProfile(p !== null));
-  }, []);
+  // Bei jedem Zurückkommen neu nachsehen: Vielleicht wurden gerade erst Daten eingegeben.
+  useFocusEffect(
+    useCallback(() => {
+      loadProfile().then((p) => setHasProfile(p !== null));
+    }, []),
+  );
 
   const loadDemo = async () => {
     const { draft, profile } = demoProfile();
@@ -29,20 +33,17 @@ export default function StartScreen() {
     <ScrollView contentContainerStyle={styles.container}>
       <VorschauBanner />
       <View style={styles.card}>
-        <Text style={styles.title}>Deine Kampfvorbereitung</Text>
-        <Text style={styles.text}>
-          Gib deine Daten ein und erhalte einen Plan bis zum Kampf: Zusatztraining, Ernährung und –
-          falls nötig – einen sicheren Weightcut.
-        </Text>
+        <Text style={styles.title}>{t('Deine Kampfvorbereitung')}</Text>
+        <Text style={styles.text}>{t('Gib deine Daten ein und erhalte einen Plan bis zum Kampf: Zusatztraining, Ernährung und – falls nötig – einen sicheren Weightcut.')}</Text>
         {hasProfile ? (
           <View style={styles.buttons}>
-            <Button title="Zu meinem Plan" onPress={() => router.push('/uebersicht')} />
-            <Button title="Daten bearbeiten" variant="secondary" onPress={() => router.push('/eingabe')} />
+            <Button title={t('Zu meinem Plan')} onPress={() => router.push('/uebersicht')} />
+            <Button title={t('Daten bearbeiten')} variant="secondary" onPress={() => router.push('/eingabe')} />
           </View>
         ) : (
-          <Button title="Los geht's – Daten eingeben" onPress={() => router.push('/eingabe')} />
+          <Button title={t('Los geht\'s – Daten eingeben')} onPress={() => router.push('/eingabe')} />
         )}
-        {IS_VORSCHAU ? <Button title="Testdaten laden" variant="secondary" onPress={loadDemo} /> : null}
+        {IS_VORSCHAU ? <Button title={t('Testdaten laden')} variant="secondary" onPress={loadDemo} /> : null}
       </View>
 
       <Disclaimer />

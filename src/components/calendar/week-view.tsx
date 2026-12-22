@@ -8,6 +8,7 @@ import type { CalendarDay } from '@/lib/plan-calendar';
 import { themed, usePhaseColor } from '@/theme';
 
 import { shortDate, weekdayIndex } from './shared';
+import { t } from '@/i18n';
 
 /** Aufeinanderfolgende Tage mit derselben Phase (oder ohne Phase) zusammenfassen. */
 function groupByPhase(days: CalendarDay[]): CalendarDay[][] {
@@ -29,31 +30,29 @@ function DayRow({ day, todayIso, onPick }: { day: CalendarDay; todayIso: string;
       onPress={() => onPick(day.iso)}
       disabled={!inPlan}
       role="button"
-      aria-label={`${WEEKDAY_SHORT[weekdayIndex(day.iso)]} ${shortDate(day.iso)} öffnen`}
+      aria-label={t('{0} {1} öffnen', t(WEEKDAY_SHORT[weekdayIndex(day.iso)]), shortDate(day.iso))}
       style={({ pressed }) => [styles.day, pressed && styles.pressed]}
     >
       <View style={styles.dateCol}>
-        <Text style={[styles.wd, day.iso === todayIso && styles.today]}>{WEEKDAY_SHORT[weekdayIndex(day.iso)]}</Text>
+        <Text style={[styles.wd, day.iso === todayIso && styles.today]}>{t(WEEKDAY_SHORT[weekdayIndex(day.iso)])}</Text>
         <Text style={[styles.date, day.iso === todayIso && styles.today]}>{shortDate(day.iso)}</Text>
       </View>
       <View style={styles.body}>
-        {!inPlan ? <Text style={styles.outside}>außerhalb der Vorbereitung</Text> : null}
-        {day.isWeighIn ? <Text style={styles.marker}>Wiegen</Text> : null}
-        {day.isFight ? <Text style={styles.marker}>Kampftag</Text> : null}
-        {inPlan && empty ? <Text style={styles.rest}>Ruhetag</Text> : null}
+        {!inPlan ? <Text style={styles.outside}>{t('außerhalb der Vorbereitung')}</Text> : null}
+        {day.isWeighIn ? <Text style={styles.marker}>{t('Wiegen')}</Text> : null}
+        {day.isFight ? <Text style={styles.marker}>{t('Kampftag')}</Text> : null}
+        {inPlan && empty ? <Text style={styles.rest}>{t('Ruhetag')}</Text> : null}
         {day.regular.map((s) => (
           <View key={s.id} style={styles.regular}>
-            <Text style={styles.regularText} numberOfLines={1}>
-              {s.startTime} · {s.durationMin} Min.{s.type ? ` · ${s.type}` : ''}
-            </Text>
+            <Text style={styles.regularText} numberOfLines={1}>{`${t('{0} · {1} Min.', s.startTime, s.durationMin)}${s.type ? ` · ${s.type}` : ''}`}</Text>
           </View>
         ))}
         {day.extra.map((s, i) => (
           <View key={i} style={styles.extra}>
             <Text style={styles.extraText} numberOfLines={1}>
-              {s.title}
+              {t(s.title)}
             </Text>
-            <Text style={styles.extraMeta}>{s.startTime ? `${s.startTime} · ` : ''}{s.durationMin} Min.</Text>
+            <Text style={styles.extraMeta}>{`${s.startTime ? `${s.startTime} · ` : ''}${t('{0} Min.', s.durationMin)}`}</Text>
           </View>
         ))}
       </View>
@@ -73,7 +72,7 @@ export function WeekView({ days, todayIso, onPickDay }: { days: CalendarDay[]; t
             key={group[0].iso}
             style={[styles.group, key ? { borderColor: phaseColor(key) } : styles.groupOutside]}
           >
-            {key ? <Text style={[styles.groupLabel, { color: phaseColor(key) }]}>{group[0].phaseName}</Text> : null}
+            {key ? <Text style={[styles.groupLabel, { color: phaseColor(key) }]}>{group[0].phaseName ? t(group[0].phaseName) : null}</Text> : null}
             {group.map((d) => (
               <DayRow key={d.iso} day={d} todayIso={todayIso} onPick={onPickDay} />
             ))}

@@ -18,10 +18,10 @@ import {
   type WeekRow,
   type WeightLossLimit,
 } from '@/lib/calc/weight-limit';
-import { formatGermanDate } from '@/lib/profile-validation';
 import { hasFight } from '@/lib/training/phases';
 import { recommendedDietOnly, smallCutOnly } from '@/lib/training/rules';
 import type { FighterProfile } from '@/types/profile';
+import { msg, num, showDate, t, weeksText } from '@/i18n';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -95,8 +95,8 @@ export interface PlanBasis {
 // ---------- kleine Helfer ----------
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
-const fmt = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
-const fmt2 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 });
+const fmt = (n: number) => num(n, { maximumFractionDigits: 1 });
+const fmt2 = (n: number) => num(n, { maximumFractionDigits: 2 });
 
 function isoToMs(iso: string): number {
   const [y, m, d] = iso.split('-').map(Number);
@@ -234,7 +234,7 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
 
   // 1) Zeitpunkt und Eingaben
   if (daysToWeighIn < 1) {
-    messages.push({ level: 'error', text: 'Das Wiegen ist heute oder schon vorbei – dafür kann kein Plan erstellt werden.' });
+    messages.push({ level: 'error', text: t('Das Wiegen ist heute oder schon vorbei – dafür kann kein Plan erstellt werden.') });
     return reject();
   }
   if (limit.errors.length > 0) {
@@ -245,7 +245,7 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
   if (limit.child) {
     messages.push({
       level: 'info',
-      text: 'Unter 14 Jahren gibt es grundsätzlich keinen Gewichtsverlust für den Wettkampf. Bitte Eltern und Trainer: Gewichtsklasse nach dem jetzigen Gewicht wählen.',
+      text: t('Unter 14 Jahren gibt es grundsätzlich keinen Gewichtsverlust für den Wettkampf. Bitte Eltern und Trainer: Gewichtsklasse nach dem jetzigen Gewicht wählen.'),
     });
   }
 
@@ -256,19 +256,19 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
       level: 'info',
       text:
         under > 0
-          ? `Du liegst bereits ${fmt(under)} kg unter deinem Zielgewicht – kein Abnehmen nötig. Wir planen auf Gewicht halten und volle Leistung.`
-          : 'Du bist bereits auf deinem Zielgewicht. Wir planen auf Gewicht halten und volle Leistung.',
+          ? t('Du liegst bereits {0} kg unter deinem Zielgewicht – kein Abnehmen nötig. Wir planen auf Gewicht halten und volle Leistung.', fmt(under))
+          : t('Du bist bereits auf deinem Zielgewicht. Wir planen auf Gewicht halten und volle Leistung.'),
     });
     if (profile.weightCutWanted) {
       messages.push({
         level: 'info',
-        text: 'Ein Weightcut ist nicht nötig. Da du schon am Ziel bist, müsstest du für einen Weightcut vorher gezielt zunehmen – das plant die App derzeit nicht.',
+        text: t('Ein Weightcut ist nicht nötig. Da du schon am Ziel bist, müsstest du für einen Weightcut vorher gezielt zunehmen – das plant die App derzeit nicht.'),
       });
     }
     if (energy.restDayTdee < kcalFloor) {
       messages.push({
         level: 'warning',
-        text: `Dein berechneter Verbrauch an Ruhetagen (${energy.restDayTdee} kcal) liegt unter der Mindestzufuhr von ${kcalFloor} kcal. Wir planen deshalb mit der Mindestzufuhr – besprich das am besten mit einer Fachperson.`,
+        text: t('Dein berechneter Verbrauch an Ruhetagen ({0} kcal) liegt unter der Mindestzufuhr von {1} kcal. Wir planen deshalb mit der Mindestzufuhr – besprich das am besten mit einer Fachperson.', energy.restDayTdee, kcalFloor),
       });
     }
     const trainingDay = calcMacros(Math.max(kcalFloor, energy.trainingDayTdee), current, false);
@@ -283,8 +283,8 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
       targets: { trainingDay, restDay, dailyDeficitKcal: 0, kcalFloor },
       dietWeeksPlan: [],
       curve: [
-        { date: todayIso, weightKg: current, label: 'Heute' },
-        { date: msToIso(weighInMs), weightKg: current, label: 'Wiegen' },
+        { date: todayIso, weightKg: current, label: msg('Heute') },
+        { date: msToIso(weighInMs), weightKg: current, label: msg('Wiegen') },
       ],
       showMaxDisclaimer: false,
     };
@@ -294,12 +294,12 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
   if (limit.minor) {
     messages.push({
       level: 'error',
-      text: 'Abnehm- und Weightcut-Pläne gibt es in der App erst ab 18 Jahren. Einen Trainingsplan kannst du trotzdem erstellen.',
+      text: t('Abnehm- und Weightcut-Pläne gibt es in der App erst ab 18 Jahren. Einen Trainingsplan kannst du trotzdem erstellen.'),
     });
     if (profile.weightCutWanted) {
-      messages.push({ level: 'info', text: 'Unter 18 planen wir grundsätzlich keinen Wasser-Cut.' });
+      messages.push({ level: 'info', text: t('Unter 18 planen wir grundsätzlich keinen Wasser-Cut.') });
     }
-    recommendations.push(`Wähle eine Gewichtsklasse, in der du mit deinem jetzigen Gewicht (${fmt(current)} kg) antreten kannst.`);
+    recommendations.push(t('Wähle eine Gewichtsklasse, in der du mit deinem jetzigen Gewicht ({0} kg) antreten kannst.', fmt(current)));
     return reject();
   }
 
@@ -310,9 +310,9 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
     const minWeight = Math.ceil(SAFETY.minTargetBmi * heightM * heightM * 10 - 1e-9) / 10;
     messages.push({
       level: 'error',
-      text: `Dein Zielgewicht ergibt einen BMI von ${fmt(round1(targetBmi))} – das ist unter dem Mindestwert von ${fmt(SAFETY.minTargetBmi)}.`,
+      text: t('Dein Zielgewicht ergibt einen BMI von {0} – das ist unter dem Mindestwert von {1}.', fmt(round1(targetBmi)), fmt(SAFETY.minTargetBmi)),
     });
-    recommendations.push(`Wähle eine Gewichtsklasse mit einem Limit von mindestens ${fmt(minWeight)} kg.`);
+    recommendations.push(t('Wähle eine Gewichtsklasse mit einem Limit von mindestens {0} kg.', fmt(minWeight)));
     return reject();
   }
 
@@ -320,18 +320,18 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
   if (beginner && profile.weightCutWanted && !cutAllowed) {
     messages.push({
       level: 'info',
-      text: 'Als Anfänger plant die App keinen akuten Cut – außer du bestätigst, dass du ihn mit qualifizierter Betreuung machst (Abschnitt „Weightcut“).',
+      text: t('Als Anfänger plant die App keinen akuten Cut – außer du bestätigst, dass du ihn mit qualifizierter Betreuung machst (Abschnitt „Weightcut“).'),
     });
   }
   if (beginner && cutAllowed && limit.acute.maxPercent > 0) {
     messages.push({
       level: 'info',
-      text: `Als Anfänger bekommst du einen kleineren Weightcut: höchstens ${fmt(limit.acute.recommendedPercent)} % statt ${fmt(limit.acute.maxPercent)} % deines Gewichts. Der Grund: Du weißt noch nicht, wie dein Körper darauf reagiert, und erkennst Warnzeichen schwerer. Deshalb planen wir bei dir nichts, wofür du weniger trinken oder schwitzen musst – das ist der gefährlichste Teil.`,
+      text: t('Als Anfänger bekommst du einen kleineren Weightcut: höchstens {0} % statt {1} % deines Gewichts. Der Grund: Du weißt noch nicht, wie dein Körper darauf reagiert, und erkennst Warnzeichen schwerer. Deshalb planen wir bei dir nichts, wofür du weniger trinken oder schwitzen musst – das ist der gefährlichste Teil.', fmt(limit.acute.recommendedPercent), fmt(limit.acute.maxPercent)),
     });
   } else if (cutAllowed && rules.smallCut) {
     messages.push({
       level: 'info',
-      text: `Nach deiner Verletzung oder Krankheit fehlt noch die ärztliche Freigabe. Deshalb planen wir höchstens ${fmt(limit.acute.recommendedPercent)} % Weightcut, ohne weniger zu trinken oder zu schwitzen.`,
+      text: t('Nach deiner Verletzung oder Krankheit fehlt noch die ärztliche Freigabe. Deshalb planen wir höchstens {0} % Weightcut, ohne weniger zu trinken oder zu schwitzen.', fmt(limit.acute.recommendedPercent)),
     });
   }
 
@@ -343,28 +343,28 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
       messages.push({
         level: 'info',
         text: beginner
-          ? 'Als Anfänger plant die App nur bis zur empfohlenen Grenze – nicht bis zur maximalen.'
-          : 'Im Wiedereinstieg plant die App die Diät nur im empfohlenen Tempo, damit du dich gut wieder aufbauen kannst.',
+          ? t('Als Anfänger plant die App nur bis zur empfohlenen Grenze – nicht bis zur maximalen.')
+          : t('Im Wiedereinstieg plant die App die Diät nur im empfohlenen Tempo, damit du dich gut wieder aufbauen kannst.'),
       });
     }
     messages.push({
       level: 'error',
-      text: `${fmt(totalLossKg)} kg bis zum Wiegen am ${formatGermanDate(msToIso(weighInMs))} sind nicht sicher erreichbar. Möglich sind höchstens ${fmt(round1(limitMaxKg))} kg (${fmt(round1((limitMaxKg / current) * 100))} % deines Gewichts).`,
+      text: t('{0} kg bis zum Wiegen am {1} sind nicht sicher erreichbar. Möglich sind höchstens {2} kg ({3} % deines Gewichts).', fmt(totalLossKg), showDate(msToIso(weighInMs)), fmt(round1(limitMaxKg)), fmt(round1((limitMaxKg / current) * 100))),
     });
     const days = daysNeededFor(input, totalLossKg, rules);
     if (days !== null) {
       const weeks = Math.ceil(days / 7);
       const earliestFight = msToIso(todayMs + (days + weighInDaysBeforeFight) * DAY_MS);
       recommendations.push(
-        `Plane mehr Vorlauf ein: Für ${fmt(totalLossKg)} kg bräuchtest du etwa ${weeks} Wochen bis zum Wiegen – also einen Kampf frühestens um den ${formatGermanDate(earliestFight)}.`,
+        t('Plane mehr Vorlauf ein: Für {0} kg bräuchtest du etwa {1} Wochen bis zum Wiegen – also einen Kampf frühestens um den {2}.', fmt(totalLossKg), weeks, showDate(earliestFight)),
       );
     }
     recommendations.push(
-      `Wechsle die Gewichtsklasse: Sicher erreichbar sind bis zum Wiegen etwa ${fmt(Math.ceil((current - limitMaxKg) * 10) / 10)} kg.`,
+      t('Wechsle die Gewichtsklasse: Sicher erreichbar sind bis zum Wiegen etwa {0} kg.', fmt(Math.ceil((current - limitMaxKg) * 10) / 10)),
     );
     if (!profile.weightCutWanted && !rules.smallCut && totalLossKg <= maxLoss(limit, { ...rules, cutAllowed: true }).totalKg + 1e-9) {
       recommendations.push(
-        `Mit einem akuten Cut in der Kampfwoche (max. ${fmt(round1(limit.acute.maxKg))} kg) wäre dein Ziel erreichbar. Wähle dafür bei „Weightcut“ „Ja“ – nur mit Betreuung.`,
+        t('Mit einem akuten Cut in der Kampfwoche (max. {0} kg) wäre dein Ziel erreichbar. Wähle dafür bei „Weightcut“ „Ja“ – nur mit Betreuung.', fmt(round1(limit.acute.maxKg))),
       );
     }
     return reject('over');
@@ -415,71 +415,73 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
   if (level === 'maximal') {
     messages.push({
       level: 'warning',
-      text: `Dein Ziel liegt über dem empfohlenen Bereich (bis ${fmt(round1(limitRecommendedKg))} kg), aber noch innerhalb der Grenze nach Studienlage (bis ${fmt(round1(limitMaxKg))} kg). Das geht nur mit qualifizierter Betreuung.`,
+      text: t('Dein Ziel liegt über dem empfohlenen Bereich (bis {0} kg), aber noch innerhalb der Grenze nach Studienlage (bis {1} kg). Das geht nur mit qualifizierter Betreuung.', fmt(round1(limitRecommendedKg)), fmt(round1(limitMaxKg))),
     });
     if (dietAboveRecommended) {
       messages.push({
         level: 'warning',
-        text: `Die Diät ist schneller als empfohlen (${fmt2(weeklyRateKg)} kg in der ersten Woche, empfohlen sind etwa ${fmt2(round1((WL.recommendedWeeklyPercent / 100) * current * 100) / 100)} kg). Mehr Vorlauf oder eine höhere Gewichtsklasse wären schonender.`,
+        text: t('Die Diät ist schneller als empfohlen ({0} kg in der ersten Woche, empfohlen sind etwa {1} kg). Mehr Vorlauf oder eine höhere Gewichtsklasse wären schonender.', fmt2(weeklyRateKg), fmt2(round1((WL.recommendedWeeklyPercent / 100) * current * 100) / 100)),
       });
     }
   }
   if (trainingDay.carbsG / current < NUTRITION.carbsWarnPerKgTrainingDay && energy.trainingDaysPerWeek > 0) {
     messages.push({
       level: 'warning',
-      text: 'An Trainingstagen bleiben wenig Kohlenhydrate übrig – deine Leistung im Training kann leiden.',
+      text: t('An Trainingstagen bleiben wenig Kohlenhydrate übrig – deine Leistung im Training kann leiden.'),
     });
   }
   if (stages) {
     const parts = [
-      stages.gutPercent > 0 ? `Darminhalt ca. ${fmt(round1(stages.gutPercent))} %` : '',
-      stages.carbsPercent > 0 ? `Kohlenhydratspeicher ca. ${fmt(round1(stages.carbsPercent))} %` : '',
-      stages.waterPercent > 0 ? `Wasser ca. ${fmt(round1(stages.waterPercent))} %` : '',
+      stages.gutPercent > 0 ? t('Darminhalt ca. {0} %', fmt(round1(stages.gutPercent))) : '',
+      stages.carbsPercent > 0 ? t('Kohlenhydratspeicher ca. {0} %', fmt(round1(stages.carbsPercent))) : '',
+      stages.waterPercent > 0 ? t('Wasser ca. {0} %', fmt(round1(stages.waterPercent))) : '',
     ].filter(Boolean);
-    const cutText = `${fmt(round1(cutKg))} kg (${fmt(round1(cutPercent))} %) über einen akuten Cut in der Kampfwoche: ${parts.join(', ')}.`;
+    const cutText = t('{0} kg ({1} %) über einen akuten Cut in der Kampfwoche: {2}.', fmt(round1(cutKg)), fmt(round1(cutPercent)), parts.join(', '));
     if (cutVoluntary) {
       messages.push({
         level: 'info',
-        text: 'Gut zu wissen: Dein Zielgewicht wäre auch ohne Weightcut über die Ernährung erreichbar. Du kannst trotzdem einen Weightcut machen – z. B. um nach dem Wiegen durch Auffüllen mit mehr Gewicht in den Kampf zu gehen.',
+        text: t('Gut zu wissen: Dein Zielgewicht wäre auch ohne Weightcut über die Ernährung erreichbar. Du kannst trotzdem einen Weightcut machen – z. B. um nach dem Wiegen durch Auffüllen mit mehr Gewicht in den Kampf zu gehen.'),
       });
       messages.push({
         level: 'info',
-        text: `Geplant: ${cutText}${dietLossKg > 0 ? ` ${fmt(round1(dietLossKg))} kg über die Ernährung – die Diät fällt dadurch sanfter aus.` : ' Über die Ernährung musst du nichts abnehmen.'} Möchtest du lieber ohne Cut ins Wiegen gehen, wähle bei „Weightcut“ „Nein“.`,
+        text: t('Geplant: {0} {1} Möchtest du lieber ohne Cut ins Wiegen gehen, wähle bei „Weightcut“ „Nein“.', cutText, dietLossKg > 0 ? t('{0} kg über die Ernährung – die Diät fällt dadurch sanfter aus.', fmt(round1(dietLossKg))) : t('Über die Ernährung musst du nichts abnehmen.')),
       });
     } else {
-      messages.push({ level: 'info', text: `${fmt(round1(dietLossKg))} kg nimmst du über die Ernährung ab, ${cutText}` });
+      messages.push({ level: 'info', text: t('{0} kg nimmst du über die Ernährung ab, {1}', fmt(round1(dietLossKg)), cutText) });
     }
     if (stages.waterPercent > 0) {
       messages.push({
         level: 'warning',
-        text: `Ohne Wasserverlust sind bis zu ${fmt(limit.acute.recommendedPercent)} % möglich. Dein Cut liegt darüber: Du müsstest vor dem Wiegen weniger trinken${stages.sweatPercent > 0 ? ' und leicht schwitzen' : ''}. Das kann deiner Leistung und Gesundheit schaden. Mach das nie allein – eine zweite Person muss dabei sein.`,
+        text: stages.sweatPercent > 0
+          ? t('Ohne Wasserverlust sind bis zu {0} % möglich. Dein Cut liegt darüber: Du müsstest vor dem Wiegen weniger trinken und leicht schwitzen. Das kann deiner Leistung und Gesundheit schaden. Mach das nie allein – eine zweite Person muss dabei sein.', fmt(limit.acute.recommendedPercent))
+          : t('Ohne Wasserverlust sind bis zu {0} % möglich. Dein Cut liegt darüber: Du müsstest vor dem Wiegen weniger trinken. Das kann deiner Leistung und Gesundheit schaden. Mach das nie allein – eine zweite Person muss dabei sein.', fmt(limit.acute.recommendedPercent)),
       });
     }
     messages.push({
       level: 'info',
-      text: `Nach dem Wiegen füllst du höchstens bis zu deinem Gewicht vom Beginn der Kampfwoche auf (etwa ${fmt(round1(fightWeekStartKg))} kg), nicht darüber.`,
+      text: t('Nach dem Wiegen füllst du höchstens bis zu deinem Gewicht vom Beginn der Kampfwoche auf (etwa {0} kg), nicht darüber.', fmt(round1(fightWeekStartKg))),
     });
   } else {
-    messages.push({ level: 'info', text: `Du erreichst dein Ziel allein über die Ernährung (ca. ${fmt2(weeklyRateKg)} kg in der ersten Woche).` });
+    messages.push({ level: 'info', text: t('Du erreichst dein Ziel allein über die Ernährung (ca. {0} kg in der ersten Woche).', fmt2(weeklyRateKg)) });
     if (profile.weightCutWanted && limit.acute.maxPercent === 0) {
       messages.push({
         level: 'info',
-        text: 'Bei so wenig Zeit bis zum Wiegen planen wir keinen akuten Cut.',
+        text: t('Bei so wenig Zeit bis zum Wiegen planen wir keinen akuten Cut.'),
       });
     }
   }
 
   // 8) Gewichtskurve: heute, wöchentlich, Beginn Kampfwoche, Wiegen
-  const curve: WeightPoint[] = [{ date: todayIso, weightKg: current, label: 'Heute' }];
+  const curve: WeightPoint[] = [{ date: todayIso, weightKg: current, label: msg('Heute') }];
   let w = current;
   dietWeeksPlan.forEach((row, i) => {
     w -= row.lossKg;
     if (i < dietWeeksPlan.length - 1) curve.push({ date: msToIso(todayMs + (i + 1) * 7 * DAY_MS), weightKg: round1(w) });
   });
   if (cutKg > 0 && fightWeekStartMs > todayMs) {
-    curve.push({ date: msToIso(fightWeekStartMs), weightKg: round1(fightWeekStartKg), label: 'Beginn Kampfwoche' });
+    curve.push({ date: msToIso(fightWeekStartMs), weightKg: round1(fightWeekStartKg), label: msg('Beginn Kampfwoche') });
   }
-  curve.push({ date: msToIso(weighInMs), weightKg: target, label: 'Wiegen' });
+  curve.push({ date: msToIso(weighInMs), weightKg: target, label: msg('Wiegen') });
 
   const showMaxDisclaimer = level === 'maximal' || cutKg > 0;
 
@@ -572,7 +574,7 @@ export function calcPlanBasisNoFight(profile: FighterProfile, today: Date = new 
     if (energy.restDayTdee < kcalFloor) {
       messages.push({
         level: 'warning',
-        text: `Dein berechneter Verbrauch an Ruhetagen (${energy.restDayTdee} kcal) liegt unter der Mindestzufuhr von ${kcalFloor} kcal. Wir planen deshalb mit der Mindestzufuhr – besprich das am besten mit einer Fachperson.`,
+        text: t('Dein berechneter Verbrauch an Ruhetagen ({0} kcal) liegt unter der Mindestzufuhr von {1} kcal. Wir planen deshalb mit der Mindestzufuhr – besprich das am besten mit einer Fachperson.', energy.restDayTdee, kcalFloor),
       });
     }
     return {
@@ -589,13 +591,13 @@ export function calcPlanBasisNoFight(profile: FighterProfile, today: Date = new 
         kcalFloor,
       },
       dietWeeksPlan: [],
-      curve: [{ date: todayIso, weightKg: current, label: 'Heute' }],
+      curve: [{ date: todayIso, weightKg: current, label: msg('Heute') }],
     };
   };
 
   messages.push({
     level: 'info',
-    text: 'Noch kein Kampfdatum: Wir planen einen allgemeinen Trainingsblock, keinen Weightcut und keine Kampfwoche. Sobald du ein Datum hast, trage es unter „Kampfdatum hat sich geändert“ ein.',
+    text: t('Noch kein Kampfdatum: Wir planen einen allgemeinen Trainingsblock, keinen Weightcut und keine Kampfwoche. Sobald du ein Datum hast, trage es unter „Kampfdatum hat sich geändert“ ein.'),
   });
 
   if (target === null || totalLossKg < 0.3) {
@@ -603,15 +605,15 @@ export function calcPlanBasisNoFight(profile: FighterProfile, today: Date = new 
     return maintain({
       level: 'info',
       text: above
-        ? 'Dein Zielgewicht liegt über deinem jetzigen Gewicht. Zunehmen plant die App nicht – wir planen auf Gewicht halten (Energie = Bedarf).'
-        : 'Ernährung zum Gewicht halten: so viel Energie, wie du verbrauchst – kein Defizit, kein Überschuss.',
+        ? t('Dein Zielgewicht liegt über deinem jetzigen Gewicht. Zunehmen plant die App nicht – wir planen auf Gewicht halten (Energie = Bedarf).')
+        : t('Ernährung zum Gewicht halten: so viel Energie, wie du verbrauchst – kein Defizit, kein Überschuss.'),
     });
   }
 
   if (limit.minor) {
     return maintain({
       level: 'info',
-      text: 'Abnehmpläne gibt es in der App erst ab 18 Jahren. Wir planen auf Gewicht halten.',
+      text: t('Abnehmpläne gibt es in der App erst ab 18 Jahren. Wir planen auf Gewicht halten.'),
     });
   }
 
@@ -620,7 +622,7 @@ export function calcPlanBasisNoFight(profile: FighterProfile, today: Date = new 
   if (targetBmi < SAFETY.minTargetBmi) {
     messages.push({
       level: 'error',
-      text: `Dein Zielgewicht ergibt einen BMI von ${fmt(round1(targetBmi))} – das ist unter dem Mindestwert von ${fmt(SAFETY.minTargetBmi)}.`,
+      text: t('Dein Zielgewicht ergibt einen BMI von {0} – das ist unter dem Mindestwert von {1}.', fmt(round1(targetBmi)), fmt(SAFETY.minTargetBmi)),
     });
     return { ...base, mode: 'loss', status: 'rejected', level: 'over', dates: datesAt(todayIso), weight: weightInfo, targets: null, dietWeeksPlan: [], curve: [] };
   }
@@ -638,9 +640,9 @@ export function calcPlanBasisNoFight(profile: FighterProfile, today: Date = new 
   if (sum < totalLossKg - 0.05) {
     messages.push({
       level: 'error',
-      text: `${fmt(totalLossKg)} kg sind auch langfristig nicht sicher erreichbar – dein Zielgewicht liegt unter deinem Mindestgewicht (${fmt(round1(limit.minWeightKg))} kg).`,
+      text: t('{0} kg sind auch langfristig nicht sicher erreichbar – dein Zielgewicht liegt unter deinem Mindestgewicht ({1} kg).', fmt(totalLossKg), fmt(round1(limit.minWeightKg))),
     });
-    recommendations.push(`Wähle ein Zielgewicht von mindestens ${fmt(Math.ceil(Math.max(limit.minWeightKg, current - sum) * 10) / 10)} kg.`);
+    recommendations.push(t('Wähle ein Zielgewicht von mindestens {0} kg.', fmt(Math.ceil(Math.max(limit.minWeightKg, current - sum) * 10) / 10)));
     return { ...base, mode: 'loss', status: 'rejected', level: 'over', dates: datesAt(todayIso), weight: weightInfo, targets: null, dietWeeksPlan: [], curve: [] };
   }
 
@@ -650,21 +652,21 @@ export function calcPlanBasisNoFight(profile: FighterProfile, today: Date = new 
   const endIso = msToIso(todayMs + rows.length * 7 * DAY_MS);
   messages.push({
     level: 'info',
-    text: `Ohne Kampfdatum nur mit dem empfohlenen Tempo und ohne akuten Cut: ca. ${fmt2(weeklyRateKg)} kg in der ersten Woche, Ziel etwa am ${formatGermanDate(endIso)} (${rows.length} ${rows.length === 1 ? 'Woche' : 'Wochen'}).`,
+    text: t('Ohne Kampfdatum nur mit dem empfohlenen Tempo und ohne akuten Cut: ca. {0} kg in der ersten Woche, Ziel etwa am {1} ({2}).', fmt2(weeklyRateKg), showDate(endIso), weeksText(rows.length)),
   });
   const trainingDay = calcMacros(Math.max(kcalFloor, energy.trainingDayTdee - dailyDeficitKcal), current, true);
   const restDay = calcMacros(Math.max(kcalFloor, energy.restDayTdee - dailyDeficitKcal), current, true);
   if (trainingDay.carbsG / current < NUTRITION.carbsWarnPerKgTrainingDay && energy.trainingDaysPerWeek > 0) {
-    messages.push({ level: 'warning', text: 'An Trainingstagen bleiben wenig Kohlenhydrate übrig – deine Leistung im Training kann leiden.' });
+    messages.push({ level: 'warning', text: t('An Trainingstagen bleiben wenig Kohlenhydrate übrig – deine Leistung im Training kann leiden.') });
   }
 
-  const curve: WeightPoint[] = [{ date: todayIso, weightKg: current, label: 'Heute' }];
+  const curve: WeightPoint[] = [{ date: todayIso, weightKg: current, label: msg('Heute') }];
   let w = current;
   rows.forEach((row, i) => {
     w -= row.lossKg;
     if (i < rows.length - 1) curve.push({ date: msToIso(todayMs + (i + 1) * 7 * DAY_MS), weightKg: round1(w) });
   });
-  curve.push({ date: endIso, weightKg: target as number, label: 'Ziel' });
+  curve.push({ date: endIso, weightKg: target as number, label: msg('Ziel') });
 
   return {
     ...base,

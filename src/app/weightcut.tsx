@@ -12,6 +12,7 @@ import { cutGuide } from '@/lib/nutrition/cut-guide';
 import { loadProfile } from '@/lib/storage';
 import { themed } from '@/theme';
 import type { FighterProfile } from '@/types/profile';
+import { t } from '@/i18n';
 
 export default function CutGuideScreen() {
   const styles = useStyles();
@@ -32,8 +33,8 @@ export default function CutGuideScreen() {
   if (profile === null || profile.age < WEIGHT_LOSS.minAgeForWeightLoss) {
     return (
       <View style={styles.center}>
-        <Text style={styles.muted}>{profile ? 'Diese Seite gibt es erst ab 18.' : 'Noch keine Daten gespeichert.'}</Text>
-        <Button title={profile ? 'Zu „Heute“' : 'Daten eingeben'} onPress={() => profile ? router.dismissTo('/uebersicht') : router.replace('/eingabe')} />
+        <Text style={styles.muted}>{profile ? t('Diese Seite gibt es erst ab 18.') : t('Noch keine Daten gespeichert.')}</Text>
+        <Button title={profile ? t('Zu „Heute“') : t('Daten eingeben')} onPress={() => profile ? router.dismissTo('/uebersicht') : router.replace('/eingabe')} />
       </View>
     );
   }

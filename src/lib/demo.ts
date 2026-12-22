@@ -7,6 +7,7 @@ import { exampleSessions } from '@/lib/training/example-plan';
 import { calcPhases, type TrainingPhase } from '@/lib/training/phases';
 import type { TrainingPlan } from '@/lib/training/plan-schema';
 import { emptyDraft, newId, type FighterProfile, type ProfileDraft } from '@/types/profile';
+import { msg, t } from '@/i18n';
 
 export const IS_VORSCHAU = process.env.EXPO_PUBLIC_VORSCHAU === '1';
 
@@ -29,14 +30,14 @@ export function demoDraft(today: Date = new Date()): ProfileDraft {
       { id: newId(), day: 'fr', startTime: '18:00', durationMin: '75', intensity: 7, type: 'Pratzen' },
     ],
     equipment: ['Kurzhanteln', 'Springseil'],
-    injuries: 'Leichte Schmerzen im linken Knie',
+    injuries: t('Leichte Schmerzen im linken Knie'),
     nutritionWanted: true,
     diet: 'omnivor',
     intolerances: ['Laktose'],
     dislikes: 'Pilze',
     weightCutWanted: true,
     experience: 'fortgeschritten',
-    wishes: 'Zusatztraining am liebsten zu Hause, kein Laufen bei Regen.',
+    wishes: t('Zusatztraining am liebsten zu Hause, kein Laufen bei Regen.'),
   };
 }
 
@@ -49,37 +50,37 @@ export function demoProfile(today: Date = new Date()): { draft: ProfileDraft; pr
 
 const TEMPLATES: Record<TrainingPhase['key'], { focus: string; explanation: string }> = {
   einstieg: {
-    focus: 'Behutsam wieder anfangen',
-    explanation: 'Nach der Pause startest du mit wenig Umfang und lockerer Intensität. So gewöhnt sich dein Körper wieder an die Belastung.',
+    focus: msg('Behutsam wieder anfangen'),
+    explanation: msg('Nach der Pause startest du mit wenig Umfang und lockerer Intensität. So gewöhnt sich dein Körper wieder an die Belastung.'),
   },
   belastung: {
-    focus: 'Allgemeine Form verbessern',
-    explanation: 'Ohne Kampftermin trainierst du Kraft, Ausdauer und Beweglichkeit gleichmäßig. Nach drei Wochen folgt eine leichtere Woche.',
+    focus: msg('Allgemeine Form verbessern'),
+    explanation: msg('Ohne Kampftermin trainierst du Kraft, Ausdauer und Beweglichkeit gleichmäßig. Nach drei Wochen folgt eine leichtere Woche.'),
   },
   entlastung: {
-    focus: 'Erholen, dann von vorn',
-    explanation: 'In der Entlastungswoche trainierst du deutlich weniger. Danach beginnt der Zyklus wieder mit drei Belastungswochen.',
+    focus: msg('Erholen, dann von vorn'),
+    explanation: msg('In der Entlastungswoche trainierst du deutlich weniger. Danach beginnt der Zyklus wieder mit drei Belastungswochen.'),
   },
   aufbau: {
-    focus: 'Grundkraft und Grundlagenausdauer aufbauen',
+    focus: msg('Grundkraft und Grundlagenausdauer aufbauen'),
     explanation:
-      'Kraft, Grundlagenausdauer und Prehab legen das Fundament. Die Einheiten liegen an Tagen ohne Sparring, damit du dort frisch bist.',
+      msg('Kraft, Grundlagenausdauer und Prehab legen das Fundament. Die Einheiten liegen an Tagen ohne Sparring, damit du dort frisch bist.'),
   },
   spezifik: {
-    focus: 'Schnellkraft und Rundenrhythmus',
-    explanation: 'Intervalle im Rundenrhythmus bereiten dich auf den Kampf vor. Die Kraft wird explosiver.',
+    focus: msg('Schnellkraft und Rundenrhythmus'),
+    explanation: msg('Intervalle im Rundenrhythmus bereiten dich auf den Kampf vor. Die Kraft wird explosiver.'),
   },
   peak: {
-    focus: 'Schnell und scharf werden',
-    explanation: 'Kurze, intensive Reize halten dich spritzig. Der Umfang sinkt schon etwas.',
+    focus: msg('Schnell und scharf werden'),
+    explanation: msg('Kurze, intensive Reize halten dich spritzig. Der Umfang sinkt schon etwas.'),
   },
   vortaper: {
-    focus: 'Weniger Umfang, gleiche Schärfe',
-    explanation: 'Du trainierst deutlich weniger, aber die kurzen Reize bleiben schnell und hart. So wirst du frisch, ohne an Form zu verlieren.',
+    focus: msg('Weniger Umfang, gleiche Schärfe'),
+    explanation: msg('Du trainierst deutlich weniger, aber die kurzen Reize bleiben schnell und hart. So wirst du frisch, ohne an Form zu verlieren.'),
   },
   taper: {
-    focus: 'Frisch in den Kampf gehen',
-    explanation: 'Nur noch leichte Aktivierung. Dein Körper erholt sich und lädt die Energie für den Kampftag auf.',
+    focus: msg('Frisch in den Kampf gehen'),
+    explanation: msg('Nur noch leichte Aktivierung. Dein Körper erholt sich und lädt die Energie für den Kampftag auf.'),
   },
 };
 
@@ -95,10 +96,10 @@ export function demoTrainingPlan(profile: FighterProfile, todayIso: string): { p
       sessions: sessions[p.key] ?? [],
     })),
     injuryNote: profile.injuries.trim()
-      ? 'Beispiel: Übungen mit Sprüngen und tiefen Kniebeugen wurden weggelassen oder durch knieschonende Varianten ersetzt.'
+      ? msg('Beispiel: Übungen mit Sprüngen und tiefen Kniebeugen wurden weggelassen oder durch knieschonende Varianten ersetzt.')
       : '',
-    generalTips: ['Vorschau: Das ist ein Beispielplan, nicht von der KI erstellt.', '7–9 Stunden Schlaf pro Nacht'],
-    wuensche_umgesetzt: (profile.wishes ?? '').trim() ? ['Beispiel: Zusatztraining zu Hause mit deiner Ausrüstung'] : [],
+    generalTips: [msg('Vorschau: Das ist ein Beispielplan, nicht von der KI erstellt.'), msg('7–9 Stunden Schlaf pro Nacht')],
+    wuensche_umgesetzt: (profile.wishes ?? '').trim() ? [msg('Beispiel: Zusatztraining zu Hause mit deiner Ausrüstung')] : [],
     wuensche_nicht_umgesetzt: [],
   };
   return { plan, phases };

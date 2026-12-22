@@ -3,14 +3,14 @@
 
 import { StyleSheet, Text, View } from 'react-native';
 
-import { formatGermanDate } from '@/lib/profile-validation';
 import type { WeightEntry } from '@/lib/weight/diary';
 import { addDays, daysBetween } from '@/lib/weight/progress';
 import { themed } from '@/theme';
+import { num, showDate, showDayMonth, t } from '@/i18n';
 
 const HEIGHT = 150;
 const DOT = 8;
-const kg1 = (n: number) => n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const kg1 = (n: number) => num(n, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 export function WeightChart({ from, to, entries, planned }: { from: string; to: string; entries: WeightEntry[]; planned: ((iso: string) => number | null) | null }) {
   const styles = useStyles();
@@ -31,7 +31,7 @@ export function WeightChart({ from, to, entries, planned }: { from: string; to: 
     <View
       accessible
       role="img"
-      aria-label={`Gewicht vom ${formatGermanDate(from)} bis ${formatGermanDate(to)}. Die einzelnen Werte stehen in der Liste darunter.`}
+      aria-label={t('Gewicht vom {0} bis {1}. Die einzelnen Werte stehen in der Liste darunter.', showDate(from), showDate(to))}
     >
       <View style={styles.row}>
         <View style={styles.axis}>
@@ -52,16 +52,16 @@ export function WeightChart({ from, to, entries, planned }: { from: string; to: 
         </View>
       </View>
       <View style={styles.dates}>
-        <Text style={styles.axisText}>{formatGermanDate(from).slice(0, 6)}</Text>
-        <Text style={styles.axisText}>{formatGermanDate(to).slice(0, 6)}</Text>
+        <Text style={styles.axisText}>{showDayMonth(from)}</Text>
+        <Text style={styles.axisText}>{showDayMonth(to)}</Text>
       </View>
       <View style={styles.legend}>
         <View style={styles.legendDot} />
-        <Text style={styles.legendText}>Eingetragen (kg)</Text>
+        <Text style={styles.legendText}>{t('Eingetragen (kg)')}</Text>
         {line.length > 0 ? (
           <>
             <View style={styles.legendLine} />
-            <Text style={styles.legendText}>Geplant</Text>
+            <Text style={styles.legendText}>{t('Geplant')}</Text>
           </>
         ) : null}
       </View>
