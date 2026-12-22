@@ -36,7 +36,7 @@ export const weekTitle = (days: string[]) => {
   return t('{0}. {1} {2} – {3}. {4} {5}', d1, mon(m1), y1, d2, mon(m2), y2);
 };
 
-/** Kleine Striche pro Einheit (wie die Punkte im Handykalender): grau = dein Training, petrol = Zusatzeinheit. */
+/** Kleine Striche pro Einheit (wie die Punkte im Handykalender): nur umrandet = dein Training, petrol gefüllt = Zusatzeinheit. */
 export function SessionBars({ day, max = 3 }: { day: CalendarDay; max?: number }) {
   const styles = useStyles();
   const bars = [...day.regular.map(() => 'r' as const), ...day.extra.map(() => 'e' as const)];
@@ -93,9 +93,9 @@ export function Legend({ phases, hasFight }: { phases: TrainingPhase[]; hasFight
 }
 
 const useStyles = themed((colors) => StyleSheet.create({
-  bars: { flexDirection: 'row', gap: 2, alignItems: 'center', justifyContent: 'center', minHeight: 5 },
-  bar: { width: 9, height: 5, borderRadius: 2 },
-  barRegular: { backgroundColor: colors.markMuted },
+  bars: { flexDirection: 'row', gap: 2, alignItems: 'center', justifyContent: 'center', minHeight: 6 },
+  bar: { width: 10, height: 6, borderRadius: 2 },
+  barRegular: { borderWidth: 1, borderColor: colors.markMuted },
   barExtra: { backgroundColor: colors.primary },
   barMore: { fontSize: 9, color: colors.textFaint },
   legend: { gap: 8, paddingTop: 4 },

@@ -1,5 +1,5 @@
 // Wochenansicht: 7 Tage untereinander mit echten Daten. Tage derselben Phase sind gemeinsam
-// in der Phasenfarbe umrandet; die Einheiten bleiben grau (dein Training) bzw. petrol (Zusatzeinheit).
+// in der Phasenfarbe umrandet; dein Training ist nur umrandet, Zusatzeinheiten sind petrol gefüllt.
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -98,20 +98,17 @@ const useStyles = themed((colors) => StyleSheet.create({
   outside: { fontSize: 13, color: colors.textFaint, fontStyle: 'italic' },
   rest: { fontSize: 13, color: colors.textFaint, fontStyle: 'italic' },
   marker: { fontSize: 14, fontWeight: '800', color: colors.text },
-  regular: { backgroundColor: colors.cardInset, borderRadius: 6, paddingVertical: 4, paddingHorizontal: 8 },
-  regularText: { fontSize: 13, color: colors.textMuted },
+  regular: { borderWidth: 1, borderColor: colors.border, borderRadius: 6, paddingVertical: 4, paddingHorizontal: 8 },
+  regularText: { fontSize: 13, color: colors.text },
   extra: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     gap: 6,
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderLeftWidth: 4,
-    borderLeftColor: colors.primary,
+    backgroundColor: colors.primary,
     borderRadius: 6,
-    paddingVertical: 4,
+    paddingVertical: 5,
     paddingHorizontal: 8,
   },
-  extraText: { fontSize: 13, fontWeight: '700', color: colors.text, flexShrink: 1 },
-  extraMeta: { fontSize: 12, color: colors.textMuted, flexShrink: 0 },
+  extraText: { fontSize: 13, fontWeight: '700', color: colors.primaryText, flexShrink: 1 },
+  extraMeta: { fontSize: 12, color: colors.primaryText, flexShrink: 0 },
 }));

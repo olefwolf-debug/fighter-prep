@@ -1,4 +1,4 @@
-// Tagesansicht: Wochenleiste zum Springen, dann der Tag mit Zeitachse (dein Training, grau)
+// Tagesansicht: Wochenleiste zum Springen, dann der Tag mit Zeitachse (dein Training, nur umrandet)
 // und den Zusatzeinheiten des Plans (petrol, mit allen Übungen). Rahmen in der Phasenfarbe.
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -60,7 +60,7 @@ function WeekStrip({
                 {dayNum(d)}
               </Text>
             </View>
-            {inPlan ? <SessionBars day={info} max={2} /> : <View style={{ height: 5 }} />}
+            {inPlan ? <SessionBars day={info} max={2} /> : <View style={{ height: 6 }} />}
           </Pressable>
         );
       })}
@@ -170,13 +170,13 @@ const useStyles = themed((colors) => StyleSheet.create({
     position: 'absolute',
     left: 46,
     right: 0,
-    backgroundColor: colors.cardInset,
+    backgroundColor: colors.card, // verdeckt die Stundenlinien
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: colors.markMuted,
     paddingHorizontal: 8,
     paddingVertical: 4,
     justifyContent: 'center',
   },
-  blockText: { fontSize: 12, color: colors.textMuted },
+  blockText: { fontSize: 12, color: colors.text },
 }));
