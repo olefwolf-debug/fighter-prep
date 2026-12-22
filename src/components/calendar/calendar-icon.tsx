@@ -4,10 +4,12 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { colors } from '@/theme';
+import { themed, useColors } from '@/theme';
 
 /** Kalenderblatt mit zwei Ringen oben und einem Raster aus Tagen. */
-export function CalendarIcon({ color = colors.text, size = 20 }: { color?: string; size?: number }) {
+export function CalendarIcon({ size = 20 }: { size?: number }) {
+  const color = useColors().text;
+  const styles = useStyles();
   const s = size / 20;
   return (
     <View style={{ width: 20 * s, height: 20 * s }}>
@@ -45,7 +47,9 @@ export function CalendarIcon({ color = colors.text, size = 20 }: { color?: strin
  * Blatt mit Liste (Punkt + Zeile) – Symbol für die Trainingsplanansicht.
  * Gleicher Stil wie das Kalendersymbol: 20 × 20, Strichstärke 1,8, runde Ecken.
  */
-export function PlanIcon({ color = colors.text, size = 20 }: { color?: string; size?: number }) {
+export function PlanIcon({ size = 20 }: { size?: number }) {
+  const color = useColors().text;
+  const styles = useStyles();
   const s = size / 20;
   return (
     <View style={{ width: 20 * s, height: 20 * s }}>
@@ -90,6 +94,7 @@ export function SquareIconButton({
   size?: number;
   children: ReactNode;
 }) {
+  const styles = useStyles();
   const [hovered, setHovered] = useState(false);
   return (
     <Pressable
@@ -131,7 +136,7 @@ export function PlanButton({ onPress, size }: { onPress: () => void; size?: numb
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   ring: { position: 'absolute', top: 0, borderRadius: 1, zIndex: 1 },
   grid: { flex: 1, justifyContent: 'center' },
   gridRow: { flexDirection: 'row', justifyContent: 'center' },
@@ -140,10 +145,10 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.card,
+    backgroundColor: colors.field,
     alignItems: 'center',
     justifyContent: 'center',
   },
   buttonHover: { borderColor: colors.text },
-  buttonPressed: { backgroundColor: colors.background },
-});
+  buttonPressed: { backgroundColor: colors.cardInset },
+}));

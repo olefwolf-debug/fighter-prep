@@ -7,9 +7,10 @@ import { Button } from '@/components/form';
 import { VorschauBanner } from '@/components/vorschau-banner';
 import { IS_VORSCHAU, demoProfile } from '@/lib/demo';
 import { loadProfile, saveDraft, saveProfile } from '@/lib/storage';
-import { colors, radius } from '@/theme';
+import { themed } from '@/theme';
 
 export default function StartScreen() {
+  const styles = useStyles();
   const [hasProfile, setHasProfile] = useState(false);
 
   useEffect(() => {
@@ -49,7 +50,7 @@ export default function StartScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   container: {
     padding: 20,
     gap: 16,
@@ -58,14 +59,15 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   card: {
-    backgroundColor: colors.card,
-    borderRadius: radius,
-    padding: 20,
+    paddingTop: 12,
+    paddingBottom: 12,
     gap: 16,
   },
   title: {
-    fontSize: 24,
-    fontWeight: '700',
+    fontSize: 40,
+    lineHeight: 46,
+    fontWeight: '300',
+    letterSpacing: -0.5,
     color: colors.text,
   },
   text: {
@@ -74,4 +76,4 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   buttons: { gap: 10 },
-});
+}));

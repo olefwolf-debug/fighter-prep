@@ -23,7 +23,7 @@ import {
   type ValidationErrors,
 } from '@/lib/profile-validation';
 import { loadDraft, loadProfile, loadTrainingPlan, saveDraft, saveProfile, type StoredTrainingPlan } from '@/lib/storage';
-import { colors, radius } from '@/theme';
+import { radius, themed } from '@/theme';
 import {
   COMEBACK_REASONS,
   DIETS,
@@ -51,6 +51,7 @@ const MEAL_OPTIONS = Array.from({ length: MEALS.max - MEALS.min + 1 }, (_, i) =>
 });
 
 export default function InputScreen() {
+  const styles = useStyles();
   const { bearbeiten } = useLocalSearchParams<{ bearbeiten?: string }>();
   const [draft, setDraft] = useState<ProfileDraft | null>(null);
   const [errors, setErrors] = useState<ValidationErrors>({});
@@ -519,7 +520,7 @@ function fightFieldsOf(p: FighterProfile): Partial<ProfileDraft> {
   };
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   note: { fontSize: 14, color: colors.textMuted, lineHeight: 20 },
   lockedBox: { gap: 8 },
   lockedText: { fontSize: 15, fontWeight: '600', color: colors.text },
@@ -543,5 +544,5 @@ const styles = StyleSheet.create({
   },
   errorBannerText: { color: colors.error, fontWeight: '600', fontSize: 15 },
   errorFooter: { color: colors.error, fontWeight: '600', textAlign: 'center' },
-  saveNote: { fontSize: 13, color: colors.textFaint, textAlign: 'center' },
-});
+  saveNote: { fontSize: 14, color: colors.textFaint, textAlign: 'center' },
+}));

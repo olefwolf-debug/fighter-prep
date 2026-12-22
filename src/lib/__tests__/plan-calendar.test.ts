@@ -77,7 +77,7 @@ describe('Phasenfarben', () => {
   it('jede Phase hat eine eigene Farbe, keine davon ist Rot wie die Zusatzeinheiten', () => {
     const values = PHASE_KEYS.map((k) => PHASE_COLORS[k]);
     expect(new Set(values).size).toBe(PHASE_KEYS.length);
-    expect(values).not.toContain('#b91c1c');
+    expect(values).not.toContain('#0c5f5a'); // Petrol steht für Zusatzeinheiten
     expect(values.every((c) => /^#[0-9a-f]{6}$/i.test(c))).toBe(true);
   });
   it('unbekannte Phase bekommt neutrales Grau', () => {

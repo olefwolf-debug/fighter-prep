@@ -24,7 +24,7 @@ import {
   SHOPPING_CHECKS_KEY,
   type StoredTrainingPlan,
 } from '@/lib/storage';
-import { colors, radius } from '@/theme';
+import { radius, themed, useColors } from '@/theme';
 import type { FighterProfile, ProfileDraft } from '@/types/profile';
 
 const WEIGH_IN_PRESETS = [
@@ -36,6 +36,8 @@ const WEIGH_IN_PRESETS = [
 type Step = 'form' | 'confirm1' | 'confirm2' | 'working';
 
 export default function FightChangedScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const [profile, setProfile] = useState<FighterProfile | null | undefined>(undefined);
   const [stored, setStored] = useState<StoredTrainingPlan | null>(null);
   const [draft, setDraft] = useState<ProfileDraft | null>(null);
@@ -222,14 +224,14 @@ export default function FightChangedScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 20 },
   muted: { color: colors.textMuted, fontSize: 15 },
   container: { padding: 20, gap: 16, maxWidth: 720, width: '100%', alignSelf: 'center', paddingBottom: 48 },
-  infoBox: { backgroundColor: colors.card, borderRadius: radius, padding: 16, gap: 10, alignItems: 'center' },
+  infoBox: { backgroundColor: colors.cardInset, borderRadius: radius, padding: 16, gap: 10, alignItems: 'center' },
   infoText: { fontSize: 14, color: colors.textMuted, textAlign: 'center', lineHeight: 20 },
   errorBox: { backgroundColor: colors.errorBg, borderColor: colors.error, borderWidth: 1, borderRadius: radius, padding: 14 },
   errorText: { color: colors.error, fontSize: 14, lineHeight: 20 },
   warnBox: { backgroundColor: colors.warnBg, borderColor: colors.warnBorderStrong, borderWidth: 1, borderRadius: radius, padding: 14, gap: 6 },
   warnText: { color: colors.warnTitle, fontSize: 14, lineHeight: 20 },
-});
+}));

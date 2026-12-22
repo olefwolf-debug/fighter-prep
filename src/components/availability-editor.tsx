@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Checkbox, ErrorText } from '@/components/form';
 import { TimeField } from '@/components/picker-field';
 import { TRAINING } from '@/config/training-config';
-import { colors } from '@/theme';
+import { themed } from '@/theme';
 import { emptyAvailabilityDraft, newId, WEEKDAYS, type ProfileDraft, type WindowDraft, type Weekday } from '@/types/profile';
 
 export function AvailabilityEditor({
@@ -20,6 +20,7 @@ export function AvailabilityEditor({
   /** Ehrlicher Hinweis aus dem Code, z. B. „Mit deinen Zeiten passen höchstens 2 Zusatzeinheiten“. */
   hint?: string | null;
 }) {
+  const styles = useStyles();
   const on = draft.availabilityOn ?? false;
   const all = draft.availability ?? emptyAvailabilityDraft();
   const setDay = (day: Weekday, windows: WindowDraft[]) => onChange({ availability: { ...all, [day]: windows } });
@@ -93,7 +94,7 @@ export function AvailabilityEditor({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   wrap: { gap: 10 },
   muted: { fontSize: 14, color: colors.textMuted, lineHeight: 20 },
   day: { borderWidth: 1, borderColor: colors.border, borderRadius: 10, padding: 12, gap: 8 },
@@ -105,4 +106,4 @@ const styles = StyleSheet.create({
   remove: { fontSize: 14, color: colors.error },
   add: { fontSize: 14, fontWeight: '600', color: colors.primary },
   hint: { fontSize: 14, color: colors.text, lineHeight: 20, fontWeight: '600' },
-});
+}));

@@ -16,7 +16,7 @@ import { emptySession, heatState, heatStep, stepLooksWrong, type HeatMethod, typ
 import { parseNumber } from '@/lib/profile-validation';
 import { loadCutStopped, loadHeatSession, loadProfile, loadTrainingPlan, loadWeightProgress, saveCutStopped, saveHeatSession } from '@/lib/storage';
 import { validKg } from '@/lib/weight/diary';
-import { colors } from '@/theme';
+import { themed } from '@/theme';
 import type { FighterProfile } from '@/types/profile';
 
 const fmt = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
@@ -56,6 +56,7 @@ function WeightInput({ label, lastKg, button, onSave }: { label: string; lastKg:
 }
 
 function Confirm({ onDone }: { onDone: () => void }) {
+  const styles = useStyles();
   const [on, setOn] = useState<boolean[]>(HEAT_CONFIRM.map(() => false));
   const all = on.every(Boolean);
   return (
@@ -70,6 +71,7 @@ function Confirm({ onDone }: { onDone: () => void }) {
 }
 
 export default function HeatScreen() {
+  const styles = useStyles();
   const [data, setData] = useState<Data | null | undefined>(undefined);
   const [session, setSession] = useState<HeatSession>(emptySession());
   const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -215,10 +217,10 @@ export default function HeatScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   container: { padding: 20, gap: 14, maxWidth: 720, width: '100%', alignSelf: 'center', paddingBottom: 48 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 20 },
   group: { gap: 10 },
   heading: { fontSize: 16, fontWeight: '700', color: colors.text },
-  muted: { fontSize: 13, color: colors.textMuted, lineHeight: 19 },
-});
+  muted: { fontSize: 14, color: colors.textMuted, lineHeight: 19 },
+}));

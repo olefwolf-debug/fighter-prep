@@ -17,7 +17,7 @@ import {
   toIso,
 } from '@/lib/calendar';
 import { formatGermanDate, parseGermanDate } from '@/lib/profile-validation';
-import { colors } from '@/theme';
+import { themed } from '@/theme';
 
 type Props = {
   label: string;
@@ -27,6 +27,7 @@ type Props = {
 };
 
 export function CalendarField({ label, value, onChange, error }: Props) {
+  const styles = useStyles();
   const { minIso, maxIso } = fightDateBounds(new Date());
   const selectedIso = parseGermanDate(value);
   const startIso = selectedIso && isWithin(selectedIso, minIso, maxIso) ? selectedIso : minIso;
@@ -142,7 +143,7 @@ export function CalendarField({ label, value, onChange, error }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   field: { gap: 6 },
   box: {
     flexDirection: 'row',
@@ -154,7 +155,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 12,
-    backgroundColor: colors.card,
+    backgroundColor: colors.field,
     alignSelf: 'flex-start',
     minWidth: 180,
   },
@@ -167,7 +168,7 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     borderRadius: 10,
     padding: 8,
-    backgroundColor: colors.card,
+    backgroundColor: colors.field,
     maxWidth: 360,
     width: '100%',
   },
@@ -184,4 +185,4 @@ const styles = StyleSheet.create({
   daySelectedText: { color: colors.primaryText, fontWeight: '700' },
   disabledText: { color: colors.border },
   hint: { fontSize: 12, color: colors.textFaint, textAlign: 'center', marginTop: 4 },
-});
+}));

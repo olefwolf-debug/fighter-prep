@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ChoiceChips, TextField } from '@/components/form';
 import { TimeField } from '@/components/picker-field';
-import { colors } from '@/theme';
+import { themed } from '@/theme';
 import { WEEKDAYS, type SessionDraft } from '@/types/profile';
 
 const INTENSITIES = Array.from({ length: 10 }, (_, i) => ({ value: i + 1, label: String(i + 1) }));
@@ -23,6 +23,7 @@ export function SessionEditor({
   onChange: (patch: Partial<SessionDraft>) => void;
   onRemove: () => void;
 }) {
+  const styles = useStyles();
   const err = (field: string) => errors[`sessions.${session.id}.${field}`];
   const set = onChange;
 
@@ -77,7 +78,7 @@ export function SessionEditor({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   box: {
     borderWidth: 1,
     borderColor: colors.border,
@@ -89,4 +90,4 @@ const styles = StyleSheet.create({
   title: { fontSize: 15, fontWeight: '700', color: colors.text },
   remove: { fontSize: 14, color: colors.error },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-});
+}));

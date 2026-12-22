@@ -13,10 +13,12 @@ import { sanitizeFreeText } from '@/lib/free-text';
 import { generationsLeft, isOutdated } from '@/lib/plan-store';
 import { loadProfile, loadTrainingPlan, loadUsage, saveCandidatePlan, type StoredTrainingPlan } from '@/lib/storage';
 import { TRAINING_FEEDBACK, feedbackIsEmpty, type TrainingFeedbackKey } from '@/lib/training/feedback';
-import { colors, radius } from '@/theme';
+import { radius, themed, useColors } from '@/theme';
 import type { FighterProfile } from '@/types/profile';
 
 export default function AdjustPlanScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const [profile, setProfile] = useState<FighterProfile | null | undefined>(undefined);
   const [stored, setStored] = useState<StoredTrainingPlan | null>(null);
   const [left, setLeft] = useState<number | null>(null);
@@ -129,15 +131,15 @@ export default function AdjustPlanScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 20 },
   container: { padding: 20, gap: 14, maxWidth: 720, width: '100%', alignSelf: 'center', paddingBottom: 48 },
   muted: { fontSize: 14, color: colors.textMuted, lineHeight: 20 },
-  small: { fontSize: 13, color: colors.textFaint, textAlign: 'center' },
-  infoBox: { backgroundColor: colors.card, borderRadius: radius, padding: 16, gap: 10, alignItems: 'center' },
+  small: { fontSize: 14, color: colors.textFaint, textAlign: 'center' },
+  infoBox: { backgroundColor: colors.cardInset, borderRadius: radius, padding: 16, gap: 10, alignItems: 'center' },
   infoText: { fontSize: 14, color: colors.textMuted, textAlign: 'center', lineHeight: 20 },
   errorBox: { backgroundColor: colors.errorBg, borderColor: colors.error, borderWidth: 1, borderRadius: radius, padding: 14 },
   errorText: { color: colors.error, fontSize: 14, lineHeight: 20 },
   warnBox: { backgroundColor: colors.warnBg, borderColor: colors.warnBorder, borderWidth: 1, borderRadius: radius, padding: 14 },
   warnText: { fontSize: 14, color: colors.warnText, lineHeight: 20 },
-});
+}));

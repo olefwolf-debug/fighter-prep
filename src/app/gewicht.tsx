@@ -17,7 +17,7 @@ import { formatGermanDate, parseNumber } from '@/lib/profile-validation';
 import { loadProfile, loadWeightDiary, saveWeightDiary } from '@/lib/storage';
 import { addEntry, applyReview, looksWrong, removeEntry, validKg, type Review, type ReviewStatus, type WeightDiary, type WeightEntry } from '@/lib/weight/diary';
 import { addDays, daysBetween, plannedCurve, startBasis } from '@/lib/weight/progress';
-import { colors, radius } from '@/theme';
+import { radius, themed } from '@/theme';
 import type { FighterProfile } from '@/types/profile';
 
 const kg1 = (n: number) => `${n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} kg`;
@@ -44,6 +44,7 @@ const DAY_OPTIONS = [
 type Ask = { kind: 'typo'; entry: WeightEntry } | { kind: 'delete'; entry: WeightEntry } | null;
 
 export default function WeightScreen() {
+  const styles = useStyles();
   const [profile, setProfile] = useState<FighterProfile | null | undefined>(undefined);
   const [diary, setDiary] = useState<WeightDiary | null>(null);
   const [result, setResult] = useState<Review | null>(null);
@@ -235,22 +236,22 @@ export default function WeightScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 20 },
   container: { padding: 20, gap: 16, maxWidth: 720, width: '100%', alignSelf: 'center', paddingBottom: 48 },
   muted: { fontSize: 15, color: colors.textMuted, textAlign: 'center' },
-  box: { backgroundColor: colors.card, borderRadius: radius, padding: 16, gap: 6 },
+  box: { backgroundColor: colors.cardInset, borderRadius: radius, padding: 16, gap: 6 },
   warn: { backgroundColor: colors.warnBg, borderColor: colors.warnBorder, borderWidth: 1 },
   boxTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
   boxText: { fontSize: 15, color: colors.textMuted, lineHeight: 21 },
   numbers: { flexDirection: 'row', gap: 10 },
-  number: { flex: 1, backgroundColor: colors.background, borderRadius: 10, padding: 12, gap: 2 },
+  number: { flex: 1, backgroundColor: colors.cardInset, borderRadius: 10, padding: 12, gap: 2 },
   big: { fontSize: 20, fontWeight: '700', color: colors.text },
-  small: { fontSize: 13, color: colors.textFaint, lineHeight: 18 },
+  small: { fontSize: 14, color: colors.textFaint, lineHeight: 20 },
   entry: { flexDirection: 'row', alignItems: 'center', gap: 12, borderBottomWidth: 1, borderBottomColor: colors.line },
   entryDate: { flex: 1, fontSize: 15, color: colors.textMuted },
   entryKg: { fontSize: 15, fontWeight: '600', color: colors.text },
   delete: { paddingVertical: 12, paddingLeft: 8 },
   deleteText: { fontSize: 14, color: colors.error },
-  note: { fontSize: 13, color: colors.textFaint, lineHeight: 18, textAlign: 'center' },
-});
+  note: { fontSize: 14, color: colors.textFaint, lineHeight: 20, textAlign: 'center' },
+}));

@@ -2,11 +2,10 @@
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { phaseColor } from '@/config/phase-colors';
 import { WEEKDAY_SHORT } from '@/lib/calendar';
 import { monthIsoGrid, phaseSegments, type CalendarDay } from '@/lib/plan-calendar';
 import type { TrainingPhase } from '@/lib/training/phases';
-import { colors } from '@/theme';
+import { themed, usePhaseColor } from '@/theme';
 
 import { dayNum, SessionBars } from './shared';
 
@@ -30,6 +29,8 @@ export function MonthView({
   selectedIso: string;
   onPickDay: (iso: string) => void;
 }) {
+  const styles = useStyles();
+  const phaseColor = usePhaseColor();
   const grid = monthIsoGrid(year, month0);
   return (
     <View>
@@ -108,7 +109,7 @@ export function MonthView({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   headRow: { flexDirection: 'row', paddingBottom: 6 },
   headCell: { flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '600', color: colors.textFaint },
   row: { flexDirection: 'row', height: ROW_HEIGHT, position: 'relative' },
@@ -123,11 +124,11 @@ const styles = StyleSheet.create({
   cell: { flex: 1, alignItems: 'center', paddingTop: 8, gap: 4 },
   cellPressed: { opacity: 0.6 },
   num: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  numSelected: { backgroundColor: colors.background },
+  numSelected: { backgroundColor: colors.cardInset },
   numFight: { backgroundColor: colors.text },
   numWeigh: { borderWidth: 1.5, borderColor: colors.text },
   numText: { fontSize: 15, color: colors.text },
   numOutside: { color: colors.textOutside },
   numToday: { fontWeight: '800', textDecorationLine: 'underline' },
   numTextFight: { color: colors.primaryText, fontWeight: '700' },
-});
+}));

@@ -3,9 +3,10 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { IS_VORSCHAU } from '@/lib/demo';
-import { colors, radius } from '@/theme';
+import { radius, themed } from '@/theme';
 
 export function VorschauBanner() {
+  const styles = useStyles();
   if (!IS_VORSCHAU) return null;
   return (
     <View style={styles.box}>
@@ -18,8 +19,8 @@ export function VorschauBanner() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   box: { backgroundColor: colors.infoBg, borderColor: colors.infoBorder, borderWidth: 1, borderRadius: radius, padding: 14, gap: 4 },
   title: { fontSize: 15, fontWeight: '700', color: colors.infoText },
   text: { fontSize: 14, color: colors.infoText, lineHeight: 20 },
-});
+}));

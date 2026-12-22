@@ -1,15 +1,14 @@
 // Tagesansicht: Wochenleiste zum Springen, dann der Tag mit Zeitachse (dein Training, grau)
-// und den Zusatzeinheiten des Plans (rot, mit allen Übungen). Rahmen in der Phasenfarbe.
+// und den Zusatzeinheiten des Plans (petrol, mit allen Übungen). Rahmen in der Phasenfarbe.
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ExtraItem } from '@/components/training-plan-view';
-import { phaseColor } from '@/config/phase-colors';
 import { WEEKDAY_SHORT } from '@/lib/calendar';
 import { dayHourRange, minutesOf, weekOf, type CalendarDay } from '@/lib/plan-calendar';
-import { colors } from '@/theme';
+import { themed, useColors, usePhaseColor } from '@/theme';
 
-import { dayNum, REGULAR_BG, SessionBars } from './shared';
+import { dayNum, SessionBars } from './shared';
 
 const HOUR_HEIGHT = 44;
 
@@ -24,6 +23,7 @@ function WeekStrip({
   todayIso: string;
   onPickDay: (iso: string) => void;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.strip}>
       {weekOf(iso).map((d, i) => {
@@ -78,6 +78,9 @@ export function DayView({
   todayIso: string;
   onPickDay: (iso: string) => void;
 }) {
+  const styles = useStyles();
+  const colors = useColors();
+  const phaseColor = usePhaseColor();
   const color = day.phaseKey ? phaseColor(day.phaseKey) : colors.border;
   const { fromHour, toHour } = dayHourRange(day.regular);
   const hours = Array.from({ length: toHour - fromHour + 1 }, (_, i) => fromHour + i);
@@ -140,7 +143,7 @@ export function DayView({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   wrap: { gap: 12 },
   strip: { flexDirection: 'row' },
   stripCell: { flex: 1, alignItems: 'center', gap: 3 },
@@ -155,7 +158,7 @@ const styles = StyleSheet.create({
   outside: { color: colors.textOutside },
   today: { fontWeight: '800', textDecorationLine: 'underline' },
   card: { borderWidth: 1.5, borderRadius: 12, padding: 14, gap: 8, backgroundColor: colors.card },
-  phase: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+  phase: { fontSize: 12, fontWeight: '700', },
   todayTag: { fontSize: 13, fontWeight: '700', color: colors.text },
   marker: { fontSize: 16, fontWeight: '800', color: colors.text },
   section: { fontSize: 15, fontWeight: '700', color: colors.text, marginTop: 6 },
@@ -169,7 +172,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     left: 46,
     right: 0,
-    backgroundColor: REGULAR_BG,
+    backgroundColor: colors.cardInset,
     borderRadius: 8,
     borderWidth: 1,
     borderColor: colors.border,
@@ -178,4 +181,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   blockText: { fontSize: 12, color: colors.textMuted },
-});
+}));

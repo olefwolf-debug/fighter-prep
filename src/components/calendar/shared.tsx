@@ -2,15 +2,10 @@
 
 import { StyleSheet, Text, View } from 'react-native';
 
-import { phaseColor } from '@/config/phase-colors';
 import { MONTH_NAMES, WEEKDAY_SHORT } from '@/lib/calendar';
 import type { CalendarDay } from '@/lib/plan-calendar';
 import type { TrainingPhase } from '@/lib/training/phases';
-import { colors } from '@/theme';
-
-/** Grau wie im Trainingsplan (reguläres Training) und Rot wie die Zusatzeinheiten. */
-export const REGULAR_BG = colors.background;
-export const EXTRA_COLOR = colors.primary;
+import { themed, usePhaseColor } from '@/theme';
 
 const parts = (iso: string) => iso.split('-').map(Number) as [number, number, number];
 export const dayNum = (iso: string) => parts(iso)[2];
@@ -37,8 +32,9 @@ export const weekTitle = (days: string[]) => {
   return `${d1}. ${mon(m1)} ${y1} – ${d2}. ${mon(m2)} ${y2}`;
 };
 
-/** Kleine Striche pro Einheit (wie die Punkte im Handykalender): grau = dein Training, rot = Zusatzeinheit. */
+/** Kleine Striche pro Einheit (wie die Punkte im Handykalender): grau = dein Training, petrol = Zusatzeinheit. */
 export function SessionBars({ day, max = 3 }: { day: CalendarDay; max?: number }) {
+  const styles = useStyles();
   const bars = [...day.regular.map(() => 'r' as const), ...day.extra.map(() => 'e' as const)];
   const shown = bars.slice(0, max);
   return (
@@ -53,6 +49,8 @@ export function SessionBars({ day, max = 3 }: { day: CalendarDay; max?: number }
 
 /** Erklärung der Farben unter dem Kalender – nur Phasen, die im Plan vorkommen. */
 export function Legend({ phases, hasFight }: { phases: TrainingPhase[]; hasFight: boolean }) {
+  const styles = useStyles();
+  const phaseColor = usePhaseColor();
   return (
     <View style={styles.legend}>
       <View style={styles.legendRow}>
@@ -90,11 +88,11 @@ export function Legend({ phases, hasFight }: { phases: TrainingPhase[]; hasFight
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   bars: { flexDirection: 'row', gap: 2, alignItems: 'center', justifyContent: 'center', minHeight: 5 },
   bar: { width: 9, height: 5, borderRadius: 2 },
   barRegular: { backgroundColor: colors.markMuted },
-  barExtra: { backgroundColor: EXTRA_COLOR },
+  barExtra: { backgroundColor: colors.primary },
   barMore: { fontSize: 9, color: colors.textFaint },
   legend: { gap: 8, paddingTop: 4 },
   legendRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
@@ -104,4 +102,4 @@ const styles = StyleSheet.create({
   fightDot: { width: 12, height: 12, borderRadius: 6, backgroundColor: colors.text },
   weighDot: { width: 12, height: 12, borderRadius: 6, borderWidth: 1.5, borderColor: colors.text },
   hint: { fontSize: 12, color: colors.textFaint },
-});
+}));

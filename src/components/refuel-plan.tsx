@@ -9,12 +9,13 @@ import type { Refuel, WeighInInput } from '@/lib/nutrition/refuel';
 import { clockText, refuelText, weightError, whenText } from '@/lib/nutrition/refuel-text';
 import { parseNumber } from '@/lib/profile-validation';
 import { validKg } from '@/lib/weight/diary';
-import { colors, radius } from '@/theme';
+import { radius, themed } from '@/theme';
 
 type Props = { refuel: Refuel; weighIn: WeighInInput; onWeighIn: (next: WeighInInput) => void };
 
 /** Freiwillig: Gewicht beim Wiegen. Halbe Eingaben („7“) zählen noch nicht. */
 function WeightField({ refuel, weighIn, onWeighIn }: Props & { refuel: Extract<Refuel, { kind: 'plan' }> }) {
+  const styles = useStyles();
   const [text, setText] = useState(weighIn.kg === null ? '' : String(weighIn.kg).replace('.', ','));
   const change = (t: string) => {
     setText(t);
@@ -43,6 +44,7 @@ function WeightField({ refuel, weighIn, onWeighIn }: Props & { refuel: Extract<R
 }
 
 export function RefuelView({ refuel, weighIn, onWeighIn }: Props) {
+  const styles = useStyles();
   const weighInTime = weighIn.time;
   const onWeighInTime = (time: string | null) => onWeighIn({ ...weighIn, time });
   const { title, sections } = refuelText(refuel);
@@ -103,14 +105,14 @@ export function RefuelView({ refuel, weighIn, onWeighIn }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   wrap: { gap: 12 },
   heading: { fontSize: 20, fontWeight: '700', color: colors.text },
-  card: { backgroundColor: colors.card, borderRadius: radius, padding: 16, gap: 8 },
-  warn: { backgroundColor: colors.warnBg, borderColor: colors.warnBorder, borderWidth: 1 },
+  card: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 20, paddingBottom: 4, gap: 8 },
+  warn: { backgroundColor: colors.warnBg, borderTopWidth: 0, borderRadius: radius, padding: 16 },
   title: { fontSize: 16, fontWeight: '700', color: colors.text },
   text: { fontSize: 15, color: colors.text, lineHeight: 22 },
   meal: { gap: 2, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border },
   when: { fontSize: 14, fontWeight: '600', color: colors.textMuted },
-  note: { fontSize: 13, color: colors.textMuted, lineHeight: 19 },
-});
+  note: { fontSize: 14, color: colors.textMuted, lineHeight: 19 },
+}));

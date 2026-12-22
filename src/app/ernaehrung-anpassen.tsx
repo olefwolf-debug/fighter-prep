@@ -15,10 +15,12 @@ import { NUTRITION_FEEDBACK, nutritionFeedbackIsEmpty } from '@/lib/nutrition/fe
 import { generationsLeft } from '@/lib/plan-store';
 import { loadNutritionPlan, loadProfile, loadTrainingPlan, loadWeightProgress, loadUsage, saveNutritionPlan, type StoredNutritionPlan, type StoredTrainingPlan } from '@/lib/storage';
 import type { WeightProgress } from '@/lib/weight/progress';
-import { colors, radius } from '@/theme';
+import { radius, themed, useColors } from '@/theme';
 import type { FighterProfile } from '@/types/profile';
 
 export default function AdjustNutritionScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const [profile, setProfile] = useState<FighterProfile | null | undefined>(undefined);
   const [stored, setStored] = useState<StoredNutritionPlan | null>(null);
   const [training, setTraining] = useState<StoredTrainingPlan | null>(null);
@@ -130,14 +132,14 @@ export default function AdjustNutritionScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 20 },
   container: { padding: 20, gap: 14, maxWidth: 720, width: '100%', alignSelf: 'center', paddingBottom: 48 },
   muted: { fontSize: 14, color: colors.textMuted, lineHeight: 20, textAlign: 'center' },
-  small: { fontSize: 13, color: colors.textFaint, textAlign: 'center' },
-  infoBox: { backgroundColor: colors.card, borderRadius: radius, padding: 16, gap: 10 },
+  small: { fontSize: 14, color: colors.textFaint, textAlign: 'center' },
+  infoBox: { backgroundColor: colors.cardInset, borderRadius: radius, padding: 16, gap: 10 },
   infoText: { fontSize: 14, color: colors.textMuted, lineHeight: 20 },
   infoTextCenter: { fontSize: 14, color: colors.textMuted, textAlign: 'center', lineHeight: 20 },
   errorBox: { backgroundColor: colors.errorBg, borderColor: colors.error, borderWidth: 1, borderRadius: radius, padding: 14 },
   errorText: { color: colors.error, fontSize: 14, lineHeight: 20 },
-});
+}));

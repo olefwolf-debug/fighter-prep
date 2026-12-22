@@ -20,11 +20,12 @@ import {
   saveTrainingPlan,
   type StoredTrainingPlan,
 } from '@/lib/storage';
-import { colors, radius } from '@/theme';
+import { radius, themed, useColors } from '@/theme';
 import { isKnownSport, type FighterProfile } from '@/types/profile';
 
 /** Umgesetzte / nicht umgesetzte Wünsche – nur als reiner Text angezeigt. */
 function WishList({ stored }: { stored: StoredTrainingPlan }) {
+  const styles = useStyles();
   const done = stored.plan.wuensche_umgesetzt ?? [];
   const notDone = stored.plan.wuensche_nicht_umgesetzt ?? [];
   if (done.length === 0 && notDone.length === 0) return null;
@@ -46,6 +47,8 @@ function WishList({ stored }: { stored: StoredTrainingPlan }) {
 }
 
 export default function TrainingPlanScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   // von=kalender: Kalender wurde direkt geöffnet und hat diese Seite ersetzt → trotzdem hereindrehen.
   const { neu, von } = useLocalSearchParams<{ neu?: string; von?: string }>();
   const [profile, setProfile] = useState<FighterProfile | null | undefined>(undefined);
@@ -317,13 +320,13 @@ export default function TrainingPlanScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 20 },
   container: { padding: 20, gap: 14, maxWidth: 720, width: '100%', alignSelf: 'center', paddingBottom: 48 },
   muted: { fontSize: 15, color: colors.textMuted, textAlign: 'center' },
   title: { fontSize: 18, fontWeight: '700', color: colors.text },
-  card: { backgroundColor: colors.card, borderRadius: radius, padding: 16, gap: 6 },
-  infoBox: { backgroundColor: colors.card, borderRadius: radius, padding: 16, gap: 10 },
+  card: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 20, paddingBottom: 4, gap: 6 },
+  infoBox: { backgroundColor: colors.cardInset, borderRadius: radius, padding: 16, gap: 10 },
   infoText: { fontSize: 15, color: colors.textMuted, lineHeight: 21 },
   warnBox: { backgroundColor: colors.warnBg, borderColor: colors.warnBorder, borderWidth: 1, borderRadius: radius, padding: 14, gap: 4 },
   warnText: { fontSize: 14, color: colors.warnText, lineHeight: 20 },
@@ -333,5 +336,5 @@ const styles = StyleSheet.create({
   tip: { fontSize: 14, color: colors.textMuted, lineHeight: 20 },
   small: { fontSize: 12, color: colors.textFaint, textAlign: 'center' },
   candidateBox: { backgroundColor: colors.okBg, borderColor: colors.okBorder, borderWidth: 1, borderRadius: radius, padding: 14, gap: 10 },
-  sectionLabel: { fontSize: 13, fontWeight: '700', color: colors.textMuted, textTransform: 'uppercase', marginTop: 6 },
-});
+  sectionLabel: { fontSize: 14, fontWeight: '700', color: colors.textMuted, marginTop: 6 },
+}));

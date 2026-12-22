@@ -8,7 +8,7 @@ import { MAX_RANGE_DISCLAIMER } from '@/config/weight-loss-config';
 import type { PlanBasis } from '@/lib/calc/plan-basis';
 import type { DayTargets } from '@/lib/calc/macros';
 import { formatGermanDate } from '@/lib/profile-validation';
-import { colors, radius } from '@/theme';
+import { radius, themed, useColors, type Colors } from '@/theme';
 
 const fmt = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
 const fmt2 = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 2 });
@@ -21,13 +21,14 @@ export function daysLabel(days: number): string {
   return `in ${days} Tagen`;
 }
 
-const STATUS = {
+const statusOf = (colors: Colors) => ({
   ok: { title: 'Dein Ziel ist sicher erreichbar', bg: colors.okBg, border: colors.okBorder, text: colors.okText },
   warning: { title: 'Machbar – aber nahe an der Grenze', bg: colors.warnBg, border: colors.warnBorderStrong, text: colors.warnTitle },
   rejected: { title: 'So ist dein Ziel nicht sicher erreichbar', bg: colors.errorBg, border: colors.error, text: colors.errorText },
-};
+});
 
 function DayCard({ title, t }: { title: string; t: DayTargets }) {
+  const styles = useStyles();
   return (
     <View style={styles.dayCard}>
       <Text style={styles.dayTitle}>{title}</Text>
@@ -40,6 +41,7 @@ function DayCard({ title, t }: { title: string; t: DayTargets }) {
 }
 
 function Row({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View style={styles.row}>
       <Text style={styles.rowLabel}>{label}</Text>
@@ -49,7 +51,9 @@ function Row({ label, value }: { label: string; value: string }) {
 }
 
 export function PlanBasisView({ basis }: { basis: PlanBasis }) {
-  const s = STATUS[basis.status];
+  const styles = useStyles();
+  const colors = useColors();
+  const s = statusOf(colors)[basis.status];
   const w = basis.weight;
   const minWeight = Math.min(...basis.curve.map((p) => p.weightKg));
   const maxWeight = Math.max(...basis.curve.map((p) => p.weightKg));
@@ -169,7 +173,7 @@ export function PlanBasisView({ basis }: { basis: PlanBasis }) {
               </View>
             ))}
             {basis.curve.some((p) => p.label === 'Beginn Kampfwoche') ? (
-              <Text style={styles.small}>Rot: Kampfwoche mit akutem Cut bis zum Wiegen (Details folgen in Schritt 6).</Text>
+              <Text style={styles.small}>Grüne Balken: Kampfwoche mit akutem Cut bis zum Wiegen.</Text>
             ) : null}
           </View>
         ) : null}
@@ -190,17 +194,17 @@ export function PlanBasisView({ basis }: { basis: PlanBasis }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   status: { borderWidth: 1, borderRadius: radius, padding: 16, gap: 6 },
   disclaimer: { borderWidth: 1, borderColor: colors.warnBorderStrong, backgroundColor: colors.warnBg, borderRadius: radius, padding: 12 },
-  disclaimerText: { fontSize: 13, color: colors.warnTitle, lineHeight: 19 },
-  statusTitle: { fontSize: 17, fontWeight: '700' },
+  disclaimerText: { fontSize: 14, color: colors.warnTitle, lineHeight: 19 },
+  statusTitle: { fontSize: 18, fontWeight: '700' },
   statusText: { fontSize: 14, lineHeight: 20 },
   recs: { marginTop: 6, gap: 4 },
   recsTitle: { fontSize: 14, fontWeight: '700' },
   dayRow: { flexDirection: 'row', gap: 10 },
-  dayCard: { flex: 1, backgroundColor: colors.background, borderRadius: 10, padding: 12, gap: 2 },
-  dayTitle: { fontSize: 13, color: colors.textMuted, fontWeight: '600' },
+  dayCard: { flex: 1, backgroundColor: colors.cardInset, borderRadius: 10, padding: 12, gap: 2 },
+  dayTitle: { fontSize: 14, color: colors.textMuted, fontWeight: '600' },
   kcal: { fontSize: 22, fontWeight: '700', color: colors.text, marginBottom: 4 },
   macro: { fontSize: 14, color: colors.text },
   small: { fontSize: 12, color: colors.textFaint, lineHeight: 17 },
@@ -218,10 +222,10 @@ const styles = StyleSheet.create({
   curve: { marginTop: 8, gap: 4 },
   curveTitle: { fontSize: 14, fontWeight: '700', color: colors.text, marginBottom: 4 },
   curveRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  curveDate: { width: 48, fontSize: 13, color: colors.textMuted },
+  curveDate: { width: 48, fontSize: 14, color: colors.textMuted },
   barTrack: { flex: 1, height: 10 },
-  bar: { height: 10, borderRadius: 5, backgroundColor: colors.header },
+  bar: { height: 10, borderRadius: 5, backgroundColor: colors.markMuted },
   barAccent: { backgroundColor: colors.primary },
-  curveKg: { width: 64, fontSize: 13, color: colors.text, textAlign: 'right' },
+  curveKg: { width: 64, fontSize: 14, color: colors.text, textAlign: 'right' },
   review: { fontSize: 12, color: colors.textFaint, textAlign: 'center', fontStyle: 'italic' },
-});
+}));

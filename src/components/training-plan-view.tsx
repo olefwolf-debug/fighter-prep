@@ -5,13 +5,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CalendarButton } from '@/components/calendar/calendar-icon';
 import { Chip } from '@/components/form';
-import { phaseColor } from '@/config/phase-colors';
 import { formatGermanDate } from '@/lib/profile-validation';
 import { phaseDurationLabel, type FightDays, type TrainingPhase } from '@/lib/training/phases';
 import { exerciseDisplay } from '@/lib/training/exercise-dose';
 import { isLegacyExercise, type AnyExercise, type DisplayPlan, type DisplaySession } from '@/lib/training/plan-schema';
 import { SESSION_KIND_LABEL } from '@/lib/training/session-kinds';
-import { colors, radius } from '@/theme';
+import { radius, themed, usePhaseColor } from '@/theme';
 import { WEEKDAYS, type TrainingSession } from '@/types/profile';
 
 function currentPhaseIndex(phases: TrainingPhase[], todayIso: string): number {
@@ -20,6 +19,7 @@ function currentPhaseIndex(phases: TrainingPhase[], todayIso: string): number {
 }
 
 function RegularItem({ s }: { s: TrainingSession }) {
+  const styles = useStyles();
   return (
     <View style={styles.regular}>
       <Text style={styles.regularText}>
@@ -32,6 +32,7 @@ function RegularItem({ s }: { s: TrainingSession }) {
 
 /** Eine Übung: Name und Dosierung; antippen zeigt Ausführung und Technik aus der Bibliothek. */
 function ExerciseRow({ e }: { e: AnyExercise }) {
+  const styles = useStyles();
   const [open, setOpen] = useState(false);
   if (isLegacyExercise(e)) {
     return (
@@ -65,6 +66,7 @@ function ExerciseRow({ e }: { e: AnyExercise }) {
 }
 
 export function ExtraItem({ s }: { s: DisplaySession }) {
+  const styles = useStyles();
   const [open, setOpen] = useState(false);
   return (
     <View style={styles.extra}>
@@ -109,6 +111,8 @@ export function TrainingPlanView({
   /** Wenn gesetzt: quadratischer Kalender-Button rechts neben den Phasen. */
   onOpenCalendar?: () => void;
 }) {
+  const styles = useStyles();
+  const phaseColor = usePhaseColor();
   const [index, setIndex] = useState(() => currentPhaseIndex(phases, todayIso));
   const phase = phases[index];
   const phasePlan = plan.phases.find((p) => p.phase === phase?.key);
@@ -168,30 +172,30 @@ export function TrainingPlanView({
             </View>
           );
         })}
-        <Text style={styles.legend}>Roter Streifen links = Zusatzeinheit aus diesem Plan. Antippen für Details.</Text>
+        <Text style={styles.legend}>Grüner Streifen links = Zusatzeinheit aus diesem Plan. Antippen für Details.</Text>
       </View>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   wrap: { gap: 12 },
   chipBar: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
   chips: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  phaseCard: { borderWidth: 1.5 },
-  card: { backgroundColor: colors.card, borderRadius: radius, padding: 16, gap: 8 },
+  phaseCard: { borderWidth: 1.5, borderRadius: radius, padding: 16 },
+  card: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 20, paddingBottom: 4, gap: 8 },
   phaseTitle: { fontSize: 20, fontWeight: '700', color: colors.text },
-  cardTitle: { fontSize: 17, fontWeight: '700', color: colors.text },
+  cardTitle: { fontSize: 18, fontWeight: '700', color: colors.text },
   focus: { fontSize: 15, fontWeight: '600', color: colors.text },
   body: { fontSize: 15, color: colors.textMuted, lineHeight: 21 },
-  meta: { fontSize: 13, color: colors.textMuted },
+  meta: { fontSize: 14, color: colors.textMuted },
   marker: { fontSize: 14, fontWeight: '700', color: colors.primary },
   day: { flexDirection: 'row', gap: 10, paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.line },
   dayLabel: { width: 28, fontSize: 15, fontWeight: '700', color: colors.text, paddingTop: 2 },
   dayBody: { flex: 1, gap: 6 },
   rest: { fontSize: 14, color: colors.textFaint, fontStyle: 'italic', paddingTop: 2 },
-  regular: { backgroundColor: colors.background, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 10 },
-  regularText: { fontSize: 13, color: colors.textMuted },
+  regular: { backgroundColor: colors.cardInset, borderRadius: 8, paddingVertical: 6, paddingHorizontal: 10 },
+  regularText: { fontSize: 14, color: colors.textMuted },
   extra: {
     borderWidth: 1,
     borderColor: colors.border,
@@ -205,7 +209,7 @@ const styles = StyleSheet.create({
   extraHead: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   extraTitle: { fontSize: 15, fontWeight: '700', color: colors.text, flexShrink: 1 },
   toggle: { fontSize: 12, color: colors.textFaint },
-  more: { fontSize: 13, color: colors.primary, fontWeight: '600', marginTop: 2 },
+  more: { fontSize: 14, color: colors.primary, fontWeight: '600', marginTop: 2 },
   details: { gap: 10, marginTop: 6 },
   exercise: { gap: 2, paddingVertical: 2 },
   exHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
@@ -214,7 +218,7 @@ const styles = StyleSheet.create({
   exDose: { fontSize: 14, color: colors.text, marginLeft: 12, lineHeight: 19 },
   exMethod: { fontSize: 12, color: colors.textFaint, marginLeft: 12 },
   exDetails: { marginLeft: 12, marginTop: 4, gap: 3, backgroundColor: colors.cardInset, borderRadius: 6, padding: 8 },
-  exText: { fontSize: 13, color: colors.textMuted, lineHeight: 18 },
-  note: { fontSize: 13, color: colors.textMuted, fontStyle: 'italic' },
+  exText: { fontSize: 14, color: colors.textMuted, lineHeight: 20 },
+  note: { fontSize: 14, color: colors.textMuted, fontStyle: 'italic' },
   legend: { fontSize: 12, color: colors.textFaint, marginTop: 4 },
-});
+}));

@@ -3,9 +3,10 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import type { GuideSection } from '@/lib/nutrition/cut-guide';
-import { colors, radius } from '@/theme';
+import { radius, themed } from '@/theme';
 
 export function GuideCard({ title, lines, warn }: GuideSection) {
+  const styles = useStyles();
   return (
     <View style={[styles.card, warn && styles.warn]}>
       <Text style={styles.title}>{title}</Text>
@@ -19,9 +20,9 @@ export function GuideCard({ title, lines, warn }: GuideSection) {
   );
 }
 
-const styles = StyleSheet.create({
-  card: { backgroundColor: colors.card, borderRadius: radius, padding: 16, gap: 8 },
-  warn: { backgroundColor: colors.warnBg, borderColor: colors.warnBorder, borderWidth: 1 },
+const useStyles = themed((colors) => StyleSheet.create({
+  card: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 20, paddingBottom: 4, gap: 8 },
+  warn: { backgroundColor: colors.warnBg, borderTopWidth: 0, borderRadius: radius, padding: 16 },
   title: { fontSize: 16, fontWeight: '700', color: colors.text },
   text: { fontSize: 15, color: colors.text, lineHeight: 22 },
-});
+}));

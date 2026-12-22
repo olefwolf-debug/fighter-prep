@@ -10,10 +10,11 @@ import { currentWeekPlan } from '@/lib/nutrition/current-week';
 import { buildShoppingList, toggleCheck, type ShoppingItem } from '@/lib/nutrition/shopping-list';
 import { weekTargets } from '@/lib/nutrition/week-targets';
 import { loadNutritionPlan, loadProfile, loadShoppingChecks, loadTrainingPlan, loadWeightProgress, saveShoppingChecks, type StoredNutritionPlan } from '@/lib/storage';
-import { colors, radius } from '@/theme';
+import { radius, themed } from '@/theme';
 import type { FighterProfile } from '@/types/profile';
 
 function Item({ item, checked, onToggle }: { item: ShoppingItem; checked: boolean; onToggle: () => void }) {
+  const styles = useStyles();
   return (
     <Pressable onPress={onToggle} style={styles.item} accessibilityRole="checkbox" accessibilityState={{ checked }}>
       <View style={[styles.box, checked && styles.boxChecked]}>{checked ? <Text style={styles.tick}>✓</Text> : null}</View>
@@ -32,6 +33,7 @@ function Item({ item, checked, onToggle }: { item: ShoppingItem; checked: boolea
 }
 
 export default function ShoppingListScreen() {
+  const styles = useStyles();
   const [profile, setProfile] = useState<FighterProfile | null | undefined>(undefined);
   const [stored, setStored] = useState<StoredNutritionPlan | null>(null);
   const [plan, setPlan] = useState<StoredNutritionPlan['plan'] | null>(null);
@@ -119,23 +121,23 @@ export default function ShoppingListScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 20 },
   container: { padding: 20, gap: 14, maxWidth: 720, width: '100%', alignSelf: 'center', paddingBottom: 48 },
   muted: { fontSize: 15, color: colors.textMuted, textAlign: 'center' },
   progress: { fontSize: 14, color: colors.textMuted, textAlign: 'center' },
-  card: { backgroundColor: colors.card, borderRadius: radius, padding: 16, gap: 2 },
+  card: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 20, paddingBottom: 4, gap: 2 },
   boxTitle: { fontSize: 16, fontWeight: '700', color: colors.text, marginBottom: 4 },
   warnBox: { backgroundColor: colors.warnBg, borderColor: colors.warnBorder, borderWidth: 1, borderRadius: radius, padding: 14, gap: 4 },
   warnText: { fontSize: 14, color: colors.warnText, lineHeight: 20 },
   item: { flexDirection: 'row', gap: 12, paddingVertical: 8, alignItems: 'flex-start', minHeight: 44 },
   box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
-  boxChecked: { backgroundColor: colors.chipActiveBg, borderColor: colors.chipActiveBg },
-  tick: { color: colors.chipActiveText, fontSize: 14, fontWeight: '700' },
+  boxChecked: { backgroundColor: colors.primary, borderColor: colors.primary },
+  tick: { color: colors.primaryText, fontSize: 14, fontWeight: '700' },
   flex: { flex: 1 },
   itemName: { fontSize: 15, color: colors.text, lineHeight: 21 },
   amount: { color: colors.textMuted },
   done: { textDecorationLine: 'line-through', color: colors.textFaint },
   hint: { fontSize: 12, color: colors.warnTitle, lineHeight: 17 },
   small: { fontSize: 12, color: colors.textFaint, textAlign: 'center' },
-});
+}));

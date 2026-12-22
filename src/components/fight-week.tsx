@@ -12,7 +12,7 @@ import type { WeighInInput } from '@/lib/nutrition/refuel';
 import type { NutritionMeal } from '@/lib/nutrition/plan-schema';
 import { dayTotals, saltToAdd } from '@/lib/nutrition/validate-plan';
 import { formatGermanDate } from '@/lib/profile-validation';
-import { colors, radius } from '@/theme';
+import { radius, themed } from '@/theme';
 
 const fmt = (n: number) => n.toLocaleString('de-DE', { maximumFractionDigits: 1 });
 
@@ -33,6 +33,7 @@ const HEALTH = [
 ];
 
 function Box({ title, children }: { title: string; children: React.ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={styles.box}>
       <Text style={styles.title}>{title}</Text>
@@ -49,6 +50,7 @@ type GateProps = {
 };
 
 export function FightWeekGate({ state, onHealth, weighIn, onWeighIn }: GateProps) {
+  const styles = useStyles();
   switch (state.kind) {
     case 'wiegen':
       return <RefuelView refuel={state.refuel} weighIn={weighIn} onWeighIn={onWeighIn} />;
@@ -177,6 +179,7 @@ const CARBS: Record<FightDay['carbs'], string> = {
 };
 
 export function FightDayCard({ fight, meals }: { fight: FightDay; meals: NutritionMeal[] }) {
+  const styles = useStyles();
   const t = dayTotals(meals);
   const when = fight.daysBefore === 1 ? 'letzter Tag vor dem Wiegen' : `${fight.daysBefore} Tage vor dem Wiegen`;
   const rows: [string, string][] = [
@@ -215,13 +218,13 @@ export function FightDayCard({ fight, meals }: { fight: FightDay; meals: Nutriti
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   box: { backgroundColor: colors.warnBg, borderColor: colors.warnBorder, borderWidth: 1, borderRadius: radius, padding: 14, gap: 8 },
   title: { fontSize: 16, fontWeight: '700', color: colors.text },
   text: { fontSize: 14, color: colors.warnText, lineHeight: 20 },
-  card: { backgroundColor: colors.card, borderRadius: radius, padding: 16, gap: 6 },
+  card: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 20, paddingBottom: 4, gap: 6 },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
   label: { fontSize: 14, color: colors.textMuted },
   value: { fontSize: 14, fontWeight: '600', color: colors.text, flexShrink: 1, textAlign: 'right' },
-  note: { fontSize: 13, color: colors.textMuted, lineHeight: 19, marginTop: 4 },
-});
+  note: { fontSize: 14, color: colors.textMuted, lineHeight: 19, marginTop: 4 },
+}));

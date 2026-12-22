@@ -1,9 +1,10 @@
 import { StyleSheet, Text, View } from 'react-native';
 
-import { colors } from '@/theme';
+import { themed } from '@/theme';
 
 /** Pflichthinweis: wird auf jeder Seite mit Planinhalten angezeigt. */
 export function Disclaimer() {
+  const styles = useStyles();
   return (
     <View style={styles.box}>
       <Text style={styles.heading}>Wichtiger Hinweis</Text>
@@ -16,7 +17,7 @@ export function Disclaimer() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   box: {
     backgroundColor: colors.warnBgStrong,
     borderColor: colors.warnBorderStrong,
@@ -35,4 +36,4 @@ const styles = StyleSheet.create({
     lineHeight: 21,
     color: colors.warnText,
   },
-});
+}));

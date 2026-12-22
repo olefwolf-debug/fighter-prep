@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { Modal, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Button } from '@/components/form';
-import { colors, radius } from '@/theme';
+import { radius, themed } from '@/theme';
 
 /** Stimmt das eingetippte Wort? (Leerzeichen und Groß-/Kleinschreibung egal) */
 export const confirmWordMatches = (typed: string, word: string) => typed.trim().toLocaleUpperCase('de-DE') === word.toLocaleUpperCase('de-DE');
@@ -33,6 +33,7 @@ export function ConfirmDialog({
   /** Muss eingetippt werden, bevor bestätigt werden kann. */
   confirmWord?: string;
 }) {
+  const styles = useStyles();
   const [typed, setTyped] = useState('');
   // Eingetipptes Wort beim Schließen leeren, damit es beim nächsten Öffnen nicht schon dasteht.
   const cancel = () => {
@@ -75,9 +76,9 @@ export function ConfirmDialog({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: 20 },
-  box: { backgroundColor: colors.card, borderRadius: radius, padding: 20, gap: 12, width: '100%', maxWidth: 440 },
+  box: { backgroundColor: colors.field, borderRadius: radius, padding: 20, gap: 12, width: '100%', maxWidth: 440 },
   title: { fontSize: 18, fontWeight: '700', color: colors.text },
   message: { fontSize: 15, color: colors.textMuted, lineHeight: 21 },
   wordBox: { gap: 6 },
@@ -91,6 +92,6 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     fontSize: 16,
     color: colors.text,
-    backgroundColor: colors.card,
+    backgroundColor: colors.field,
   },
-});
+}));

@@ -1,14 +1,13 @@
 // Wochenansicht: 7 Tage untereinander mit echten Daten. Tage derselben Phase sind gemeinsam
-// in der Phasenfarbe umrandet; die Einheiten bleiben grau (dein Training) bzw. rot (Zusatzeinheit).
+// in der Phasenfarbe umrandet; die Einheiten bleiben grau (dein Training) bzw. petrol (Zusatzeinheit).
 
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { phaseColor } from '@/config/phase-colors';
 import { WEEKDAY_SHORT } from '@/lib/calendar';
 import type { CalendarDay } from '@/lib/plan-calendar';
-import { colors } from '@/theme';
+import { themed, usePhaseColor } from '@/theme';
 
-import { EXTRA_COLOR, REGULAR_BG, shortDate, weekdayIndex } from './shared';
+import { shortDate, weekdayIndex } from './shared';
 
 /** Aufeinanderfolgende Tage mit derselben Phase (oder ohne Phase) zusammenfassen. */
 function groupByPhase(days: CalendarDay[]): CalendarDay[][] {
@@ -22,6 +21,7 @@ function groupByPhase(days: CalendarDay[]): CalendarDay[][] {
 }
 
 function DayRow({ day, todayIso, onPick }: { day: CalendarDay; todayIso: string; onPick: (iso: string) => void }) {
+  const styles = useStyles();
   const inPlan = day.phaseKey !== null;
   const empty = day.regular.length === 0 && day.extra.length === 0 && !day.isFight && !day.isWeighIn;
   return (
@@ -62,6 +62,8 @@ function DayRow({ day, todayIso, onPick }: { day: CalendarDay; todayIso: string;
 }
 
 export function WeekView({ days, todayIso, onPickDay }: { days: CalendarDay[]; todayIso: string; onPickDay: (iso: string) => void }) {
+  const styles = useStyles();
+  const phaseColor = usePhaseColor();
   return (
     <View style={styles.wrap}>
       {groupByPhase(days).map((group) => {
@@ -82,11 +84,11 @@ export function WeekView({ days, todayIso, onPickDay }: { days: CalendarDay[]; t
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   wrap: { gap: 8 },
   group: { borderWidth: 1.5, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 6 },
   groupOutside: { borderColor: 'transparent' },
-  groupLabel: { fontSize: 12, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5, paddingTop: 2 },
+  groupLabel: { fontSize: 12, fontWeight: '700', paddingTop: 2 },
   day: { flexDirection: 'row', gap: 10, paddingVertical: 7 },
   pressed: { opacity: 0.6 },
   dateCol: { width: 40 },
@@ -94,10 +96,10 @@ const styles = StyleSheet.create({
   date: { fontSize: 12, color: colors.textFaint },
   today: { color: colors.text, textDecorationLine: 'underline' },
   body: { flex: 1, gap: 4, justifyContent: 'center' },
-  outside: { fontSize: 13, color: colors.textOutside, fontStyle: 'italic' },
+  outside: { fontSize: 13, color: colors.textFaint, fontStyle: 'italic' },
   rest: { fontSize: 13, color: colors.textFaint, fontStyle: 'italic' },
   marker: { fontSize: 14, fontWeight: '800', color: colors.text },
-  regular: { backgroundColor: REGULAR_BG, borderRadius: 6, paddingVertical: 4, paddingHorizontal: 8 },
+  regular: { backgroundColor: colors.cardInset, borderRadius: 6, paddingVertical: 4, paddingHorizontal: 8 },
   regularText: { fontSize: 13, color: colors.textMuted },
   extra: {
     flexDirection: 'row',
@@ -106,11 +108,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     borderLeftWidth: 4,
-    borderLeftColor: EXTRA_COLOR,
+    borderLeftColor: colors.primary,
     borderRadius: 6,
     paddingVertical: 4,
     paddingHorizontal: 8,
   },
   extraText: { fontSize: 13, fontWeight: '700', color: colors.text, flexShrink: 1 },
   extraMeta: { fontSize: 12, color: colors.textMuted, flexShrink: 0 },
-});
+}));

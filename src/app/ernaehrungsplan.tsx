@@ -23,13 +23,14 @@ import { weekTargets } from '@/lib/nutrition/week-targets';
 import { isNutritionOutdated } from '@/lib/plan-store';
 import { loadNutritionPlan, loadProfile, loadTrainingPlan, loadWeighIn, loadWeightProgress, saveCutHealth, saveNutritionPlan, saveWeighIn, type StoredNutritionPlan, type StoredTrainingPlan } from '@/lib/storage';
 import type { WeightProgress } from '@/lib/weight/progress';
-import { colors, radius } from '@/theme';
+import { radius, themed, useColors } from '@/theme';
 import { WEEKDAYS, type FighterProfile, type Weekday } from '@/types/profile';
 
 const r = (n: number) => Math.round(n);
 const todayWeekday = (): Weekday => (['so', 'mo', 'di', 'mi', 'do', 'fr', 'sa'] as const)[new Date().getDay()];
 
 function Meal({ meal }: { meal: NutritionMeal }) {
+  const styles = useStyles();
   const t = mealTotals(meal);
   return (
     <View style={styles.card}>
@@ -58,6 +59,8 @@ function Meal({ meal }: { meal: NutritionMeal }) {
 }
 
 export default function NutritionPlanScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const [profile, setProfile] = useState<FighterProfile | null | undefined>(undefined);
   const [stored, setStored] = useState<StoredNutritionPlan | null>(null);
   const [training, setTraining] = useState<StoredTrainingPlan | null>(null);
@@ -323,13 +326,13 @@ export default function NutritionPlanScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 20 },
   container: { padding: 20, gap: 14, maxWidth: 720, width: '100%', alignSelf: 'center', paddingBottom: 48 },
   muted: { fontSize: 15, color: colors.textMuted, textAlign: 'center' },
   title: { fontSize: 18, fontWeight: '700', color: colors.text },
-  card: { backgroundColor: colors.card, borderRadius: radius, padding: 16, gap: 4 },
-  infoBox: { backgroundColor: colors.card, borderRadius: radius, padding: 16, gap: 10 },
+  card: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 20, paddingBottom: 4, gap: 4 },
+  infoBox: { backgroundColor: colors.cardInset, borderRadius: radius, padding: 16, gap: 10 },
   infoText: { fontSize: 15, color: colors.textMuted, lineHeight: 21 },
   warnBox: { backgroundColor: colors.warnBg, borderColor: colors.warnBorder, borderWidth: 1, borderRadius: radius, padding: 14, gap: 6 },
   warnText: { fontSize: 14, color: colors.warnText, lineHeight: 20 },
@@ -341,12 +344,12 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 10 },
   flex: { flex: 1 },
   days: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  targetLine: { fontSize: 13, color: colors.textMuted, lineHeight: 19 },
+  targetLine: { fontSize: 14, color: colors.textMuted, lineHeight: 19 },
   mealHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: 8 },
   mealName: { fontSize: 16, fontWeight: '700', color: colors.text },
-  mealTime: { fontSize: 13, color: colors.textFaint, flexShrink: 1, textAlign: 'right' },
+  mealTime: { fontSize: 14, color: colors.textFaint, flexShrink: 1, textAlign: 'right' },
   dish: { fontSize: 15, color: colors.text, marginBottom: 4 },
   ingredient: { fontSize: 14, color: colors.textMuted, lineHeight: 20 },
-  prep: { fontSize: 13, color: colors.textMuted, fontStyle: 'italic', marginTop: 6, lineHeight: 19 },
+  prep: { fontSize: 14, color: colors.textMuted, fontStyle: 'italic', marginTop: 6, lineHeight: 19 },
   macros: { fontSize: 12, color: colors.textFaint, marginTop: 6 },
-});
+}));

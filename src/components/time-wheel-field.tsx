@@ -25,7 +25,7 @@ import {
   opacityForDistance,
   timeToIndexes,
 } from '@/lib/time-wheel';
-import { colors } from '@/theme';
+import { themed } from '@/theme';
 
 const PAD_ROWS = (WHEEL_VISIBLE_ROWS - 1) / 2; // leere Zeilen über/unter der Liste
 
@@ -44,6 +44,7 @@ function WheelColumn({
   index: number;
   onChange: (index: number) => void;
 }) {
+  const styles = useStyles();
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   const [offset, setOffset] = useState(index * H);
   const centerIndex = useRef(index);
@@ -120,6 +121,7 @@ type Props = {
 };
 
 export function TimeWheelField({ label, value, onChange, error }: Props) {
+  const styles = useStyles();
   const [open, setOpen] = useState(false);
   const [sel, setSel] = useState(() => timeToIndexes(value));
 
@@ -181,7 +183,7 @@ export function TimeWheelField({ label, value, onChange, error }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   field: { gap: 6 },
   box: {
     flexDirection: 'row',
@@ -193,7 +195,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 12,
-    backgroundColor: colors.card,
+    backgroundColor: colors.field,
     alignSelf: 'flex-start',
     minWidth: 140,
   },
@@ -207,7 +209,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     padding: 12,
     gap: 12,
-    backgroundColor: colors.card,
+    backgroundColor: colors.field,
     alignSelf: 'flex-start',
     minWidth: 240,
   },
@@ -224,11 +226,11 @@ const styles = StyleSheet.create({
     top: PAD_ROWS * H,
     height: H,
     borderRadius: 8,
-    backgroundColor: colors.background,
+    backgroundColor: colors.cardInset,
   },
   column: { width: 72, height: WHEEL_VISIBLE_ROWS * H },
   item: { height: H, alignItems: 'center', justifyContent: 'center' },
   itemText: { fontSize: 22, color: colors.text, fontVariant: ['tabular-nums'] },
   itemTextCentered: { fontWeight: '600' },
   colon: { fontSize: 22, fontWeight: '600', color: colors.text, marginHorizontal: 4, marginBottom: 2 },
-});
+}));

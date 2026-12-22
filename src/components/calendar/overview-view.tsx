@@ -4,13 +4,12 @@
 
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
-import { phaseColor } from '@/config/phase-colors';
 import { WEEKDAY_SHORT } from '@/lib/calendar';
 import { overviewMonths, phaseSegments, type CalendarDay } from '@/lib/plan-calendar';
 import type { TrainingPhase } from '@/lib/training/phases';
-import { colors } from '@/theme';
+import { themed, usePhaseColor } from '@/theme';
 
-import { dayNum, EXTRA_COLOR, monthTitle } from './shared';
+import { dayNum, monthTitle } from './shared';
 
 const ROW_HEIGHT = 24;
 const SEG_RADIUS = 6;
@@ -38,6 +37,8 @@ function MiniMonth({
   onPickMonth: (year: number, month0: number) => void;
   width: `${number}%`;
 }) {
+  const styles = useStyles();
+  const phaseColor = usePhaseColor();
   const title = monthTitle(year, month0);
   return (
     <View style={[styles.month, { width }]}>
@@ -135,6 +136,7 @@ export function OverviewView({
   onPickDay: (iso: string) => void;
   onPickMonth: (year: number, month0: number) => void;
 }) {
+  const styles = useStyles();
   const { width } = useWindowDimensions();
   const columns = width >= THREE_COLUMNS_FROM ? 3 : 2;
   const monthWidth: `${number}%` = columns === 3 ? '31.5%' : '48%';
@@ -164,7 +166,7 @@ export function OverviewView({
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 14 },
   month: { gap: 2 },
   monthHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4, paddingHorizontal: 2 },
@@ -184,7 +186,7 @@ const styles = StyleSheet.create({
   numToday: { fontWeight: '800', textDecorationLine: 'underline' },
   numTextFight: { color: colors.primaryText, fontWeight: '700' },
   dot: { width: 3, height: 3, borderRadius: 1.5 },
-  dotExtra: { backgroundColor: EXTRA_COLOR },
+  dotExtra: { backgroundColor: colors.primary },
   key: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 },
   keyText: { fontSize: 11, color: colors.textFaint, flexShrink: 1 },
-});
+}));

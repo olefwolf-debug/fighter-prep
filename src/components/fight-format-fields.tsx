@@ -6,7 +6,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { FieldLabel, TextField } from '@/components/form';
 import { SPORT_PROFILES, formatLabel, type KnownSport } from '@/config/sport-profiles';
 import type { ValidationErrors } from '@/lib/profile-validation';
-import { colors } from '@/theme';
+import { themed } from '@/theme';
 import type { ProfileDraft } from '@/types/profile';
 
 interface Props {
@@ -16,6 +16,7 @@ interface Props {
 }
 
 export function FightFormatFields({ draft, errors, set }: Props) {
+  const styles = useStyles();
   const known = Object.prototype.hasOwnProperty.call(SPORT_PROFILES, draft.sport) ? SPORT_PROFILES[draft.sport as KnownSport] : null;
   const std = known?.formats[0];
   const hint = std
@@ -50,8 +51,8 @@ export function FightFormatFields({ draft, errors, set }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   box: { gap: 6 },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  hint: { fontSize: 13, color: colors.textMuted, lineHeight: 18 },
-});
+  hint: { fontSize: 14, color: colors.textMuted, lineHeight: 20 },
+}));

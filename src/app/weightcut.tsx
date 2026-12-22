@@ -10,10 +10,11 @@ import { GuideCard } from '@/components/guide-sections';
 import { WEIGHT_LOSS } from '@/config/weight-loss-config';
 import { cutGuide } from '@/lib/nutrition/cut-guide';
 import { loadProfile } from '@/lib/storage';
-import { colors } from '@/theme';
+import { themed } from '@/theme';
 import type { FighterProfile } from '@/types/profile';
 
 export default function CutGuideScreen() {
+  const styles = useStyles();
   const [profile, setProfile] = useState<FighterProfile | null | undefined>(undefined);
   useFocusEffect(
     useCallback(() => {
@@ -46,8 +47,8 @@ export default function CutGuideScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   container: { padding: 20, gap: 14, maxWidth: 720, width: '100%', alignSelf: 'center', paddingBottom: 48 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 24 },
   muted: { color: colors.textMuted, textAlign: 'center' },
-});
+}));

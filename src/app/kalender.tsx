@@ -28,7 +28,7 @@ import {
 } from '@/lib/plan-calendar';
 import { fightDays } from '@/lib/training/phases';
 import { loadTrainingPlan, type StoredTrainingPlan } from '@/lib/storage';
-import { colors, radius } from '@/theme';
+import { themed } from '@/theme';
 
 const LEVEL_LABEL: Record<CalendarLevel, string> = { gesamt: 'Gesamt', monat: 'Monat', woche: 'Woche', tag: 'Tag' };
 const useNativeDriver = Platform.OS !== 'web';
@@ -58,6 +58,7 @@ function useFlip() {
 }
 
 export default function KalenderScreen() {
+  const styles = useStyles();
   const [stored, setStored] = useState<StoredTrainingPlan | null | undefined>(undefined);
   const [level, setLevel] = useState<CalendarLevel>('monat');
   const [focusIso, setFocusIso] = useState<string | null>(null);
@@ -288,7 +289,7 @@ export default function KalenderScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => StyleSheet.create({
   root: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
   muted: { fontSize: 15, color: colors.textMuted, textAlign: 'center' },
@@ -296,7 +297,7 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   segment: { flex: 1, flexDirection: 'row', backgroundColor: colors.track, borderRadius: 10, padding: 3 },
   segmentItem: { flex: 1, paddingVertical: 7, paddingHorizontal: 2, borderRadius: 8, alignItems: 'center' },
-  segmentActive: { backgroundColor: colors.card, boxShadow: '0 1px 2px rgba(0,0,0,0.12)' },
+  segmentActive: { backgroundColor: colors.field },
   segmentText: { fontSize: 14, color: colors.textMuted, fontWeight: '600' },
   segmentTextActive: { color: colors.text },
   nav: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -306,7 +307,7 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: 1,
     borderColor: colors.border,
-    backgroundColor: colors.card,
+    backgroundColor: colors.field,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -314,8 +315,8 @@ const styles = StyleSheet.create({
   navSpacer: { width: 38, height: 38 },
   navArrow: { fontSize: 24, lineHeight: 26, color: colors.text, marginTop: -2 },
   navTitleWrap: { flex: 1, alignItems: 'center' },
-  navTitle: { fontSize: 17, fontWeight: '700', color: colors.text, textAlign: 'center' },
-  navUp: { fontSize: 11, color: colors.textFaint },
-  card: { backgroundColor: colors.card, borderRadius: radius, padding: 10 },
+  navTitle: { fontSize: 18, fontWeight: '700', color: colors.text, textAlign: 'center' },
+  navUp: { fontSize: 12, color: colors.textFaint },
+  card: { paddingVertical: 4 },
   small: { fontSize: 12, color: colors.textFaint, textAlign: 'center' },
-});
+}));
