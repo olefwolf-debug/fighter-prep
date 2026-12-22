@@ -31,6 +31,7 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 | Wer | Was | Dateien | Seit |
 |-----|-----|---------|------|
+| PC-Chat | Sprachen Englisch und Spanisch: betrifft fast alle Dateien mit Text. **Bitte bis dahin nichts in `src/` ändern.** | `src/` | 22.12.2026 |
 
 ## Verlauf
 
