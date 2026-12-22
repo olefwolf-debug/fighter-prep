@@ -1,0 +1,35 @@
+# Plan Schritt 7: PDF, Teilen und Veröffentlichen
+
+Stand: 22.12.2026. Grundsatz: Veröffentlicht wird nur mit ausdrücklichem OK von Ole.
+
+## 7.1 PDF und Teilen (ohne Server, ohne KI)
+
+- Das Handy baut das PDF selbst. Es gehen keine Daten an einen Server; geteilt wird nur, was der Nutzer selbst auswählt.
+- **Trainingsplan:** alle Phasen mit Wochenplan, Übungen und Dosierung, hinten die Anleitung zu jeder Übung.
+- **Ernährungsplan:** alle Tage mit Mahlzeiten und Nährwerten, Hinweise und Einkaufszettel.
+- **Einkaufszettel:** auch einzeln.
+- Nicht im PDF: Körpergewicht, Tagebuch, Beschwerden, Wünsche. Das PDF ist zum Weitergeben gedacht, das sind private Gesundheitsdaten. (Von der KI geschriebene Texte im Plan können trotzdem etwas davon erwähnen.)
+- Kein PDF für veraltete Pläne und keins für den Ernährungsplan der Kampfwoche: Die Mengen dort gelten nur für diese Person und ändern sich nach dem Wiegen.
+- In jedem PDF stehen der Sicherheitshinweis und „Nur für dich erstellt“.
+- Technik: `expo-print`, `expo-sharing`, `expo-file-system` (alle in Expo Go enthalten); im Browser öffnet sich das Druckfenster.
+
+## 7.2 Server im Internet (Entscheidung Ole nötig)
+
+Heute läuft der Server nur auf Oles PC. Damit Tester Pläne erstellen können, muss er ins Internet.
+
+- **Vorschlag: Expo Hosting.** Passt zu den vorhandenen Server-Funktionen. Der API-Schlüssel liegt dort als geheime Einstellung, nie im Handy. Ole legt das Konto an und trägt den Schlüssel selbst ein.
+- **Vorher nötig – Kostenschutz:** Das heutige Tageslimit zählt nur im Speicher des Servers und nach einer Kennung, die das Handy selbst mitschickt. Expo Hosting läuft auf Cloudflare Workers; dort ist dieser Speicher nicht verlässlich. Wer die Adresse kennt, könnte also auf Oles Kosten Pläne erstellen.
+  - Vorschlag: Einladungscode je Tester, den der Server prüft, Zähler in einer dauerhaften Datenbank, dazu ein festes Ausgabenlimit in der Claude Console.
+- **Vorher testen:** Ein Plan braucht 1–3 Minuten. Ob die Verbindung so lange offen bleibt, muss mit einem Test-Aufruf auf dem echten Server geprüft werden. Sonst: Auftrag starten und das Ergebnis später abholen.
+- Die App braucht die Server-Adresse (`origin` im Expo-Router-Plugin in `app.json`).
+- **Datenschutz:** Tester schicken Gesundheitsdaten (Gewicht, Beschwerden) an den Server und an die KI. Dafür sind eine Datenschutzerklärung und eine Einwilligung in der App nötig.
+
+## 7.3 App auf Tester-Handys (Entscheidung Ole nötig)
+
+- Android: Installationsdatei über Expo Build, ohne Store möglich.
+- iPhone: TestFlight, braucht ein kostenpflichtiges Apple-Entwicklerkonto.
+- Vorher: eigenes App-Symbol.
+
+## Sperre vor jeder Veröffentlichung
+
+Eine Fachperson (Sportmedizin) prüft den Weightcut (siehe ROADMAP). Bis dahin könnte eine Test-Version ohne Weightcut starten.

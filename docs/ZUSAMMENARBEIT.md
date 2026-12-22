@@ -32,7 +32,7 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 | Wer | Was | Dateien | Seit |
 |-----|-----|---------|------|
-| – | nichts | – | – |
+| PC-Chat | Schritt 7.1: PDF und Teilen | `src/lib/share/`, `trainingsplan.tsx`, `ernaehrungsplan.tsx`, `einkaufszettel.tsx`, `package.json` | 22.12.2026 |
 
 ## Verlauf
 
