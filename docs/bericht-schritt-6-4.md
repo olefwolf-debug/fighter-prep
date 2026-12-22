@@ -11,6 +11,7 @@
 - **Zu wenig Zeit:** Die App kürzt und sagt das in einem gelben Kasten.
 - **Nacht dazwischen:** Schlaf geht vor. Direkt vor dem Kampf gibt es nur einen kleinen Snack.
 - **Uhrzeit vom Wiegen (freiwillig, ergänzt am 22.12.2026):** Mit ihr zeigt der Plan echte Uhrzeiten und legt den Schlaf auf etwa 23 bis 7 Uhr, bei wenig Zeit früher. Passt sie nicht zum Wiegetag, sagt die App das und rechnet ohne sie.
+- **Gewicht beim Wiegen (freiwillig, ergänzt am 22.12.2026):** Mit ihm passen die Mengen zum echten Verlust. Der Teil, der nicht durch weniger Darminhalt und Kohlenhydrate erklärt ist, zählt vorsichtig als Wasser. Ist mehr Wasser weg, als für die Person sicher ist, steht oben eine Warnung: erst ärztlich ansehen lassen, dann kämpfen. Unglaubwürdige Zahlen meldet die App und rechnet nicht damit. Der Wert kommt nicht ins Gewichts-Tagebuch.
 - **Kurzer Text ohne Mengen:** ohne Cut, bei „Ja“ in den Gesundheitsfragen, bei abgebrochenem Cut, bei fehlendem Gewicht und unter 18. Unter 18 steht im neuen Text nichts vom Cut.
 
 **Beispiele aus der App**
@@ -47,11 +48,12 @@
 
 ## Offene Fragen an Ole
 
-- **Gewicht beim Wiegen abfragen?** Jetzt rechnet die App mit dem Zielgewicht. Ole hat nachgefragt, was der Unterschied ist (22.12.2026), Entscheidung offen.
+Keine mehr.
 
 ## Entscheidungen von Ole (22.12.2026)
 
 - Uhrzeit vom Wiegen: ja, freiwillig. Eingebaut.
+- Gewicht beim Wiegen: ja, freiwillig. Eingebaut.
 - Wer keinen Ernährungsplan gewählt hat, sieht auch keinen Auffüll-Plan: bleibt so.
 - Der allgemeine gelbe Hinweis bleibt auch für Jugendliche, wie er ist.
 

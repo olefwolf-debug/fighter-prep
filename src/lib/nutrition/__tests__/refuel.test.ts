@@ -6,8 +6,8 @@ import { cutStages, type CutStages } from '@/lib/calc/cut-stages';
 import { fightDates, shiftIso } from '@/lib/calc/fight-dates';
 import { examplePlan } from '@/lib/nutrition/example-plan';
 import { fightWeek } from '@/lib/nutrition/fight-week';
-import { clockFits, clockHours, refuelAmounts, sleepWindow, type Refuel, type RefuelPlan } from '@/lib/nutrition/refuel';
-import { clockText, refuelText, whenText } from '@/lib/nutrition/refuel-text';
+import { clockFits, clockHours, refuelAmounts, sleepWindow, stagesFromWeight, type Refuel, type RefuelPlan } from '@/lib/nutrition/refuel';
+import { clockText, refuelText, weightError, whenText } from '@/lib/nutrition/refuel-text';
 import { checkNutritionPlan } from '@/lib/nutrition/validate-plan';
 import { addEntry, emptyDiary, progressOf } from '@/lib/weight/diary';
 import type { WeightProgress } from '@/lib/weight/progress';
@@ -264,7 +264,7 @@ it('eigene Ernährungsform: nur Pflanzliches; ohne passende Lebensmittel kein Ab
 describe('Uhrzeit des Wiegens (freiwillig)', () => {
   const { profile, prog } = person('cut-mann-24h-streng');
   const withTime = (p: FighterProfile, pr: WeightProgress | null, time: string | null) => {
-    const f = fightWeek(p, fightDates(p)!.weighIn, null, pr, time);
+    const f = fightWeek(p, fightDates(p)!.weighIn, null, pr, { time, kg: null });
     if (f.kind !== 'wiegen' || f.refuel.kind !== 'plan') throw new Error(f.kind);
     return f.refuel;
   };
@@ -289,5 +289,55 @@ describe('Uhrzeit des Wiegens (freiwillig)', () => {
     const wrong = withTime(w.profile, w.prog, '08:00');
     expect(wrong.timeMismatch).toBe(true);
     expect(wrong.plan).toEqual(planOf('cut-frau-vegetarisch-12h'));
+  });
+});
+
+describe('Gewicht beim Wiegen (freiwillig)', () => {
+  const at = (id: string, kg: number | null) => {
+    const { profile, prog } = person(id);
+    const f = fightWeek(profile, fightDates(profile)!.weighIn, null, prog, { time: null, kg });
+    if (f.kind !== 'wiegen' || f.refuel.kind !== 'plan') throw new Error(f.kind);
+    return f.refuel;
+  };
+  it('leichter als geplant: mehr Wasser ersetzen, Obergrenze bleibt', () => {
+    const [plan, real] = [at('cut-mann-24h-streng', null), at('cut-mann-24h-streng', 74.4)];
+    expect(plan).toMatchObject({ weight: 'fehlt', tooDry: false });
+    expect(real).toMatchObject({ weight: 'ok', tooDry: false });
+    expect(real.plan.electrolyteMl).toBeGreaterThan(plan.plan.electrolyteMl);
+    expect(real.plan.ceilingKg).toBe(plan.plan.ceilingKg);
+  });
+  it('genau am Ziel: gleiche Mengen wie ohne Angabe; schwerer: weniger', () => {
+    expect(at('cut-mann-24h-streng', 75).plan.electrolyteMl).toBe(planOf('cut-mann-24h-streng').electrolyteMl);
+    expect(at('cut-mann-24h-streng', 76).plan.electrolyteMl).toBeLessThan(planOf('cut-mann-24h-streng').electrolyteMl);
+  });
+  it('zu viel Wasser weg: Warnung ganz oben', () => {
+    const r = at('cut-mann-24h-streng', 73.5);
+    expect(r.tooDry).toBe(true);
+    expect(refuelText(r).sections[0].title).toContain('Achtung');
+    expect(badSentences(allText(r))).toEqual([]);
+    // Anfänger: schon bei wenig Wasserverlust, weil für ihn gar keiner geplant ist.
+    expect(at('cut-anfaenger-betreut', 75).tooDry).toBe(false);
+    expect(at('cut-anfaenger-betreut', 74).tooDry).toBe(true);
+  });
+  it('unglaubwürdige Zahl wird gemeldet und nicht benutzt', () => {
+    const base = at('cut-mann-24h-streng', null).plan;
+    for (const [kg, status, text] of [[78.5, 'zu-hoch', 'prüf die Zahl'], [90, 'zu-hoch', 'prüf die Zahl'], [60, 'zu-niedrig', 'ärztliche Hilfe']] as const) {
+      const r = at('cut-mann-24h-streng', kg);
+      expect(r).toMatchObject({ weight: status, plan: base });
+      expect(weightError(r)).toContain(text);
+    }
+  });
+  it('alle Grenzen für jedes glaubwürdige Gewicht', () => {
+    const bad: string[] = [];
+    for (const startKg of [48, 78.5, 125])
+      for (const hours of [0, 1, 2, 4, 6, 12, 24, 36, 72])
+        for (const planned of [0.3, 1.5, 3.5, 5.5])
+          for (const loss of [0.05, 0.3, 0.8, 1.5, 3, 5, 7, 9.9]) {
+            const weighInKg = startKg * (1 - loss / 100);
+            const stages = stagesFromWeight(startKg, weighInKg, cutStages(planned, hours, 7));
+            const p = problems(refuelAmounts({ startKg, weighInKg, hours, daysBefore: Math.floor(hours / 24), stages }), stages);
+            if (p.length) bad.push(`${startKg} kg, ${hours} h, ${planned} → ${loss} %: ${p.join('; ')}`);
+          }
+    expect(bad).toEqual([]);
   });
 });

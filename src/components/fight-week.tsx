@@ -8,6 +8,7 @@ import { Button } from '@/components/form';
 import { RefuelView } from '@/components/refuel-plan';
 import type { FightDay } from '@/lib/nutrition/day-targets';
 import type { FightWeekState } from '@/lib/nutrition/fight-week';
+import type { WeighInInput } from '@/lib/nutrition/refuel';
 import type { NutritionMeal } from '@/lib/nutrition/plan-schema';
 import { dayTotals, saltToAdd } from '@/lib/nutrition/validate-plan';
 import { formatGermanDate } from '@/lib/profile-validation';
@@ -43,14 +44,14 @@ function Box({ title, children }: { title: string; children: React.ReactNode }) 
 type GateProps = {
   state: Exclude<FightWeekState, { kind: 'keine' }>;
   onHealth: (ok: boolean | null) => void;
-  weighInTime: string | null;
-  onWeighInTime: (time: string | null) => void;
+  weighIn: WeighInInput;
+  onWeighIn: (next: WeighInInput) => void;
 };
 
-export function FightWeekGate({ state, onHealth, weighInTime, onWeighInTime }: GateProps) {
+export function FightWeekGate({ state, onHealth, weighIn, onWeighIn }: GateProps) {
   switch (state.kind) {
     case 'wiegen':
-      return <RefuelView refuel={state.refuel} weighInTime={weighInTime} onWeighInTime={onWeighInTime} />;
+      return <RefuelView refuel={state.refuel} weighIn={weighIn} onWeighIn={onWeighIn} />;
     case 'gewicht-fehlt':
       return (
         <Box title="Kampfwoche: Wie schwer bist du jetzt?">

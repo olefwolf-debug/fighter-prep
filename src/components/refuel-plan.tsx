@@ -1,16 +1,50 @@
 // Auffüllen nach dem Wiegen auf der Seite „Ernährungsplan“. Mengen aus refuel.ts, Texte aus refuel-text.ts.
 
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Button } from '@/components/form';
+import { Button, TextField } from '@/components/form';
 import { TimeField } from '@/components/picker-field';
-import type { Refuel } from '@/lib/nutrition/refuel';
-import { clockText, refuelText, whenText } from '@/lib/nutrition/refuel-text';
+import type { Refuel, WeighInInput } from '@/lib/nutrition/refuel';
+import { clockText, refuelText, weightError, whenText } from '@/lib/nutrition/refuel-text';
+import { parseNumber } from '@/lib/profile-validation';
+import { validKg } from '@/lib/weight/diary';
 import { colors, radius } from '@/theme';
 
-type Props = { refuel: Refuel; weighInTime: string | null; onWeighInTime: (time: string | null) => void };
+type Props = { refuel: Refuel; weighIn: WeighInInput; onWeighIn: (next: WeighInInput) => void };
 
-export function RefuelView({ refuel, weighInTime, onWeighInTime }: Props) {
+/** Freiwillig: Gewicht beim Wiegen. Halbe Eingaben („7“) zählen noch nicht. */
+function WeightField({ refuel, weighIn, onWeighIn }: Props & { refuel: Extract<Refuel, { kind: 'plan' }> }) {
+  const [text, setText] = useState(weighIn.kg === null ? '' : String(weighIn.kg).replace('.', ','));
+  const change = (t: string) => {
+    setText(t);
+    const n = parseNumber(t);
+    const kg = validKg(n) ? n : null;
+    if (kg !== weighIn.kg) onWeighIn({ ...weighIn, kg });
+  };
+  const unreadable = text.trim().length > 1 && !validKg(parseNumber(text));
+  return (
+    <>
+      <TextField
+        label="Was hat die Waage beim Wiegen gezeigt? (freiwillig)"
+        value={text}
+        onChangeText={change}
+        suffix="kg"
+        inputMode="decimal"
+        placeholder="z. B. 74,8"
+        maxLength={6}
+        error={unreadable ? 'Bitte gib dein Gewicht als Zahl ein, z. B. 74,8.' : weightError(refuel)}
+      />
+      <Text style={styles.note}>
+        {refuel.weight === 'ok' ? 'Die Mengen passen jetzt zu deinem echten Gewicht.' : 'Ohne diese Zahl rechnet die App mit deinem Zielgewicht.'}
+      </Text>
+    </>
+  );
+}
+
+export function RefuelView({ refuel, weighIn, onWeighIn }: Props) {
+  const weighInTime = weighIn.time;
+  const onWeighInTime = (time: string | null) => onWeighIn({ ...weighIn, time });
   const { title, sections } = refuelText(refuel);
   const meals = refuel.kind === 'plan' ? refuel.plan.meals.filter((m) => m.items.length > 0) : [];
   return (
@@ -30,10 +64,11 @@ export function RefuelView({ refuel, weighInTime, onWeighInTime }: Props) {
               : 'Mit der Uhrzeit zeigt dir die App echte Uhrzeiten und plant die Nacht genauer.'}
           </Text>
           {weighInTime !== null ? <Button title="Uhrzeit entfernen" variant="secondary" onPress={() => onWeighInTime(null)} /> : null}
+          <WeightField refuel={refuel} weighIn={weighIn} onWeighIn={onWeighIn} />
         </View>
       ) : null}
       {sections.map((s, i) => (
-        <View key={i} style={[styles.card, s.title.startsWith('Ehrlich') && styles.warn]}>
+        <View key={i} style={[styles.card, (s.title.startsWith('Ehrlich') || s.title.startsWith('Achtung')) && styles.warn]}>
           {s.title ? <Text style={styles.title}>{s.title}</Text> : null}
           {s.lines.map((l) => (
             <Text key={l} style={styles.text}>

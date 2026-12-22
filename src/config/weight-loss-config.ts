@@ -194,6 +194,8 @@ export const WEIGHT_LOSS = {
     bedtimeHour: 23,
     wakeHoursBeforeFight: 2,
     sleepMinEvening: 2,
+    /** Wiegegewicht mehr als so viel % unter dem Startgewicht: Tippfehler oder gefährlich, die App rechnet nicht damit. APP_STANDARD. */
+    implausibleLossPercent: 10,
     awakeHoursPerDay: 16,
     planHours: 24,
     /** 1 g Kohlenhydratspeicher bindet fast 3 g Wasser: Anteil der trockenen Masse. */

@@ -6,6 +6,7 @@ import { WEIGHT_LOSS as WL } from '@/config/weight-loss-config';
 import { foodsForProfile, type Food } from '@/data/foods';
 import type { CarbStep, CutStages } from '@/lib/calc/cut-stages';
 import { weighInDaysBefore } from '@/lib/calc/fight-dates';
+import { smallCutOnly } from '@/lib/training/rules';
 import type { FighterProfile } from '@/types/profile';
 
 import type { FightWeekState } from './fight-week';
@@ -57,8 +58,35 @@ export type RefuelShortReason = 'kein-cut' | 'jugend' | 'gesperrt' | 'unbekannt'
 export type Refuel =
   | { kind: 'vorbei' }
   | { kind: 'kurz'; reason: RefuelShortReason; hours: number }
-  /** timeMismatch: Die eingegebene Uhrzeit passt nicht zum Wiegetag und wird nicht benutzt. */
-  | { kind: 'plan'; plan: RefuelPlan; timeMismatch: boolean };
+  | {
+      kind: 'plan';
+      plan: RefuelPlan;
+      /** Die eingegebene Uhrzeit passt nicht zum Wiegetag und wird nicht benutzt. */
+      timeMismatch: boolean;
+      /** Eingegebenes Wiegegewicht: benutzt, nicht angegeben oder unglaubwürdig (dann zählt das Zielgewicht). */
+      weight: 'fehlt' | 'ok' | 'zu-hoch' | 'zu-niedrig';
+      /** Laut Wiegegewicht ist mehr Wasser weg, als die App je planen würde. */
+      tooDry: boolean;
+    };
+
+/** Freiwillige Angaben am Wiegetag. */
+export interface WeighInInput {
+  time: string | null;
+  kg: number | null;
+}
+
+/** Bausteine nach dem echten Gewicht: erst Darm und Kohlenhydrate wie geplant, der Rest gilt als Wasser (vorsichtig). */
+export function stagesFromWeight(startKg: number, weighInKg: number, planned: CutStages): CutStages {
+  let rest = Math.max(0, ((startKg - weighInKg) / startKg) * 100);
+  const take = (max: number) => {
+    const n = Math.min(rest, max);
+    rest -= n;
+    return n;
+  };
+  const gutPercent = take(planned.gutPercent);
+  const carbsPercent = take(planned.carbsPercent);
+  return { ...planned, gutPercent, carbsPercent, waterPercent: rest };
+}
 
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 const down = (n: number, step: number) => Math.floor(n / step + 1e-9) * step;
@@ -239,7 +267,7 @@ export function withFoods(plan: RefuelPlan, profile: FighterProfile): RefuelPlan
 }
 
 /** Zustand vom letzten Tag vor dem Wiegen → Auffüll-Plan oder kurzer Hinweis. */
-export function refuelFor(profile: FighterProfile, before: FightWeekState, weighInTime?: string | null): Refuel {
+export function refuelFor(profile: FighterProfile, before: FightWeekState, input?: WeighInInput | null): Refuel {
   const hours = profile.weighInHoursBeforeFight ?? 24;
   const short = (reason: RefuelShortReason): Refuel => ({ kind: 'kurz', reason, hours });
   if (profile.age < WL.minAgeForWeightLoss) return short('jugend');
@@ -248,8 +276,14 @@ export function refuelFor(profile: FighterProfile, before: FightWeekState, weigh
   const { weight } = before.basis;
   if (!weight.cutStages) return short('kein-cut');
   const daysBefore = weighInDaysBefore(profile);
-  const wanted = clockHours(weighInTime);
+  const wanted = clockHours(input?.time);
   const clock = wanted !== null && clockFits(wanted, hours, daysBefore) ? wanted : null;
-  const plan = refuelAmounts({ startKg: weight.currentKg, weighInKg: weight.targetKg, hours, daysBefore, stages: weight.cutStages, clock });
-  return { kind: 'plan', plan: withFoods(plan, profile), timeMismatch: wanted !== null && clock === null };
+  const startKg = weight.currentKg;
+  const kg = input?.kg ?? null;
+  const status = kg === null ? 'fehlt' : kg >= startKg ? 'zu-hoch' : kg < startKg * (1 - R.implausibleLossPercent / 100) ? 'zu-niedrig' : 'ok';
+  const real = status === 'ok' ? kg! : null;
+  const stages = real === null ? weight.cutStages : stagesFromWeight(startKg, real, weight.cutStages);
+  const maxWater = smallCutOnly(profile) ? F.checkTolerancePercent : before.basis.limit.acute.dehydrationMaxPercent;
+  const plan = refuelAmounts({ startKg, weighInKg: real ?? weight.targetKg, hours, daysBefore, stages, clock });
+  return { kind: 'plan', plan: withFoods(plan, profile), timeMismatch: wanted !== null && clock === null, weight: status, tooDry: real !== null && stages.waterPercent > maxWater + 0.05 };
 }

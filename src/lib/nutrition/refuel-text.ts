@@ -41,7 +41,7 @@ export function refuelText(r: Refuel): { title: string; sections: RefuelSection[
     return { title: 'Dein Kampf ist vorbei', sections: [{ title: '', lines: ['Iss und trink wieder normal. Trag in der Übersicht ein neues Kampfdatum ein, wenn der nächste Kampf feststeht.'] }] };
   }
   if (r.kind === 'kurz') return { title: 'Wiegen und Kampf', sections: shortText(r) };
-  return { title: 'Auffüllen nach dem Wiegen', sections: planText(r.plan) };
+  return { title: 'Auffüllen nach dem Wiegen', sections: [...(r.tooDry ? [tooDryText(r.plan)] : []), ...planText(r.plan)] };
 }
 
 function shortText(r: Extract<Refuel, { kind: 'kurz' }>): RefuelSection[] {
@@ -69,6 +69,25 @@ function lastHours(hours: number): string {
   if (hours <= R.stopHoursBefore) return 'Bis zum Kampf ist kaum Zeit: nur noch kleine Schlucke trinken und nichts Großes mehr essen.';
   if (hours <= R.lastMealHoursBefore) return 'Vor dem Kampf nur noch eine Kleinigkeit essen. In der letzten Stunde nur kleine Schlucke trinken.';
   return `Die letzte richtige Mahlzeit etwa ${R.lastMealHoursBefore} Stunden vor dem Kampf, danach nur noch eine Kleinigkeit. In der letzten Stunde nur kleine Schlucke trinken.`;
+}
+
+/** Titel mit „Achtung“ zeigt der Bildschirm als Warnkasten. */
+function tooDryText(p: RefuelPlan): RefuelSection {
+  return {
+    title: 'Achtung: Du hast viel Wasser verloren',
+    lines: [
+      `Du hast wahrscheinlich etwa ${litres(p.lostWaterMl)} Wasser verloren. Das ist mehr, als für dich sicher ist.`,
+      'Sprich jetzt mit deinem Trainer und lass dich ärztlich ansehen, bevor du kämpfst. Ohne ärztliches OK kämpf nicht.',
+      'Trink nach dem Plan unten. Versuch nicht, alles auf einmal nachzuholen.',
+    ],
+  };
+}
+
+/** Fehlertext unter dem Gewichtsfeld. */
+export function weightError(r: Extract<Refuel, { kind: 'plan' }>): string | undefined {
+  if (r.weight === 'zu-hoch') return `Zu Beginn der Kampfwoche hattest du ${fmt(r.plan.ceilingKg)} kg. Bitte prüf die Zahl. So lange rechnet die App mit deinem Zielgewicht.`;
+  if (r.weight === 'zu-niedrig') return 'Bitte prüf die Zahl. Stimmt sie wirklich, hast du gefährlich viel verloren: Kämpf nicht und hol sofort ärztliche Hilfe.';
+  return undefined;
 }
 
 function planText(p: RefuelPlan): RefuelSection[] {

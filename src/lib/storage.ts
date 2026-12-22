@@ -6,10 +6,11 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { migrateDraft, migrateProfile, migrateStoredPlan } from '@/lib/migrate';
 import type { NutritionWeek } from '@/lib/nutrition/day-targets';
 import { NutritionPlanSchema, type NutritionPlan } from '@/lib/nutrition/plan-schema';
+import type { WeighInInput } from '@/lib/nutrition/refuel';
 import { checksFor, type ShoppingChecks } from '@/lib/nutrition/shopping-list';
 import type { TrainingPhase } from '@/lib/training/phases';
 import type { DisplayPlan } from '@/lib/training/plan-schema';
-import { parseDiary, progressOf, withStart, type WeightDiary } from '@/lib/weight/diary';
+import { parseDiary, progressOf, validKg, withStart, type WeightDiary } from '@/lib/weight/diary';
 import { isValidTime } from '@/lib/profile-validation';
 import type { FighterProfile, ProfileDraft } from '@/types/profile';
 
@@ -27,7 +28,7 @@ const NUTRITION_KEY = 'fighterprep:nutrition:v1';
 const WEIGHT_KEY = 'fighterprep:weight:v1';
 /** Antwort auf die Gesundheitsfragen vor dem Cut – gilt nur für diesen Kampf. */
 const CUT_HEALTH_KEY = 'fighterprep:cut-health:v1';
-const WEIGH_IN_TIME_KEY = 'fighterprep:weigh-in-time:v1';
+const WEIGH_IN_KEY = 'fighterprep:weigh-in:v1';
 
 export interface StoredTrainingPlan {
   /** Neues Format (Paket 4) oder alter Plan mit Text-Übungen – siehe isLegacyPlan. */
@@ -118,13 +119,14 @@ export const saveCutHealth = (profile: FighterProfile, ok: boolean | null) =>
   ok === null ? remove(CUT_HEALTH_KEY) : save(CUT_HEALTH_KEY, { fightDate: profile.fightDate, ok, v: 2 });
 
 const weighInKey = (p: FighterProfile) => JSON.stringify([p.fightDate, p.weighInHoursBeforeFight, p.weighInDaysBeforeFight ?? null]);
-/** Uhrzeit des Wiegens „HH:MM“ (freiwillig) – gilt nur für diesen Kampf und dieses Wiegen. */
-export async function loadWeighInTime(profile: FighterProfile): Promise<string | null> {
-  const raw = (await load(WEIGH_IN_TIME_KEY)) as { key?: unknown; time?: unknown } | null;
-  return raw && raw.key === weighInKey(profile) && typeof raw.time === 'string' && isValidTime(raw.time) ? raw.time : null;
+/** Uhrzeit und Gewicht beim Wiegen (freiwillig) – gelten nur für diesen Kampf und dieses Wiegen. */
+export async function loadWeighIn(profile: FighterProfile): Promise<WeighInInput> {
+  const raw = (await load(WEIGH_IN_KEY)) as { key?: unknown; time?: unknown; kg?: unknown } | null;
+  if (!raw || raw.key !== weighInKey(profile)) return { time: null, kg: null };
+  return { time: typeof raw.time === 'string' && isValidTime(raw.time) ? raw.time : null, kg: validKg(raw.kg) ? raw.kg : null };
 }
-export const saveWeighInTime = (profile: FighterProfile, time: string | null) =>
-  time === null ? remove(WEIGH_IN_TIME_KEY) : save(WEIGH_IN_TIME_KEY, { key: weighInKey(profile), time });
+export const saveWeighIn = (profile: FighterProfile, input: WeighInInput) =>
+  input.time === null && input.kg === null ? remove(WEIGH_IN_KEY) : save(WEIGH_IN_KEY, { key: weighInKey(profile), ...input });
 
 /** Einkaufszettel: abgehakte Lebensmittel, nur gültig für denselben Zettel (listKey). */
 export const loadShoppingChecks = async (listKey: string) => checksFor(await load(SHOPPING_CHECKS_KEY), listKey);
