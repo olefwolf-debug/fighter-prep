@@ -41,7 +41,7 @@ export function refuelText(r: Refuel): { title: string; sections: RefuelSection[
     return { title: 'Dein Kampf ist vorbei', sections: [{ title: '', lines: ['Iss und trink wieder normal. Trag in der Übersicht ein neues Kampfdatum ein, wenn der nächste Kampf feststeht.'] }] };
   }
   if (r.kind === 'kurz') return { title: 'Wiegen und Kampf', sections: shortText(r) };
-  return { title: 'Auffüllen nach dem Wiegen', sections: [...(r.tooDry ? [tooDryText(r.plan)] : []), ...planText(r.plan)] };
+  return { title: 'Auffüllen nach dem Wiegen', sections: [...(r.weight === 'zu-niedrig' ? [TOO_LOW] : r.tooDry ? [tooDryText(r.plan)] : []), ...planText(r.plan)] };
 }
 
 function shortText(r: Extract<Refuel, { kind: 'kurz' }>): RefuelSection[] {
@@ -70,6 +70,16 @@ function lastHours(hours: number): string {
   if (hours <= R.lastMealHoursBefore) return 'Vor dem Kampf nur noch eine Kleinigkeit essen. In der letzten Stunde nur kleine Schlucke trinken.';
   return `Die letzte richtige Mahlzeit etwa ${R.lastMealHoursBefore} Stunden vor dem Kampf, danach nur noch eine Kleinigkeit. In der letzten Stunde nur kleine Schlucke trinken.`;
 }
+
+/** Über implausibleLossPercent: Tippfehler oder Notfall. Darum nicht nur klein am Feld. */
+const TOO_LOW: RefuelSection = {
+  title: 'Achtung: Stimmt dein Gewicht?',
+  lines: [
+    `Nach dieser Zahl hast du in der Kampfwoche mehr als ${R.implausibleLossPercent} % deines Gewichts verloren.`,
+    'Stimmt das wirklich, ist es gefährlich: Kämpf nicht und hol sofort ärztliche Hilfe.',
+    'Hast du dich nur vertippt, ändere die Zahl oben. Der Plan unten rechnet so lange mit deinem Zielgewicht.',
+  ],
+};
 
 /** Titel mit „Achtung“ zeigt der Bildschirm als Warnkasten. */
 function tooDryText(p: RefuelPlan): RefuelSection {

@@ -198,7 +198,11 @@ describe('Beispiele', () => {
     expect(planOf('cut-anfaenger-betreut').drinks).toEqual([]);
   });
   it('sehr wenig Wasser verloren: normal trinken statt Mini-Portion', () => {
-    expect(planOf('cut-vegan')).toMatchObject({ drinks: [], waterFits: true });
+    // Knapp über dem, was ohne Wasserverlust geht – unabhängig von den Werten in cutSteps.
+    const percent = WL.acuteByRecovery[0].recommended + 0.1;
+    const p = refuelAmounts({ startKg: 72, weighInKg: 72 * (1 - percent / 100), hours: 24, daysBefore: 1, stages: cutStages(percent, 24, 7) });
+    expect(p.lostWaterMl).toBeGreaterThan(0);
+    expect(p).toMatchObject({ drinks: [], waterFits: true });
   });
   it('Uhrzeiten nur, wo sie stimmen: nach der Nacht zählt der Abstand', () => {
     const p = planOf('cut-mann-24h-streng');
@@ -325,6 +329,8 @@ describe('Gewicht beim Wiegen (freiwillig)', () => {
       const r = at('cut-mann-24h-streng', kg);
       expect(r).toMatchObject({ weight: status, plan: base });
       expect(weightError(r)).toContain(text);
+      // Gefährlich niedrig: zusätzlich der Warnkasten ganz oben.
+      expect(refuelText(r).sections[0].title.startsWith('Achtung')).toBe(status === 'zu-niedrig');
     }
   });
   it('alle Grenzen für jedes glaubwürdige Gewicht', () => {

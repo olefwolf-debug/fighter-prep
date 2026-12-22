@@ -35,6 +35,7 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 ## Verlauf
 
+- 22.12.2026 – PC-Chat: Schritt 6.4 geprüft (Code, Tests, Handygröße im Browser) und mit den vorsichtigeren `cutSteps` zusammengeführt. Ergänzt: Warnkasten, wenn das Wiegegewicht mehr als 10 % unter dem Start liegt.
 - 22.12.2026 – PC-Chat: Entscheidung Ole: Kohlenhydrat-Stufen etwas vorsichtiger (`cutSteps` 0,9 / 1,8 % statt 1 / 2 %), Höchstwert ab 24 h 5,4 statt 5,5 %.
 - 22.12.2026 – Cloud-Chat (Zweig `claude/zealous-euler-ovy9ng`, noch NICHT in `main`): Schritt 6.4 ergänzt um freiwillige Angaben am Wiegetag: Uhrzeit und echtes Gewicht (Entscheidungen Ole; `loadWeighIn` in `storage.ts`, Rechnung in `refuel.ts`), mit Warnung bei zu viel Wasserverlust.
 - 21.12.2026 – Cloud-Chat (Zweig `claude/zealous-euler-ovy9ng`, noch NICHT in `main`): **Schritt 6.4** Auffüllen nach dem Wiegen. `src/lib/nutrition/refuel.ts` rechnet Trinken, Kohlenhydrate und ein Beispiel-Essen (ohne KI), Texte in `refuel-text.ts`, Werte in `WEIGHT_LOSS.refuel`. Neu: 10 Testpersonen mit Weightcut (`CUT_PERSONAS`). Behoben: sehr kleiner Cut galt in 6.3 fälschlich als „nicht planbar“; Übersicht zeigte am Wiegetag „Ziel nicht erreichbar“. Bericht mit offenen Fragen: `docs/bericht-schritt-6-4.md`.
