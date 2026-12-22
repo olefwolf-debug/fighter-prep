@@ -1,5 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
+import { colors } from '@/theme';
+
 /** Pflichthinweis: wird auf jeder Seite mit Planinhalten angezeigt. */
 export function Disclaimer() {
   return (
@@ -16,8 +18,8 @@ export function Disclaimer() {
 
 const styles = StyleSheet.create({
   box: {
-    backgroundColor: '#fef3c7',
-    borderColor: '#f59e0b',
+    backgroundColor: colors.warnBgStrong,
+    borderColor: colors.warnBorderStrong,
     borderWidth: 1,
     borderRadius: 12,
     padding: 16,
@@ -26,11 +28,11 @@ const styles = StyleSheet.create({
   heading: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#92400e',
+    color: colors.warnTitle,
   },
   text: {
     fontSize: 14,
     lineHeight: 21,
-    color: '#78350f',
+    color: colors.warnText,
   },
 });

@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   numFight: { backgroundColor: colors.text },
   numWeigh: { borderWidth: 1.5, borderColor: colors.text },
   numText: { fontSize: 15, color: colors.text },
-  numOutside: { color: '#c4c8cf' },
+  numOutside: { color: colors.textOutside },
   numToday: { fontWeight: '800', textDecorationLine: 'underline' },
-  numTextFight: { color: '#ffffff', fontWeight: '700' },
+  numTextFight: { color: colors.primaryText, fontWeight: '700' },
 });

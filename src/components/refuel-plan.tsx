@@ -107,7 +107,7 @@ const styles = StyleSheet.create({
   wrap: { gap: 12 },
   heading: { fontSize: 20, fontWeight: '700', color: colors.text },
   card: { backgroundColor: colors.card, borderRadius: radius, padding: 16, gap: 8 },
-  warn: { backgroundColor: '#fffbeb', borderColor: '#fcd34d', borderWidth: 1 },
+  warn: { backgroundColor: colors.warnBg, borderColor: colors.warnBorder, borderWidth: 1 },
   title: { fontSize: 16, fontWeight: '700', color: colors.text },
   text: { fontSize: 15, color: colors.text, lineHeight: 22 },
   meal: { gap: 2, paddingTop: 8, borderTopWidth: 1, borderTopColor: colors.border },

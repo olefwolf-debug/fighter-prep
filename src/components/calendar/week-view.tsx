@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
   date: { fontSize: 12, color: colors.textFaint },
   today: { color: colors.text, textDecorationLine: 'underline' },
   body: { flex: 1, gap: 4, justifyContent: 'center' },
-  outside: { fontSize: 13, color: '#c4c8cf', fontStyle: 'italic' },
+  outside: { fontSize: 13, color: colors.textOutside, fontStyle: 'italic' },
   rest: { fontSize: 13, color: colors.textFaint, fontStyle: 'italic' },
   marker: { fontSize: 14, fontWeight: '800', color: colors.text },
   regular: { backgroundColor: REGULAR_BG, borderRadius: 6, paddingVertical: 4, paddingHorizontal: 8 },

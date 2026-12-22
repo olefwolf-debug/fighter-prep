@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
   muted: { fontSize: 15, color: colors.textMuted, textAlign: 'center' },
   container: { padding: 20, gap: 14, maxWidth: 720, width: '100%', alignSelf: 'center', paddingBottom: 48 },
   topBar: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  segment: { flex: 1, flexDirection: 'row', backgroundColor: '#e5e7eb', borderRadius: 10, padding: 3 },
+  segment: { flex: 1, flexDirection: 'row', backgroundColor: colors.track, borderRadius: 10, padding: 3 },
   segmentItem: { flex: 1, paddingVertical: 7, paddingHorizontal: 2, borderRadius: 8, alignItems: 'center' },
   segmentActive: { backgroundColor: colors.card, boxShadow: '0 1px 2px rgba(0,0,0,0.12)' },
   segmentText: { fontSize: 14, color: colors.textMuted, fontWeight: '600' },

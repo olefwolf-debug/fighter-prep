@@ -126,8 +126,8 @@ const styles = StyleSheet.create({
   progress: { fontSize: 14, color: colors.textMuted, textAlign: 'center' },
   card: { backgroundColor: colors.card, borderRadius: radius, padding: 16, gap: 2 },
   boxTitle: { fontSize: 16, fontWeight: '700', color: colors.text, marginBottom: 4 },
-  warnBox: { backgroundColor: '#fffbeb', borderColor: '#fcd34d', borderWidth: 1, borderRadius: radius, padding: 14, gap: 4 },
-  warnText: { fontSize: 14, color: '#78350f', lineHeight: 20 },
+  warnBox: { backgroundColor: colors.warnBg, borderColor: colors.warnBorder, borderWidth: 1, borderRadius: radius, padding: 14, gap: 4 },
+  warnText: { fontSize: 14, color: colors.warnText, lineHeight: 20 },
   item: { flexDirection: 'row', gap: 12, paddingVertical: 8, alignItems: 'flex-start', minHeight: 44 },
   box: { width: 24, height: 24, borderRadius: 6, borderWidth: 2, borderColor: colors.border, alignItems: 'center', justifyContent: 'center', marginTop: 1 },
   boxChecked: { backgroundColor: colors.chipActiveBg, borderColor: colors.chipActiveBg },
@@ -136,6 +136,6 @@ const styles = StyleSheet.create({
   itemName: { fontSize: 15, color: colors.text, lineHeight: 21 },
   amount: { color: colors.textMuted },
   done: { textDecorationLine: 'line-through', color: colors.textFaint },
-  hint: { fontSize: 12, color: '#92400e', lineHeight: 17 },
+  hint: { fontSize: 12, color: colors.warnTitle, lineHeight: 17 },
   small: { fontSize: 12, color: colors.textFaint, textAlign: 'center' },
 });

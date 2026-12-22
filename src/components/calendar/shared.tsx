@@ -9,7 +9,7 @@ import type { TrainingPhase } from '@/lib/training/phases';
 import { colors } from '@/theme';
 
 /** Grau wie im Trainingsplan (reguläres Training) und Rot wie die Zusatzeinheiten. */
-export const REGULAR_BG = '#f3f4f6';
+export const REGULAR_BG = colors.background;
 export const EXTRA_COLOR = colors.primary;
 
 const parts = (iso: string) => iso.split('-').map(Number) as [number, number, number];
@@ -93,7 +93,7 @@ export function Legend({ phases, hasFight }: { phases: TrainingPhase[]; hasFight
 const styles = StyleSheet.create({
   bars: { flexDirection: 'row', gap: 2, alignItems: 'center', justifyContent: 'center', minHeight: 5 },
   bar: { width: 9, height: 5, borderRadius: 2 },
-  barRegular: { backgroundColor: '#9ca3af' },
+  barRegular: { backgroundColor: colors.markMuted },
   barExtra: { backgroundColor: EXTRA_COLOR },
   barMore: { fontSize: 9, color: colors.textFaint },
   legend: { gap: 8, paddingTop: 4 },

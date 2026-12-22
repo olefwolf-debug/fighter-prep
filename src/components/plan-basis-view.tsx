@@ -22,9 +22,9 @@ export function daysLabel(days: number): string {
 }
 
 const STATUS = {
-  ok: { title: 'Dein Ziel ist sicher erreichbar', bg: '#ecfdf5', border: '#10b981', text: '#065f46' },
-  warning: { title: 'Machbar – aber nahe an der Grenze', bg: '#fffbeb', border: '#f59e0b', text: '#92400e' },
-  rejected: { title: 'So ist dein Ziel nicht sicher erreichbar', bg: '#fef2f2', border: '#dc2626', text: '#991b1b' },
+  ok: { title: 'Dein Ziel ist sicher erreichbar', bg: colors.okBg, border: colors.okBorder, text: colors.okText },
+  warning: { title: 'Machbar – aber nahe an der Grenze', bg: colors.warnBg, border: colors.warnBorderStrong, text: colors.warnTitle },
+  rejected: { title: 'So ist dein Ziel nicht sicher erreichbar', bg: colors.errorBg, border: colors.error, text: colors.errorText },
 };
 
 function DayCard({ title, t }: { title: string; t: DayTargets }) {
@@ -192,8 +192,8 @@ export function PlanBasisView({ basis }: { basis: PlanBasis }) {
 
 const styles = StyleSheet.create({
   status: { borderWidth: 1, borderRadius: radius, padding: 16, gap: 6 },
-  disclaimer: { borderWidth: 1, borderColor: '#f59e0b', backgroundColor: '#fffbeb', borderRadius: radius, padding: 12 },
-  disclaimerText: { fontSize: 13, color: '#92400e', lineHeight: 19 },
+  disclaimer: { borderWidth: 1, borderColor: colors.warnBorderStrong, backgroundColor: colors.warnBg, borderRadius: radius, padding: 12 },
+  disclaimerText: { fontSize: 13, color: colors.warnTitle, lineHeight: 19 },
   statusTitle: { fontSize: 17, fontWeight: '700' },
   statusText: { fontSize: 14, lineHeight: 20 },
   recs: { marginTop: 6, gap: 4 },
@@ -211,7 +211,7 @@ const styles = StyleSheet.create({
     gap: 8,
     paddingVertical: 6,
     borderBottomWidth: 1,
-    borderBottomColor: '#f3f4f6',
+    borderBottomColor: colors.line,
   },
   rowLabel: { fontSize: 15, color: colors.textMuted },
   rowValue: { fontSize: 15, color: colors.text, fontWeight: '600', flexShrink: 1, textAlign: 'right' },

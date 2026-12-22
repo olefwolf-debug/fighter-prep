@@ -21,7 +21,7 @@ export function GuideCard({ title, lines, warn }: GuideSection) {
 
 const styles = StyleSheet.create({
   card: { backgroundColor: colors.card, borderRadius: radius, padding: 16, gap: 8 },
-  warn: { backgroundColor: '#fffbeb', borderColor: '#fcd34d', borderWidth: 1 },
+  warn: { backgroundColor: colors.warnBg, borderColor: colors.warnBorder, borderWidth: 1 },
   title: { fontSize: 16, fontWeight: '700', color: colors.text },
   text: { fontSize: 15, color: colors.text, lineHeight: 22 },
 });

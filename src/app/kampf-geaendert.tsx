@@ -230,6 +230,6 @@ const styles = StyleSheet.create({
   infoText: { fontSize: 14, color: colors.textMuted, textAlign: 'center', lineHeight: 20 },
   errorBox: { backgroundColor: colors.errorBg, borderColor: colors.error, borderWidth: 1, borderRadius: radius, padding: 14 },
   errorText: { color: colors.error, fontSize: 14, lineHeight: 20 },
-  warnBox: { backgroundColor: '#fffbeb', borderColor: '#f59e0b', borderWidth: 1, borderRadius: radius, padding: 14, gap: 6 },
-  warnText: { color: '#92400e', fontSize: 14, lineHeight: 20 },
+  warnBox: { backgroundColor: colors.warnBg, borderColor: colors.warnBorderStrong, borderWidth: 1, borderRadius: radius, padding: 14, gap: 6 },
+  warnText: { color: colors.warnTitle, fontSize: 14, lineHeight: 20 },
 });

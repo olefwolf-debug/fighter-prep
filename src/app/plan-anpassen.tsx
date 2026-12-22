@@ -138,6 +138,6 @@ const styles = StyleSheet.create({
   infoText: { fontSize: 14, color: colors.textMuted, textAlign: 'center', lineHeight: 20 },
   errorBox: { backgroundColor: colors.errorBg, borderColor: colors.error, borderWidth: 1, borderRadius: radius, padding: 14 },
   errorText: { color: colors.error, fontSize: 14, lineHeight: 20 },
-  warnBox: { backgroundColor: '#fffbeb', borderColor: '#fcd34d', borderWidth: 1, borderRadius: radius, padding: 14 },
-  warnText: { fontSize: 14, color: '#78350f', lineHeight: 20 },
+  warnBox: { backgroundColor: colors.warnBg, borderColor: colors.warnBorder, borderWidth: 1, borderRadius: radius, padding: 14 },
+  warnText: { fontSize: 14, color: colors.warnText, lineHeight: 20 },
 });

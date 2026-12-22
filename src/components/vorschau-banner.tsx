@@ -3,7 +3,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { IS_VORSCHAU } from '@/lib/demo';
-import { radius } from '@/theme';
+import { colors, radius } from '@/theme';
 
 export function VorschauBanner() {
   if (!IS_VORSCHAU) return null;
@@ -19,7 +19,7 @@ export function VorschauBanner() {
 }
 
 const styles = StyleSheet.create({
-  box: { backgroundColor: '#eff6ff', borderColor: '#93c5fd', borderWidth: 1, borderRadius: radius, padding: 14, gap: 4 },
-  title: { fontSize: 15, fontWeight: '700', color: '#1e3a8a' },
-  text: { fontSize: 14, color: '#1e3a8a', lineHeight: 20 },
+  box: { backgroundColor: colors.infoBg, borderColor: colors.infoBorder, borderWidth: 1, borderRadius: radius, padding: 14, gap: 4 },
+  title: { fontSize: 15, fontWeight: '700', color: colors.infoText },
+  text: { fontSize: 14, color: colors.infoText, lineHeight: 20 },
 });

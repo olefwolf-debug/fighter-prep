@@ -1,13 +1,15 @@
 import { Stack } from 'expo-router';
 
+import { colors } from '@/theme';
+
 export default function RootLayout() {
   return (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: '#111827' },
-        headerTintColor: '#ffffff',
+        headerStyle: { backgroundColor: colors.header },
+        headerTintColor: colors.primaryText,
         headerTitleStyle: { fontWeight: '700' },
-        contentStyle: { backgroundColor: '#f3f4f6' },
+        contentStyle: { backgroundColor: colors.background },
       }}
     >
       <Stack.Screen name="index" options={{ title: 'Fighter Prep' }} />

@@ -11,7 +11,7 @@ Grundsatz: Der Code rechnet, die KI plant. Stand: 21.12.2026.
 | 5 | Ernährungsplan (Ziele je Tag, Lebensmittel-Liste, KI-Plan, Einkaufszettel, Bildschirme, Prüfung) | erledigt (21.12.2026) – offene Fachfragen in `docs/pruefbericht-ernaehrung-5-6.md` |
 | 5b | Zeitfenster fürs Zusatztraining (Tage + Uhrzeiten, Prüfung im Code, Kalender, Essenszeiten) | erledigt (21.12.2026) – siehe `docs/plan-zeitfenster.md` |
 | 6 | Weightcut, dazu Gewichts-Tagebuch („keine Resultate“ passt der Code an, nie die KI) | in Arbeit (6.1 Gewichts-Tagebuch, 6.2 neue Grenzen, 6.3 Ernährung in der Kampfwoche, 6.4 Auffüllen und 6.5 Anleitung mit Sauna und Bad fertig; 6.6 vom PC-Chat geprüft, Prüfung durch den Ernährungs-Prüfer offen) – siehe `docs/plan-schritt6-weightcut.md` |
-| 6b | Design: Stilrichtung wählen, Farben/Schrift/Knöpfe/Karten zentral festlegen, alle Bildschirme umstellen (hell und dunkel) | offen |
+| 6b | Design: Stilrichtung wählen, Farben/Schrift/Knöpfe/Karten zentral festlegen, alle Bildschirme umstellen (hell und dunkel) | vorbereitet (Farben zentral, 3 Entwürfe), wartet auf die Stil-Auswahl von Ole |
 | 7 | Plan-Ansicht, PDF/Teilen, Veröffentlichen (Hosting, damit Tester-Handys den Server erreichen) | offen |
 | 8 | Erinnerungen aufs Handy | offen |
 
@@ -19,8 +19,8 @@ Grundsatz: Der Code rechnet, die KI plant. Stand: 21.12.2026.
 
 Kommt nach dem Weightcut, weil Schritt 6 noch neue Bildschirme bringt, und vor Schritt 7, damit Plan-Ansicht, PDF und Test-Version gleich im fertigen Design entstehen.
 
-1. 2–3 Stilrichtungen an einem echten Bildschirm in Handygröße zeigen, Ole wählt aus.
-2. Farben, Schrift, Knöpfe und Karten zentral festlegen.
+1. 2–3 Stilrichtungen an einem echten Bildschirm in Handygröße zeigen, Ole wählt aus. **Stand 22.12.2026:** Entwürfe „Ringecke“, „Waage“ und „Matte“ in `docs/design/stil-entwuerfe.html`, Auswahl offen.
+2. Farben, Schrift, Knöpfe und Karten zentral festlegen. **Farben erledigt** (`src/theme.ts`, Werte unverändert); Schrift, Knöpfe und Karten nach der Auswahl.
 3. Alle Bildschirme umstellen und in Handygröße prüfen, hell und dunkel.
 
 ## Schritt 8: Erinnerungen aufs Handy (Entscheidung Ole, 21.12.2026)

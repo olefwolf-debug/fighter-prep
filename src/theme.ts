@@ -14,6 +14,28 @@ export const colors = {
   chipBg: '#ffffff',
   chipActiveBg: '#111827',
   chipActiveText: '#ffffff',
+  // Linien, Flächen und gedämpfte Zeichen
+  line: '#f3f4f6',
+  lineFaint: '#eef0f3',
+  track: '#e5e7eb',
+  cardInset: '#f9fafb',
+  markMuted: '#9ca3af',
+  textOutside: '#c4c8cf',
+  overlay: 'rgba(17,24,39,0.55)',
+  // Hinweise: Warnung (gelb), alles gut (grün), Info (blau), Fehler (rot)
+  warnBg: '#fffbeb',
+  warnBgStrong: '#fef3c7',
+  warnBorder: '#fcd34d',
+  warnBorderStrong: '#f59e0b',
+  warnText: '#78350f',
+  warnTitle: '#92400e',
+  okBg: '#ecfdf5',
+  okBorder: '#10b981',
+  okText: '#065f46',
+  infoBg: '#eff6ff',
+  infoBorder: '#93c5fd',
+  infoText: '#1e3a8a',
+  errorText: '#991b1b',
 };
 
 export const radius = 12;

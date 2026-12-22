@@ -73,7 +73,7 @@ const styles = StyleSheet.create({
   axis: { width: 36, height: HEIGHT, justifyContent: 'space-between', alignItems: 'flex-end' },
   axisText: { fontSize: 11, lineHeight: 14, color: colors.textFaint },
   plot: { flex: 1, height: HEIGHT, marginRight: 6 },
-  grid: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: '#e5e7eb' },
+  grid: { position: 'absolute', left: 0, right: 0, height: 1, backgroundColor: colors.track },
   plan: { position: 'absolute', width: 4, height: 2, marginLeft: -2, backgroundColor: colors.textFaint },
   dot: { position: 'absolute', width: DOT, height: DOT, marginLeft: -DOT / 2, borderRadius: DOT / 2, backgroundColor: colors.primary },
   dates: { flexDirection: 'row', justifyContent: 'space-between', paddingLeft: 46 },

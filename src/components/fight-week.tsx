@@ -216,9 +216,9 @@ export function FightDayCard({ fight, meals }: { fight: FightDay; meals: Nutriti
 }
 
 const styles = StyleSheet.create({
-  box: { backgroundColor: '#fffbeb', borderColor: '#fcd34d', borderWidth: 1, borderRadius: radius, padding: 14, gap: 8 },
+  box: { backgroundColor: colors.warnBg, borderColor: colors.warnBorder, borderWidth: 1, borderRadius: radius, padding: 14, gap: 8 },
   title: { fontSize: 16, fontWeight: '700', color: colors.text },
-  text: { fontSize: 14, color: '#78350f', lineHeight: 20 },
+  text: { fontSize: 14, color: colors.warnText, lineHeight: 20 },
   card: { backgroundColor: colors.card, borderRadius: radius, padding: 16, gap: 6 },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: 10 },
   label: { fontSize: 14, color: colors.textMuted },

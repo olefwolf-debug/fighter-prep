@@ -76,7 +76,7 @@ export function ConfirmDialog({
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, backgroundColor: 'rgba(17,24,39,0.55)', alignItems: 'center', justifyContent: 'center', padding: 20 },
+  backdrop: { flex: 1, backgroundColor: colors.overlay, alignItems: 'center', justifyContent: 'center', padding: 20 },
   box: { backgroundColor: colors.card, borderRadius: radius, padding: 20, gap: 12, width: '100%', maxWidth: 440 },
   title: { fontSize: 18, fontWeight: '700', color: colors.text },
   message: { fontSize: 15, color: colors.textMuted, lineHeight: 21 },
@@ -91,6 +91,6 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     fontSize: 16,
     color: colors.text,
-    backgroundColor: '#ffffff',
+    backgroundColor: colors.card,
   },
 });

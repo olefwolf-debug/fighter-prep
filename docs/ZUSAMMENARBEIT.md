@@ -31,10 +31,10 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 | Wer | Was | Dateien | Seit |
 |-----|-----|---------|------|
-| PC-Chat | Schritt 6b Design vorbereiten: Farben zentral, Stil-Entwürfe (keine Umstellung ohne Auswahl von Ole) | `src/theme.ts`, Farben in `src/app`, `src/components` | 22.12.2026 |
 
 ## Verlauf
 
+- 22.12.2026 – PC-Chat: Schritt 6b vorbereitet: alle festen Farben liegen jetzt in `src/theme.ts` (gleiche Werte, App sieht unverändert aus) – neue Farben bitte nur dort eintragen. Drei Stil-Entwürfe in `docs/design/stil-entwuerfe.html`, wartet auf die Auswahl von Ole.
 - 22.12.2026 – PC-Chat: **Schritt 6.6** ganzer Weightcut durchgerechnet (`weightcut-gesamt.test.ts`), zwei Befunde behoben: weniger Wasserverlust, wenn das Gewicht am letzten Tag schon fast passt; keine Hitze unter 0,3 kg. **Offen:** Ernährungs-Prüfer lieferte kein Ergebnis (Sicherheitssperre), Entscheidung bei Ole. Bericht: `docs/pruefbericht-weightcut-6-6.md`.
 - 22.12.2026 – PC-Chat: **Schritt 6.5** fertig: Seite „Weightcut-Anleitung“ (`weightcut.tsx`, nur ab 18) und „Sauna oder heißes Bad“ (`sauna-bad.tsx`) mit Bestätigungen, Runden-Zettel und Knopf „Mir geht es nicht gut“. Regeln in `src/lib/nutrition/heat.ts`, Werte in `WEIGHT_LOSS.heat`. Entscheidung Ole: Hitze ab 5 Stunden zwischen Wiegen und Kampf, unter 12 Stunden weniger Durchgänge. Nächstes: 6.6 Prüfung mit Testpersonen und Ernährungs-Prüfer.
 - 22.12.2026 – PC-Chat: Entscheidung Ole: Sauna und heißes Bad kommen als letzte Stufe in den Weightcut (ersetzt Entscheidung 3 vom 21.12.). Plan für 6.5: `docs/plan-schritt6-5-anleitung.md`, wartet auf OK. Noch kein Code geändert.
