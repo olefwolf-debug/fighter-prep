@@ -33,7 +33,7 @@ export default function CutGuideScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.muted}>{profile ? 'Diese Seite gibt es erst ab 18.' : 'Noch keine Daten gespeichert.'}</Text>
-        <Button title={profile ? 'Zur Übersicht' : 'Daten eingeben'} onPress={() => router.replace(profile ? '/uebersicht' : '/eingabe')} />
+        <Button title={profile ? 'Zu „Heute“' : 'Daten eingeben'} onPress={() => profile ? router.dismissTo('/uebersicht') : router.replace('/eingabe')} />
       </View>
     );
   }

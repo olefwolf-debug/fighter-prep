@@ -8,6 +8,7 @@ import { TrainingPlanView } from '@/components/training-plan-view';
 import { VorschauBanner } from '@/components/vorschau-banner';
 import { requestTrainingPlan } from '@/lib/api';
 import { localIsoDate } from '@/lib/calendar';
+import { startFlipToCalendar } from '@/lib/flip';
 import { isOutdated } from '@/lib/plan-store';
 import { fightDays } from '@/lib/training/phases';
 import { isLegacyPlan } from '@/lib/training/plan-schema';
@@ -49,7 +50,7 @@ function WishList({ stored }: { stored: StoredTrainingPlan }) {
 export default function TrainingPlanScreen() {
   const styles = useStyles();
   const colors = useColors();
-  // von=kalender: Kalender wurde direkt geöffnet und hat diese Seite ersetzt → trotzdem hereindrehen.
+  // von=kalender: Der Kalender hat sich weggedreht → diese Seite hereindrehen.
   const { neu, von } = useLocalSearchParams<{ neu?: string; von?: string }>();
   const [profile, setProfile] = useState<FighterProfile | null | undefined>(undefined);
   const [stored, setStored] = useState<StoredTrainingPlan | null>(null);
@@ -66,7 +67,8 @@ export default function TrainingPlanScreen() {
     if (flipped.current) return;
     flipped.current = true;
     Animated.timing(flip, { toValue: 1, duration: 260, useNativeDriver: Platform.OS !== 'web' }).start(() => {
-      router.push('/kalender');
+      startFlipToCalendar();
+      router.dismissTo('/kalender');
     });
   }, [flip]);
 

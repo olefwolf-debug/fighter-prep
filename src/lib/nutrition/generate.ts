@@ -66,7 +66,7 @@ export async function generateNutritionPlan(
   if (!profile.nutrition.wanted) throw new PlanGenerationError('Du hast keinen Ernährungsplan gewählt.', 400);
   const targets = weekTargets(profile, todayIso, trainingPlan, progress);
   if (!targets) {
-    throw new PlanGenerationError('Mit deinen Angaben kann die App keinen sicheren Ernährungsplan erstellen. Die Gründe stehen in der Übersicht.', 422);
+    throw new PlanGenerationError('Mit deinen Angaben kann die App keinen sicheren Ernährungsplan erstellen. Die Gründe stehen unter „Heute“.', 422);
   }
   const { week, basis } = targets;
   const weightKg = basis.weight.currentKg;

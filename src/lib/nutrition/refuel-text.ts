@@ -38,7 +38,7 @@ export const EMERGENCY =
 
 export function refuelText(r: Refuel): { title: string; sections: RefuelSection[] } {
   if (r.kind === 'vorbei') {
-    return { title: 'Dein Kampf ist vorbei', sections: [{ title: '', lines: ['Iss und trink wieder normal. Trag in der Übersicht ein neues Kampfdatum ein, wenn der nächste Kampf feststeht.'] }] };
+    return { title: 'Dein Kampf ist vorbei', sections: [{ title: '', lines: ['Iss und trink wieder normal. Trag unter „Daten“ ein neues Kampfdatum ein, wenn der nächste Kampf feststeht.'] }] };
   }
   if (r.kind === 'kurz') return { title: 'Wiegen und Kampf', sections: shortText(r) };
   return { title: 'Auffüllen nach dem Wiegen', sections: [...(r.weight === 'zu-niedrig' ? [TOO_LOW] : r.tooDry ? [tooDryText(r.plan)] : []), ...planText(r.plan)] };

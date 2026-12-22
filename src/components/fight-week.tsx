@@ -129,7 +129,7 @@ export function FightWeekGate({ state, onHealth, weighIn, onWeighIn }: GateProps
             {fmt(state.basis.weight.targetKg)} kg. Die App plant deshalb keinen Weightcut. Versuch es nicht auf eigene Faust mit Schwitzen oder ohne
             Trinken. Sprich jetzt mit deinem Trainer über eine höhere Klasse.
           </Text>
-          <Button title="Zur Übersicht" variant="secondary" onPress={() => router.push('/uebersicht')} />
+          <Button title="Zu „Heute“" variant="secondary" onPress={() => router.navigate('/uebersicht')} />
         </Box>
       );
     case 'nicht-planbar':

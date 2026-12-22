@@ -86,7 +86,7 @@ export default function FightChangedScreen() {
       // Noch kein Plan: nichts zu löschen – nur speichern.
       await saveProfile(result.profile);
       await saveDraft(profileToDraft(result.profile));
-      router.replace('/uebersicht');
+      router.dismissTo('/uebersicht');
     }
   };
 

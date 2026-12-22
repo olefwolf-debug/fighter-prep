@@ -34,11 +34,13 @@ export default function RootLayout() {
       >
         <Stack.Screen name="index" options={{ title: 'Fighter Prep' }} />
         <Stack.Screen name="eingabe" options={{ title: 'Deine Daten' }} />
-        <Stack.Screen name="uebersicht" options={{ title: 'Übersicht' }} />
-        <Stack.Screen name="trainingsplan" options={{ title: 'Trainingsplan' }} />
-        <Stack.Screen name="kalender" options={{ title: 'Kalender', animation: 'none' }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Heute' }} />
+        {/* Vom Kalender aus dreht sich die Seite selbst herein. */}
+        <Stack.Screen
+          name="trainingsplan"
+          options={({ route }) => ({ title: 'Trainingsplan', animation: (route.params as { von?: string } | undefined)?.von === 'kalender' ? 'none' : 'default' })}
+        />
         <Stack.Screen name="plan-anpassen" options={{ title: 'Plan anpassen' }} />
-        <Stack.Screen name="ernaehrungsplan" options={{ title: 'Ernährungsplan' }} />
         <Stack.Screen name="ernaehrung-anpassen" options={{ title: 'Ernährungsplan anpassen' }} />
         <Stack.Screen name="einkaufszettel" options={{ title: 'Einkaufszettel' }} />
         <Stack.Screen name="gewicht" options={{ title: 'Gewichts-Tagebuch' }} />

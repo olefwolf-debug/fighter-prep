@@ -36,7 +36,7 @@ export default function StartScreen() {
         </Text>
         {hasProfile ? (
           <View style={styles.buttons}>
-            <Button title="Zu meiner Übersicht" onPress={() => router.push('/uebersicht')} />
+            <Button title="Zu meinem Plan" onPress={() => router.push('/uebersicht')} />
             <Button title="Daten bearbeiten" variant="secondary" onPress={() => router.push('/eingabe')} />
           </View>
         ) : (

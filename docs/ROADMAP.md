@@ -21,7 +21,7 @@ Kommt nach dem Weightcut, weil Schritt 6 noch neue Bildschirme bringt, und vor S
 
 1. 2–3 Stilrichtungen an einem echten Bildschirm in Handygröße zeigen, Ole wählt aus. **Stand 22.12.2026:** Entwürfe „Ringecke“, „Waage“ und „Matte“ in `docs/design/stil-entwuerfe.html`. **Ole hat „Waage“ gewählt.**
 2. Farben, Schrift, Knöpfe und Karten zentral festlegen. **Erledigt** in `src/theme.ts` (helle und dunkle Farben) und `src/components/form.tsx`.
-3. Alle Bildschirme umstellen und in Handygröße prüfen, hell und dunkel. **Erledigt.** Offen: eigenes App-Symbol; aus dem Entwurf fehlen noch die Leiste unten und „Training heute / Essen heute“ auf der Übersicht.
+3. Alle Bildschirme umstellen und in Handygröße prüfen, hell und dunkel. **Erledigt.** Leiste unten (Heute, Kalender, Essen, Daten) und „Training heute / Essen heute“ sind eingebaut. Offen: eigenes App-Symbol.
 
 **Vor einer Veröffentlichung nötig:** Eine Fachperson (Sportmedizin) prüft den Weightcut, vor allem Sauna, Bad und Wasserverlust (die KI-Prüfung zu 6.6 wurde von einer Sicherheitssperre gestoppt).
 

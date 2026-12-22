@@ -68,7 +68,7 @@ export default function ShoppingListScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.muted}>Es gibt keinen aktuellen Ernährungsplan.</Text>
-        <Button title="Zum Ernährungsplan" onPress={() => router.replace('/ernaehrungsplan')} />
+        <Button title="Zum Ernährungsplan" onPress={() => router.dismissTo('/ernaehrungsplan')} />
       </View>
     );
   }

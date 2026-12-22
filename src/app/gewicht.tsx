@@ -90,7 +90,7 @@ export default function WeightScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.muted}>Das Gewichts-Tagebuch gibt es erst ab 18. Bis dahin hat Wachstum Vorrang.</Text>
-        <Button title="Zur Übersicht" onPress={() => router.replace('/uebersicht')} />
+        <Button title="Zu „Heute“" onPress={() => router.dismissTo('/uebersicht')} />
       </View>
     );
   }

@@ -11,6 +11,7 @@ import { GestureDetector, GestureHandlerRootView, usePinchGesture } from 'react-
 import { PlanButton } from '@/components/calendar/calendar-icon';
 import { DayView } from '@/components/calendar/day-view';
 import { OverviewView } from '@/components/calendar/overview-view';
+import { Button } from '@/components/form';
 import { Legend, longDayTitle, monthTitle, weekTitle } from '@/components/calendar/shared';
 import { MonthView } from '@/components/calendar/month-view';
 import { WeekView } from '@/components/calendar/week-view';
@@ -26,6 +27,7 @@ import {
   zoomLevel,
   type CalendarLevel,
 } from '@/lib/plan-calendar';
+import { takeFlipToCalendar } from '@/lib/flip';
 import { fightDays } from '@/lib/training/phases';
 import { loadTrainingPlan, type StoredTrainingPlan } from '@/lib/storage';
 import { themed } from '@/theme';
@@ -42,8 +44,9 @@ const PINCH_OUT = 0.87;
  * und beim Zurück-Button wieder hinaus – danach dreht sich die Trainingsplan-Seite herein.
  */
 function useFlip() {
-  const [flip] = useState(() => new Animated.Value(1));
-  useEffect(() => {
+  const [flip] = useState(() => new Animated.Value(0));
+  const flipIn = useCallback(() => {
+    flip.setValue(1);
     Animated.timing(flip, { toValue: 0, duration: 260, useNativeDriver }).start();
   }, [flip]);
   const flipOut = useCallback(
@@ -54,7 +57,7 @@ function useFlip() {
     transform: [{ perspective: 1200 }, { rotateY: flip.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '-90deg'] }) }],
     opacity: flip.interpolate({ inputRange: [0, 0.85, 1], outputRange: [1, 1, 0] }),
   };
-  return { style, flipOut };
+  return { style, flipIn, flipOut };
 }
 
 export default function KalenderScreen() {
@@ -64,25 +67,27 @@ export default function KalenderScreen() {
   const [focusIso, setFocusIso] = useState<string | null>(null);
   const [zoomDir, setZoomDir] = useState<'rein' | 'raus'>('rein');
   const [zoom] = useState(() => new Animated.Value(1));
-  const { style: flipStyle, flipOut } = useFlip();
+  const { style: flipStyle, flipIn, flipOut } = useFlip();
   const leaving = useRef(false);
   const todayIso = localIsoDate(new Date());
 
-  /** Zurück zur Trainingsplanansicht: Kalender wegdrehen, dann zurück (Trainingsplan dreht sich herein). */
+  /** Zur Trainingsplanansicht: Kalender wegdrehen, dann dreht sich der Trainingsplan herein. */
   const backToPlan = useCallback(() => {
     if (leaving.current) return;
     leaving.current = true;
     flipOut(() => {
-      if (router.canGoBack()) router.back();
-      // Kalender direkt geöffnet (z. B. Seite neu geladen): Trainingsplan ersetzen und dort hereindrehen.
-      else router.replace({ pathname: '/trainingsplan', params: { von: 'kalender' } });
+      router.push({ pathname: '/trainingsplan', params: { von: 'kalender' } });
     });
   }, [flipOut]);
 
   useFocusEffect(
     useCallback(() => {
+      // Vom Trainingsplan zurück: Kalender wieder hereindrehen. Über die Leiste unten: ohne Drehen.
+      const turned = takeFlipToCalendar();
+      if (turned || leaving.current) flipIn();
+      leaving.current = false;
       loadTrainingPlan().then(setStored);
-    }, []),
+    }, [flipIn]),
   );
 
   const range = stored ? planRange(stored.phases) : null;
@@ -147,6 +152,7 @@ export default function KalenderScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.muted}>Noch kein Trainingsplan vorhanden. Erstelle zuerst deinen Plan.</Text>
+        <Button title="Zum Trainingsplan" onPress={() => router.push('/trainingsplan')} />
       </View>
     );
   }
@@ -291,7 +297,7 @@ export default function KalenderScreen() {
 
 const useStyles = themed((colors) => StyleSheet.create({
   root: { flex: 1 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 20 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 16, padding: 20 },
   muted: { fontSize: 15, color: colors.textMuted, textAlign: 'center' },
   container: { padding: 20, gap: 14, maxWidth: 720, width: '100%', alignSelf: 'center', paddingBottom: 48 },
   topBar: { flexDirection: 'row', alignItems: 'center', gap: 8 },

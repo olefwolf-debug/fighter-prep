@@ -94,7 +94,7 @@ export async function requestNutritionPlan(
   if (IS_VORSCHAU) {
     await new Promise((resolve) => setTimeout(resolve, 800));
     const t = weekTargets(profile, today, options.trainingPlan, options.progress);
-    if (!t) throw new Error('Mit deinen Angaben kann die App keinen sicheren Ernährungsplan erstellen. Die Gründe stehen in der Übersicht.');
+    if (!t) throw new Error('Mit deinen Angaben kann die App keinen sicheren Ernährungsplan erstellen. Die Gründe stehen unter „Heute“.');
     return { plan: examplePlan(profile, t.week), week: t.week };
   }
 

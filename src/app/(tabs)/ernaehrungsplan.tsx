@@ -12,15 +12,13 @@ import { VorschauBanner } from '@/components/vorschau-banner';
 import { FOOD_BY_ID } from '@/data/foods';
 import { requestNutritionPlan } from '@/lib/api';
 import { localIsoDate } from '@/lib/calendar';
-import { currentWeekPlan } from '@/lib/nutrition/current-week';
 import { fightWeek } from '@/lib/nutrition/fight-week';
 import { DAY_TYPE_LABEL } from '@/lib/nutrition/day-targets';
 import { dietHints } from '@/lib/nutrition/diet-hints';
 import type { WeighInInput } from '@/lib/nutrition/refuel';
 import type { NutritionMeal } from '@/lib/nutrition/plan-schema';
 import { isQuickCarbs, microShortfalls, dayTotals as sumDay, mealTotals } from '@/lib/nutrition/validate-plan';
-import { weekTargets } from '@/lib/nutrition/week-targets';
-import { isNutritionOutdated } from '@/lib/plan-store';
+import { shownNutrition } from '@/lib/nutrition/shown-plan';
 import { loadNutritionPlan, loadProfile, loadTrainingPlan, loadWeighIn, loadWeightProgress, saveCutHealth, saveNutritionPlan, saveWeighIn, type StoredNutritionPlan, type StoredTrainingPlan } from '@/lib/storage';
 import type { WeightProgress } from '@/lib/weight/progress';
 import { radius, themed, useColors } from '@/theme';
@@ -125,20 +123,13 @@ export default function NutritionPlanScreen() {
   }
 
   const todayIso = localIsoDate(new Date());
-  const targets = weekTargets(profile, todayIso, training?.plan ?? null, progress);
-  const outdated = isNutritionOutdated(stored, profile);
-  const current = stored && targets && !outdated ? currentWeekPlan(stored.plan, stored.week, targets.week, targets.basis.weight.currentKg) : null;
-  // Ohne gültige Ziele (z. B. Kampfwoche, Ziel nicht sicher erreichbar) den alten Plan nicht mehr zeigen.
-  const wrongWeek = targets !== null && stored !== null && stored.week.fightWeek?.weighIn !== targets.week.fightWeek?.weighIn;
-  const shown = targets && !wrongWeek && !current?.wrongWeek ? (current?.plan ?? stored?.plan ?? null) : null;
-  const week = targets?.week ?? null;
+  const { targets, outdated, current, wrongWeek, shown, week, needsNew } = shownNutrition(profile, todayIso, stored, training, progress);
   const fight = fightWeek(profile, todayIso, training?.plan ?? null, progress, weighIn);
   // In der Kampfwoche nur die Tage bis zum Wiegen, der Reihe nach.
   const shownDay = week && !week.days.some((d) => d.day === day) ? week.days[0].day : day;
   const dayPlan = shown?.tage.find((t) => t.tag === shownDay);
   const dayTarget = week?.days.find((d) => d.day === shownDay);
   const dayTotals = current?.totals[shownDay] ?? (dayPlan ? sumDay(dayPlan.mahlzeiten) : null);
-  const needsNew = outdated || wrongWeek || current?.needsNew === true;
   const minor = profile.age < 18;
 
   return (
@@ -167,9 +158,9 @@ export default function NutritionPlanScreen() {
         <View style={styles.warnBox}>
           <Text style={styles.boxTitle}>Kein Ernährungsplan möglich</Text>
           <Text style={styles.warnText}>
-            Mit deinen Angaben kann die App keinen sicheren Ernährungsplan berechnen. Die Gründe und Vorschläge stehen in der Übersicht.
+            Mit deinen Angaben kann die App keinen sicheren Ernährungsplan berechnen. Die Gründe und Vorschläge stehen unter „Heute“.
           </Text>
-          <Button title="Zur Übersicht" variant="secondary" onPress={() => router.push('/uebersicht')} />
+          <Button title="Zu „Heute“" variant="secondary" onPress={() => router.navigate('/uebersicht')} />
         </View>
       ) : null}
 

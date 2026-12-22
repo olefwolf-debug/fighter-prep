@@ -112,7 +112,7 @@ export default function InputScreen() {
       setAskRecreate(true);
       return;
     }
-    router.push('/uebersicht');
+    router.dismissTo('/uebersicht');
   };
 
   return (
@@ -503,7 +503,7 @@ export default function InputScreen() {
         }}
         onCancel={() => {
           setAskRecreate(false);
-          router.push('/uebersicht');
+          router.dismissTo('/uebersicht');
         }}
       />
     </ScrollView>

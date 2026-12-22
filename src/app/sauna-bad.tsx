@@ -100,7 +100,7 @@ export default function HeatScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.muted}>{data ? 'Diese Seite gibt es erst ab 18.' : 'Noch keine Daten gespeichert.'}</Text>
-        <Button title={data ? 'Zur Übersicht' : 'Daten eingeben'} onPress={() => router.replace(data ? '/uebersicht' : '/eingabe')} />
+        <Button title={data ? 'Zu „Heute“' : 'Daten eingeben'} onPress={() => data ? router.dismissTo('/uebersicht') : router.replace('/eingabe')} />
       </View>
     );
   }
@@ -136,7 +136,7 @@ export default function HeatScreen() {
       <ScrollView contentContainerStyle={styles.container}>
         <GuideCard title="Heute keine Sauna und kein heißes Bad" lines={[BLOCK_TEXT[state.reason]]} />
         {state.reason === 'gewicht-heute' ? <Button title="Gewicht eintragen" onPress={() => router.push('/gewicht')} /> : null}
-        {state.reason === 'kein-cut' && profile.nutrition.wanted ? <Button title="Zum Ernährungsplan" onPress={() => router.push('/ernaehrungsplan')} /> : null}
+        {state.reason === 'kein-cut' && profile.nutrition.wanted ? <Button title="Zum Ernährungsplan" onPress={() => router.dismissTo('/ernaehrungsplan')} /> : null}
         <Button title="Weightcut-Anleitung" variant="secondary" onPress={() => router.push('/weightcut')} />
       </ScrollView>
     );

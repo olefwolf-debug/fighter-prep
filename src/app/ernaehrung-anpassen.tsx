@@ -54,7 +54,7 @@ export default function AdjustNutritionScreen() {
     return (
       <View style={styles.center}>
         <Text style={styles.muted}>Es gibt noch keinen Ernährungsplan zum Anpassen.</Text>
-        <Button title="Zum Ernährungsplan" onPress={() => router.replace('/ernaehrungsplan')} />
+        <Button title="Zum Ernährungsplan" onPress={() => router.dismissTo('/ernaehrungsplan')} />
       </View>
     );
   }
@@ -71,7 +71,7 @@ export default function AdjustNutritionScreen() {
     try {
       const result = await requestNutritionPlan(profile, { trainingPlan: training?.plan ?? null, progress, feedback, previous: stored.plan });
       await saveNutritionPlan({ ...result, profile, createdAt: new Date().toISOString(), version: stored.version + 1 });
-      router.replace('/ernaehrungsplan');
+      router.dismissTo('/ernaehrungsplan');
     } catch (e) {
       setError(`${e instanceof Error ? e.message : 'Unbekannter Fehler.'} Dein bisheriger Ernährungsplan bleibt unverändert.`);
       setLoading(false);
