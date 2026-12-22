@@ -86,12 +86,12 @@ describe('Ziel allein über die Ernährung', () => {
 
 describe('Akuter Cut in der Kampfwoche', () => {
   it('nutzt den Cut, wenn die Ernährung allein nicht reicht – so wenig wie nötig', () => {
-    const b = calcPlanBasis(profile({ targetWeightKg: 76.5, fightDate: '2027-02-12' }), TODAY);
+    const b = calcPlanBasis(profile({ targetWeightKg: 76.7, fightDate: '2027-02-12' }), TODAY);
     expect(b.status).not.toBe('rejected');
     expect(b.level).toBe('recommended');
     expect(b.weight.cutKg).toBeGreaterThan(0);
     expect(b.weight.cutPercent).toBeLessThanOrEqual(b.limit.acute.maxPercent + 1e-9);
-    expect(b.weight.dietLossKg + b.weight.cutKg).toBeCloseTo(3.5, 1);
+    expect(b.weight.dietLossKg + b.weight.cutKg).toBeCloseTo(3.3, 1);
     expect(b.weight.dehydrationPercent).toBe(0);
     expect(allText(b)).toContain('nicht darüber');
     expect(b.showMaxDisclaimer).toBe(true);
@@ -296,7 +296,7 @@ describe('Sicherheitsgrenzen werden nie überschritten (2000 Zufallsprofile)', (
       // Plan nie über dem Limit
       expect(b.weight.dietLossKg).toBeLessThanOrEqual(b.limit.chronic.maxKg + 0.05);
       expect(b.weight.cutPercent).toBeLessThanOrEqual(b.limit.acute.maxPercent + 1e-6);
-      expect(b.weight.cutPercent).toBeLessThanOrEqual(5.5 + 1e-9);
+      expect(b.weight.cutPercent).toBeLessThanOrEqual(5.4 + 1e-9);
       expect(b.weight.dehydrationPercent).toBeLessThanOrEqual(b.limit.acute.dehydrationMaxPercent + 1e-6);
       if (b.mode === 'loss') expect(b.weight.totalLossKg).toBeLessThanOrEqual(b.weight.limitMaxKg + 0.05);
       if (!p.weightCutWanted) expect(b.weight.cutKg).toBe(0);

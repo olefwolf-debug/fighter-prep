@@ -29,15 +29,17 @@ Ohne gemessenes Körperfett: Schätzung nach Deurenberg (1991) – überschätzt
 | Stunden Wiegen → Kampf | freiwillig bis | empfohlen bis (ohne Wasserverlust) | maximal | davon Wasser max. |
 |---|---|---|---|---|
 | unter 4 | 0 % | 0,6 % | 1,5 % | 1 % |
-| 4 bis unter 12 | 1,6 % | 1,6 % | 3,5 % | 2 % |
-| 12 bis unter 24 | 1,6 % | 1,6 % | 4,5 % | 3 % |
-| ab 24 | 1,6 % | 2,6 % | 5,5 % | 3 % |
+| 4 bis unter 12 | 1,5 % | 1,5 % | 3,5 % | 2 % |
+| 12 bis unter 24 | 1,5 % | 1,5 % | 4,5 % | 3 % |
+| ab 24 | 1,5 % | 2,4 % | 5,4 % | 3 % |
+
+Kohlenhydrat-Stufen seit 22.12.2026 etwas vorsichtiger gerechnet (0,9 und 1,8 statt 1 und 2 %, Entscheidung Ole). Dadurch sanken „freiwillig“, „empfohlen“ und der Höchstwert ab 24 h leicht.
 
 Maximal- und Wassergrenzen: Entscheidung Ole, 21.12.2026 (vorher 3/5/8/8 % und 2/3/4/4 %). „Empfohlen“ und „freiwillig“ mussten mitgeändert werden, weil die alten Werte zum Teil über den neuen Höchstwerten lagen: Sie enthalten jetzt nur Bausteine ohne Wasserverlust (noch von Ole zu bestätigen).
 
 **Wer darf wie viel** (Entscheidung Ole, 21.12.2026): Anfänger nur bis „empfohlen“, mit Betreuung und mit Hinweis samt Begründung. Erfahrene Wiedereinsteiger bekommen einen regulären Cut bis „maximal“; ihre Diät bleibt im empfohlenen Tempo. Ohne ärztliche Freigabe nach Verletzung oder Krankheit gilt weiter der kleine Cut (Vorsicht im Code, nicht ausdrücklich von Ole entschieden).
 
-**Stufen** (`src/lib/calc/cut-stages.ts`), mildeste zuerst: 1 ballaststoffarm 0,6 % · 2 Kohlenhydrate 2–3 g/kg 1 % (ab 4 h) · 3 unter 50 g/Tag 2 % statt 1 % (ab 24 h) · 4 weniger trinken bis 1 % (App-Standard) · 5 leichtes Schwitzen, Rest bis zur Wassergrenze. Bei unter 4 bzw. 3 Tagen bis zum Wiegen zählen Darm und Kohlenhydrate nur anteilig.
+**Stufen** (`src/lib/calc/cut-stages.ts`), mildeste zuerst: 1 ballaststoffarm 0,6 % · 2 Kohlenhydrate 2–3 g/kg 0,9 % (ab 4 h) · 3 unter 50 g/Tag 1,8 % statt 0,9 % (ab 24 h) · 4 weniger trinken bis 1 % (App-Standard) · 5 leichtes Schwitzen, Rest bis zur Wassergrenze. Bei unter 4 bzw. 3 Tagen bis zum Wiegen zählen Darm und Kohlenhydrate nur anteilig.
 
 Weniger als 7 Tage bis zum Wiegen: zusätzlich Grenze nach verbleibender Zeit (24 h → 4,4 %, 48 h → 5,7 %, ab 72 h → 6,7 %, dazwischen linear).
 

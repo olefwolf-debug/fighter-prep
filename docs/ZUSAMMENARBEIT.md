@@ -35,6 +35,7 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 ## Verlauf
 
+- 22.12.2026 – PC-Chat: Entscheidung Ole: Kohlenhydrat-Stufen etwas vorsichtiger (`cutSteps` 0,9 / 1,8 % statt 1 / 2 %), Höchstwert ab 24 h 5,4 statt 5,5 %.
 - 21.12.2026 – PC-Chat: Zwei echte Kampfwochen-Pläne erstellt und geprüft (`docs/pruefbericht-kampfwoche-6-3.md`), Befunde behoben: Wiegetag wird abgefragt (`weighInDaysBeforeFight`), Gewichtskontrolle in den letzten 3 Tagen (`zu-schwer`), ehrliche Spanne, mehr Gesundheitsfragen. Neu: Zucker-Snack „Kurz vor dem Training“ (`NUTRITION_PLAN.quickCarbs`). Neu: `eval:plans -- --ernaehrung --kampfwoche=mann|frau`. Offen für Ole: Wirkung der Kohlenhydrat-Stufen vorsichtiger rechnen.
 - 21.12.2026 – PC-Chat: Schritt 6.3 Ernährung in der Kampfwoche: `src/lib/nutrition/fight-week.ts` rechnet je Tag Kohlenhydrate, Ballaststoffe, Natrium und Trinkmenge aus dem Gewicht zu Beginn der Kampfwoche (Tagebuch), Gesundheitsfragen vor dem Cut, KI wählt nur Lebensmittel, `validate-plan.ts` prüft. Werte in `WEIGHT_LOSS.fightWeekFood`. Nächstes: 6.4 Auffüllen.
 - 21.12.2026 – PC-Chat: Entscheidung Ole: Anfänger bekommen einen kleineren Cut und den Hinweis samt Grund (Formular, Übersicht); erfahrene Wiedereinsteiger einen regulären Cut (`smallCutOnly` / `recommendedDietOnly` in `rules.ts`).

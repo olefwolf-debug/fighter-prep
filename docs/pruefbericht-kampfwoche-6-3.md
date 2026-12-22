@@ -21,7 +21,7 @@ Geschätztes Gewicht ohne Schwitzen (günstig / mittel / ungünstig): Mann 74,8 
 | 2 | Keine Anleitung am Wiegetag | kurzer fester Text; der richtige Plan kommt mit 6.4 |
 | 3 | Schwitzen eingerechnet, aber nicht erklärt | Menge in kg, Verbote und „nur mit Fachperson“ stehen da; Anleitung kommt mit 6.5 |
 | 4 | Keine Gewichtskontrolle während der Woche | behoben: in den letzten 3 Tagen meldet die App „Weightcut abbrechen“ (`zu-schwer`) |
-| 5 | Wirkung weniger Kohlenhydrate zu optimistisch (2 % / 1 %) | **offen, Entscheidung Ole**: Vorschlag 1,4 % / 0,6 %. Verkleinert den größten möglichen Cut |
+| 5 | Wirkung weniger Kohlenhydrate zu optimistisch (2 % / 1 %) | entschieden (Ole, 22.12.2026): nur etwas vorsichtiger, 1,8 % / 0,9 %. Das liegt weiter über dem Vorschlag des Prüfers (1,3–1,5 % / 0,5–0,7 %); die Spanne in der App und die Abbruch-Meldung fangen einen Teil davon auf |
 | 6 | Unsicherheit nicht gezeigt | behoben: Spanne in kg, „nicht garantiert“ |
 | 7 | Hinweis auf lockeres Training nur oben | behoben: steht auf jeder betroffenen Tageskarte. Der Trainingsplan selbst wird nicht angeglichen (offen) |
 | 8 | Gesundheitsfragen und Warnzeichen unvollständig | ergänzt, zweite Person muss bestätigt werden, Hinweis am letzten Tag |

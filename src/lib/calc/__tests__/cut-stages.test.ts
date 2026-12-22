@@ -10,13 +10,13 @@ describe('Stufen des Cuts: mildeste zuerst', () => {
     [0, 24, 30, 0, 'normal', 0],
     [0.5, 24, 30, 1, 'normal', 0],
     [1.5, 24, 30, 2, 'moderat', 0],
-    [1.6, 24, 30, 2, 'moderat', 0],
-    [2.6, 24, 30, 3, 'streng', 0],
-    [3.4, 24, 30, 4, 'streng', 0.8],
-    [5.5, 24, 30, 5, 'streng', 2.9],
-    [2.5, 23, 30, 4, 'moderat', 0.9],
-    [4.5, 12, 30, 5, 'moderat', 2.9],
-    [3.5, 4, 30, 5, 'moderat', 1.9],
+    [1.6, 24, 30, 3, 'streng', 0],
+    [2.4, 24, 30, 3, 'streng', 0],
+    [3.4, 24, 30, 4, 'streng', 1],
+    [5.4, 24, 30, 5, 'streng', 3],
+    [2.5, 23, 30, 4, 'moderat', 1],
+    [4.5, 12, 30, 5, 'moderat', 3],
+    [3.5, 4, 30, 5, 'moderat', 2],
     [1.5, 3.9, 30, 4, 'normal', 0.9],
   ])('%p %% bei %p h, %p Tage → Stufe %p, KH %s, Wasser %p %%', (cut, h, d, stage, carbs, water) => {
     const s = cutStages(cut, h, d);
@@ -58,7 +58,7 @@ describe('Testpersonen mit den neuen Grenzen', () => {
   it.each(PERSONAS.map((p) => [p.id, p] as const))('%s: Cut bleibt in den Grenzen', (_id, p) => {
     const profile = p.build('2026-12-21');
     const b = calcPlanBasis(profile, today);
-    expect(b.weight.cutPercent).toBeLessThanOrEqual(5.5);
+    expect(b.weight.cutPercent).toBeLessThanOrEqual(5.4);
     expect(b.weight.dehydrationPercent).toBeLessThanOrEqual(b.limit.acute.dehydrationMaxPercent + 1e-6);
   });
 });

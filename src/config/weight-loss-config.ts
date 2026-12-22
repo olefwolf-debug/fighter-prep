@@ -53,14 +53,14 @@ export const WEIGHT_LOSS = {
   /**
    * Gesamtgrenze akut nach Stunden zwischen Wiegen und Kampf (R). Erste Zeile mit R >= minHours gilt.
    * max = Darm + Kohlenhydrate + Wassergrenze, abgerundet (Entscheidung Ole 21.12.2026, strenger als vorher
-   * 8/8/5/3 %; docs/plan-schritt6-weightcut.md, Abschnitt 4). Innerhalb der ISSN-Spannen (Ricci 2025).
+   * 8/8/5/3 %; ab 24 h seit 22.12.2026 5,4 statt 5,5 %; docs/plan-schritt6-weightcut.md, Abschnitt 4). Innerhalb der ISSN-Spannen (Ricci 2025).
    * recommended = nur Bausteine OHNE Wasserverlust (Stufe 1–3).
    * voluntary = Cut, der nicht nötig wäre: nur Stufe 1–2.
    */
   acuteByRecovery: [
-    { minHours: 24, voluntary: 1.6, recommended: 2.6, max: 5.5 },
-    { minHours: 12, voluntary: 1.6, recommended: 1.6, max: 4.5 },
-    { minHours: 4, voluntary: 1.6, recommended: 1.6, max: 3.5 },
+    { minHours: 24, voluntary: 1.5, recommended: 2.4, max: 5.4 },
+    { minHours: 12, voluntary: 1.5, recommended: 1.5, max: 4.5 },
+    { minHours: 4, voluntary: 1.5, recommended: 1.5, max: 3.5 },
     { minHours: 0, voluntary: 0, recommended: 0.6, max: 1.5 },
   ],
   /** Obergrenze nur für Dehydrierung nach R (Teil des akuten Anteils). Vorher 4/4/3/2 %. */
@@ -87,11 +87,11 @@ export const WEIGHT_LOSS = {
     /** Stufe 1: ballaststoffarm. Gemessen 0,5–0,7 % (foo2022); volle Wirkung nach etwa 4 Tagen. */
     gutPercent: 0.6,
     gutDays: 4,
-    /** Stufe 2: Kohlenhydrate 2–3 g/kg. Nur ab 4 h zum Auffüllen. */
-    carbsModeratePercent: 1,
+    /** Stufe 2: Kohlenhydrate 2–3 g/kg. Nur ab 4 h zum Auffüllen. Etwas vorsichtiger als 1 % (Entscheidung Ole 22.12.2026). */
+    carbsModeratePercent: 0.9,
     carbsModerateMinHours: 4,
-    /** Stufe 3: unter 50 g/Tag, höchstens 3 Tage. Nur ab 24 h zum Auffüllen. */
-    carbsStrictPercent: 2,
+    /** Stufe 3: unter 50 g/Tag, höchstens 3 Tage. Nur ab 24 h zum Auffüllen. Etwas vorsichtiger als 2 % (Entscheidung Ole 22.12.2026). */
+    carbsStrictPercent: 1.8,
     carbsStrictMinHours: 24,
     carbDays: 3,
     /** Stufe 4: am letzten Tag 15–20 ml/kg trinken. APP_STANDARD (unter 300 ml wären es 1,5–2 %, reale2018). */

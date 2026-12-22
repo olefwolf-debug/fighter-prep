@@ -90,6 +90,8 @@ Grundregel: **Der Code nimmt immer die mildesten Bausteine zuerst** und hört au
 
 So gerechnet: Darm 0,6 % + Kohlenhydrate 2 % (ab 24 h) oder 1 % (4 bis unter 24 h) + Wassergrenze, abgerundet. Unter 4 h keine Kohlenhydrat-Senkung.
 
+**Seit 22.12.2026 (Entscheidung Ole):** Kohlenhydrate etwas vorsichtiger mit 1,8 % bzw. 0,9 %. Ab 24 h gilt dadurch höchstens 5,4 %.
+
 Folge: Bei 80 kg wären höchstens 4,4 statt 6,4 kg Cut möglich. Mehr Ziele würden als „nicht sicher erreichbar“ gelten. Alle neuen Gesamtgrenzen liegen im Bereich der ISSN-Leitlinie (4–6 %, 3–5 %, 2–4 %, 0–3 %). Die Wassergrenzen sind ein vorsichtiger App-Standard.
 
 ## 5. Entwurf der Anleitung (Text für die App)
