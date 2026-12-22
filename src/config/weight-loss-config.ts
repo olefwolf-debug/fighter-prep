@@ -150,6 +150,21 @@ export const WEIGHT_LOSS = {
     unknownFiberFoods: ['tempeh'] as readonly string[],
   },
   /**
+   * Sauna oder heißes Bad als letzte Stufe (Schritt 6.5, Entscheidung Ole 22.12.2026; docs/plan-schritt6-5-anleitung.md).
+   * Milder als in den Studien (connor2020, connor2022, ricci2025), weil sichere Grenzen nicht erforscht sind: alles APP_STANDARD.
+   * Wie viel Wasser höchstens weg darf, bestimmt weiter dehydrationByRecovery.
+   */
+  heat: {
+    /** Unter so vielen Stunden zwischen Wiegen und Kampf gar nicht; unter fullRecoveryHours nur roundsShort (Entscheidung Ole). */
+    minRecoveryHours: 5,
+    fullRecoveryHours: 12,
+    sauna: { maxTempC: 80, minutes: 10, pauseMin: 10, rounds: 3, roundsShort: 2 },
+    bad: { tempC: [37, 38], minutes: 15, pauseMin: 20, rounds: 2, roundsShort: 1 },
+    /** Beim Wiegen zwischen den Durchgängen nachfragen: mehr als so viel schwerer (kg) oder so viel % leichter. */
+    maxGainKg: 0.5,
+    implausibleStepPercent: 2,
+  },
+  /**
    * Auffüllen nach dem Wiegen (Schritt 6.4, docs/plan-schritt6-weightcut.md, Abschnitt 3).
    * Quellen-Kürzel: docs/sources.md, Abschnitt 14 und 15. Der Plan deckt höchstens planHours ab, danach gilt normales Essen und Trinken.
    */

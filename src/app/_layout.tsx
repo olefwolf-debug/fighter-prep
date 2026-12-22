@@ -20,6 +20,8 @@ export default function RootLayout() {
       <Stack.Screen name="ernaehrung-anpassen" options={{ title: 'Ernährungsplan anpassen' }} />
       <Stack.Screen name="einkaufszettel" options={{ title: 'Einkaufszettel' }} />
       <Stack.Screen name="gewicht" options={{ title: 'Gewichts-Tagebuch' }} />
+      <Stack.Screen name="weightcut" options={{ title: 'Weightcut-Anleitung' }} />
+      <Stack.Screen name="sauna-bad" options={{ title: 'Sauna oder heißes Bad' }} />
       <Stack.Screen name="kampf-geaendert" options={{ title: 'Kampfdatum geändert' }} />
     </Stack>
   );

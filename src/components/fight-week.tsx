@@ -80,6 +80,17 @@ export function FightWeekGate({ state, onHealth, weighIn, onWeighIn }: GateProps
         </Box>
       );
     case 'kein-cut':
+      if (state.stopped) {
+        return (
+          <Box title="Der Weightcut ist abgebrochen">
+            <Text style={styles.text}>
+              Du hast den Weightcut abgebrochen, weil es dir nicht gut ging. Das war richtig. Trink und iss wieder normal und lass dich ärztlich ansehen, bevor du
+              kämpfst. Für diesen Kampf plant die App keinen Weightcut mehr.
+            </Text>
+            <Button title="Was tun, wenn es mir schlecht geht?" onPress={() => router.push('/sauna-bad')} />
+          </Box>
+        );
+      }
       return (
         <Box title="Kein Weightcut-Plan">
           <Text style={styles.text}>
@@ -149,6 +160,10 @@ export function FightWeekGate({ state, onHealth, weighIn, onWeighIn }: GateProps
               sofort kühlen. Dunkler, colafarbener Urin: sofort in die Notaufnahme.
             </Text>
           ) : null}
+          {f.cut && state.week.days[0]?.fight?.daysBefore === 1 && (state.basis.weight.cutStages?.sweatPercent ?? 0) > 0 ? (
+            <Button title="Sauna oder heißes Bad prüfen" onPress={() => router.push('/sauna-bad')} />
+          ) : null}
+          {f.cut ? <Button title="Weightcut-Anleitung" variant="secondary" onPress={() => router.push('/weightcut')} /> : null}
         </Box>
       );
     }

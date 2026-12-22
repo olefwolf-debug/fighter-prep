@@ -6,6 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { migrateDraft, migrateProfile, migrateStoredPlan } from '@/lib/migrate';
 import type { NutritionWeek } from '@/lib/nutrition/day-targets';
 import { NutritionPlanSchema, type NutritionPlan } from '@/lib/nutrition/plan-schema';
+import { emptySession, parseSession, type HeatSession } from '@/lib/nutrition/heat';
 import type { WeighInInput } from '@/lib/nutrition/refuel';
 import { checksFor, type ShoppingChecks } from '@/lib/nutrition/shopping-list';
 import type { TrainingPhase } from '@/lib/training/phases';
@@ -29,6 +30,8 @@ const WEIGHT_KEY = 'fighterprep:weight:v1';
 /** Antwort auf die Gesundheitsfragen vor dem Cut – gilt nur für diesen Kampf. */
 const CUT_HEALTH_KEY = 'fighterprep:cut-health:v1';
 const WEIGH_IN_KEY = 'fighterprep:weigh-in:v1';
+const HEAT_KEY = 'fighterprep:heat:v1';
+const CUT_STOPPED_KEY = 'fighterprep:cut-stopped:v1';
 
 export interface StoredTrainingPlan {
   /** Neues Format (Paket 4) oder alter Plan mit Text-Übungen – siehe isLegacyPlan. */
@@ -106,7 +109,9 @@ export const loadWeightProgress = async (profile: FighterProfile | null, todayIs
   const next = withStart(diary, profile, todayIso);
   if (next !== diary) await saveWeightDiary(next);
   const progress = progressOf(next, profile, todayIso);
-  return progress?.fightWeek ? { ...progress, cutHealthOk: await loadCutHealth(profile) } : progress;
+  if (!progress?.fightWeek) return progress;
+  if (await loadCutStopped(profile)) return { ...progress, cutHealthOk: false, cutStopped: true };
+  return { ...progress, cutHealthOk: await loadCutHealth(profile) };
 };
 
 /** v2 = erweiterte Fragen (21.12.2026); ältere Antworten zählen nicht mehr. */
@@ -127,6 +132,21 @@ export async function loadWeighIn(profile: FighterProfile): Promise<WeighInInput
 }
 export const saveWeighIn = (profile: FighterProfile, input: WeighInInput) =>
   input.time === null && input.kg === null ? remove(WEIGH_IN_KEY) : save(WEIGH_IN_KEY, { key: weighInKey(profile), ...input });
+
+/** Runden-Zettel für Sauna oder Bad – gilt nur für diesen Kampf und diesen Tag. */
+export async function loadHeatSession(profile: FighterProfile, todayIso: string): Promise<HeatSession> {
+  const raw = (await load(HEAT_KEY)) as { key?: unknown; date?: unknown; session?: unknown } | null;
+  return raw && raw.key === weighInKey(profile) && raw.date === todayIso ? parseSession(raw.session) : emptySession();
+}
+export const saveHeatSession = (profile: FighterProfile, todayIso: string, session: HeatSession) =>
+  save(HEAT_KEY, { key: weighInKey(profile), date: todayIso, session });
+
+/** „Mir geht es nicht gut“: Der Weightcut ist für diesen Kampf vorbei. */
+export async function loadCutStopped(profile: FighterProfile): Promise<boolean> {
+  const raw = (await load(CUT_STOPPED_KEY)) as { fightDate?: unknown } | null;
+  return !!raw && !!profile.fightDate && raw.fightDate === profile.fightDate;
+}
+export const saveCutStopped = (profile: FighterProfile) => save(CUT_STOPPED_KEY, { fightDate: profile.fightDate });
 
 /** Einkaufszettel: abgehakte Lebensmittel, nur gültig für denselben Zettel (listKey). */
 export const loadShoppingChecks = async (listKey: string) => checksFor(await load(SHOPPING_CHECKS_KEY), listKey);

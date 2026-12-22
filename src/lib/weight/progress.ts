@@ -24,6 +24,8 @@ export interface WeightProgress {
   latest?: { iso: string; kg: number } | null;
   /** Gesundheitsfragen vor dem Cut: true = nichts trifft zu, false = etwas trifft zu, null/fehlt = offen. */
   cutHealthOk?: boolean | null;
+  /** Cut beim Schwitzen abgebrochen („Mir geht es nicht gut“): gilt bis zum Kampf, nur im Handy. */
+  cutStopped?: boolean;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;

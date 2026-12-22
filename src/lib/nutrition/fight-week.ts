@@ -38,7 +38,7 @@ export type FightWeekState =
   /** Aktuelles Gewicht zu hoch: Es bräuchte mehr Wasserverlust als sicher ist. Cut abbrechen. */
   | { kind: 'zu-schwer'; kg: number; targetKg: number }
   /** Eine Gesundheitsfrage mit Ja beantwortet: kein Cut-Plan. */
-  | { kind: 'kein-cut' }
+  | { kind: 'kein-cut'; stopped?: boolean }
   | { kind: 'nicht-erreichbar'; basis: PlanBasis }
   /** Mit den erlaubten Lebensmitteln lassen sich die Regeln nicht einhalten. */
   | { kind: 'nicht-planbar' }
@@ -94,7 +94,7 @@ export function fightWeek(
   }
 
   const stages = basis.weight.cutStages;
-  if (stages && progress?.cutHealthOk === false) return { kind: 'kein-cut' };
+  if (stages && progress?.cutHealthOk === false) return progress.cutStopped ? { kind: 'kein-cut', stopped: true } : { kind: 'kein-cut' };
   if (stages && progress?.cutHealthOk !== true) return { kind: 'fragen', partner: stages.waterPercent > 0 };
 
   // Kontrolle in den letzten Tagen: Was fehlt, dürfte höchstens der sichere Wasserverlust decken.
@@ -170,7 +170,7 @@ export function fightWeek(
     const dry = (kg * (stages.gutPercent + stages.carbsPercent + stages.drinkLessPercent)) / 100;
     warnings.push(`Das Ziel ist nicht garantiert. Durch Essen und Trinken allein landest du wahrscheinlich zwischen ${fmt(Math.max(0, kg - dry * F.effectRange[1]))} und ${fmt(kg - dry * F.effectRange[0])} kg.`);
     warnings.push(`Wieg dich in den letzten ${F.checkFromDays} Tagen vor dem Wiegen jeden Morgen und trag es ein. Die App sagt dir, wenn du den Cut abbrechen solltest.`);
-    warnings.push('Keine Sauna, kein heißes Bad, kein Schwitzanzug ohne Fachperson vor Ort. Nie Abführmittel, Entwässerungsmittel, Erbrechen oder Infusionen.');
+    warnings.push('Keine Sauna und kein heißes Bad auf eigene Faust: nur, wenn die App es am letzten Tag freigibt, und nie ohne Fachperson vor Ort. Nie Schwitzanzug, Dampfbad, Abführmittel, Entwässerungsmittel, Erbrechen oder Infusionen.');
     if (profile.sex === 'female') warnings.push('Rund um die Periode kannst du durch Wasser etwa 0,5 kg schwerer sein. Fast alle Studien zum Weightcut wurden mit Männern gemacht. Plane deshalb lieber vorsichtig.');
   }
   if (missingKg > 0) {
@@ -186,7 +186,7 @@ export function fightWeek(
     const sweatKg = (kg * stages.sweatPercent) / 100;
     warnings.push(
       sweatKg >= 0.05
-        ? `Dein Ziel braucht etwa ${fmt(stages.waterPercent)} % Wasserverlust. Davon kommen etwa ${fmt((kg * stages.drinkLessPercent) / 100)} kg durch weniger Trinken am letzten Tag und etwa ${fmt(sweatKg)} kg durch leichtes Schwitzen. Die App plant das Schwitzen nicht: Mach es nur mit einer Fachperson vor Ort und nie mehr, als hier steht.`
+        ? `Dein Ziel braucht etwa ${fmt(stages.waterPercent)} % Wasserverlust. Davon kommen etwa ${fmt((kg * stages.drinkLessPercent) / 100)} kg durch weniger Trinken am letzten Tag und etwa ${fmt(sweatKg)} kg durch leichtes Schwitzen am letzten Tag. ${(profile.weighInHoursBeforeFight ?? 24) >= WL.heat.minRecoveryHours ? 'Dafür reicht oft lockere Bewegung. ' : 'Nur mit lockerer Bewegung: Für Sauna oder heißes Bad ist die Zeit bis zum Kampf zu kurz. '}Mach es nie ohne Fachperson vor Ort und nie mehr, als hier steht.`
         : `Dein Ziel braucht etwa ${fmt(stages.waterPercent)} % Wasserverlust. Er kommt nur durch weniger Trinken am letzten Tag. Nicht zusätzlich schwitzen.`,
     );
     warnings.push('Ab dem letzten Tag nie allein: Eine zweite Person muss bei dir sein.');

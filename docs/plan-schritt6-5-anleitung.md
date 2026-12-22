@@ -1,6 +1,6 @@
 # Plan Schritt 6.5: Anleitung, Bildschirme, Sauna und heißes Bad
 
-Stand 22.12.2026, PC-Chat. **Noch nicht gebaut, wartet auf das OK von Ole.** Keine Fachperson hat das geprüft.
+Stand 22.12.2026, PC-Chat. **Gebaut am 22.12.2026 mit OK von Ole.** Keine Fachperson hat das geprüft.
 
 ## 1. Was Ole entschieden hat (22.12.2026)
 
@@ -32,7 +32,7 @@ Sauna und heißes Bad kommen in den Weightcut. Das ersetzt die Entscheidung Nr. 
 - **Die ISSN-Leitlinie ist nicht eindeutig:** Sie nennt Sauna und Bad „mit passender Betreuung“ wirksam. An anderer Stelle zählt sie Saunen zu den Methoden, die sie nicht empfiehlt.
 - **Körpertemperatur:** Die Leitlinie nennt 40 °C im Körperinneren als Gefahr. Stirn- und Ohrthermometer messen das nicht zuverlässig. Darum sagt die App nie „Temperatur ist ok, mach weiter“.
 
-## 3. Werte für die App (Vorschlag)
+## 3. Werte für die App (ab 12 Stunden; bei 5 bis unter 12 weniger, siehe Abschnitt 5)
 
 | | Trockene Sauna | Heißes Bad |
 |---|---|---|
@@ -80,13 +80,23 @@ Fehlt etwas davon, zeigt die App keinen Ablauf, sondern den Grund und den Rat: m
 - Die KI darf weiter nichts zu Sauna oder Schwitzen schreiben (Sperrliste bleibt).
 - Tests für alle Personen in `CUT_PERSONAS`: Anfänger, Jugendliche und Personen ohne Stufe 5 sehen nie einen Ablauf. Die Grenzen werden nie überschritten.
 
+### So ist es umgesetzt
+- Regeln und Rechnung: `src/lib/nutrition/heat.ts`, Werte `WEIGHT_LOSS.heat`, Texte `src/lib/nutrition/cut-guide.ts`, Seiten `src/app/weightcut.tsx` und `src/app/sauna-bad.tsx`.
+- Freigegeben wird nur die geplante Schwitzmenge (`sweatPercent`, gleiche Zahl wie im Ernährungsplan). Die Wassergrenze bleibt zusätzlich die harte Obergrenze.
+- Vorzeitig Schluss ist auch, wenn ein weiterer Durchgang wie der letzte über die Wassergrenze ginge.
+- „Mir geht es nicht gut“ gilt für den ganzen Kampf, nicht nur für den Tag. Zurücknehmen geht in der App nicht.
+
 Danach folgt 6.6: Prüfung mit Testpersonen und dem Ernährungs-Prüfer.
 
-## 5. Offene Entscheidung für Ole
+## 5. Entscheidung von Ole (22.12.2026): ab wie vielen Stunden?
 
-**Ab wie vielen Stunden zwischen Wiegen und Kampf sind Sauna und Bad erlaubt?**
-- **Vorschlag: ab 12 Stunden.** Nach 5 % Cut in 48 Stunden waren Judoka nach 15 Stunden noch nicht wieder aufgefüllt (`ceylan2022`).
-- Folge: Bei 4 bis unter 12 Stunden bleibt nur das leichte Schwitzen wie bisher.
+Vorgeschlagen waren 12 Stunden (`ceylan2022`: nach 5 % Cut in 48 Stunden waren Judoka nach 15 Stunden noch nicht wieder aufgefüllt). **Ole: ab 5 Stunden, aber weniger als ab 12 Stunden.** Umgesetzt so:
+
+| Wiegen → Kampf | Sauna | Heißes Bad | Wasserverlust insgesamt |
+|---|---|---|---|
+| ab 12 Std. | höchstens 3 Durchgänge | höchstens 2 | höchstens 3 % |
+| 5 bis unter 12 Std. | höchstens 2 Durchgänge | höchstens 1 | höchstens 2 % |
+| unter 5 Std. | nein | nein | wie bisher (4 Std.: 2 %, darunter 1 %) |
 
 ## 6. Was offen bleibt
 
