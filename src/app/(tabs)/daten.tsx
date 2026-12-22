@@ -62,6 +62,7 @@ export default function DataScreen() {
       <Section title={t('Kampf')}>
         <Row label={t('Kampfsportart')} value={t(profile.sport)} />
         <Row label={t('Kampfdatum')} value={profile.fightDate ? showDate(profile.fightDate) : t('noch keins')} />
+        {profile.fightTime ? <Row label={t('Uhrzeit des Kampfes')} value={profile.fightTime} /> : null}
         {profile.weighInHoursBeforeFight !== null ? (
           <Row label={t('Wiegen')} value={t('{0} Std. vor dem Kampf', fmt(profile.weighInHoursBeforeFight))} />
         ) : null}

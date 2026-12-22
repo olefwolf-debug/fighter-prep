@@ -119,19 +119,28 @@ type Props = {
   value: string; // "HH:MM" oder ""
   onChange: (value: string) => void;
   error?: string;
+  /** Freiwilliges Feld: zeigt „(optional)“ und lässt sich wieder leeren. */
+  optional?: boolean;
+  hint?: string;
 };
 
-export function TimeWheelField({ label, value, onChange, error }: Props) {
+export function TimeWheelField({ label, value, onChange, error, optional, hint }: Props) {
   const styles = useStyles();
   const [open, setOpen] = useState(false);
   const [sel, setSel] = useState(() => timeToIndexes(value));
+  // Nach „Uhrzeit entfernen“ kann ein noch auslaufendes Rad seinen Wert melden – der zählt dann nicht mehr.
+  const removed = useRef(false);
 
   const toggle = () => {
-    if (!open) setSel(timeToIndexes(value));
+    if (!open) {
+      removed.current = false;
+      setSel(timeToIndexes(value));
+    }
     setOpen(!open);
   };
 
   const update = (patch: Partial<typeof sel>) => {
+    if (removed.current) return;
     const next = { ...sel, ...patch };
     setSel(next);
     onChange(indexesToTime(next.hourIndex, next.minuteIndex));
@@ -139,7 +148,7 @@ export function TimeWheelField({ label, value, onChange, error }: Props) {
 
   return (
     <View style={styles.field}>
-      <FieldLabel label={label} />
+      <FieldLabel label={label} optional={optional} />
       <Pressable
         onPress={toggle}
         role="button"
@@ -177,8 +186,20 @@ export function TimeWheelField({ label, value, onChange, error }: Props) {
               setOpen(false);
             }}
           />
+          {optional && value ? (
+            <Button
+              title={t('Uhrzeit entfernen')}
+              variant="secondary"
+              onPress={() => {
+                removed.current = true;
+                onChange('');
+                setOpen(false);
+              }}
+            />
+          ) : null}
         </View>
       ) : null}
+      {hint ? <Text style={styles.hint}>{hint}</Text> : null}
       <ErrorText error={error} />
     </View>
   );
@@ -186,6 +207,7 @@ export function TimeWheelField({ label, value, onChange, error }: Props) {
 
 const useStyles = themed((colors) => StyleSheet.create({
   field: { gap: 6 },
+  hint: { fontSize: 12, color: colors.textFaint, lineHeight: 17 },
   box: {
     flexDirection: 'row',
     alignItems: 'center',

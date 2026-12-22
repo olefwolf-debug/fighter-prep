@@ -8,6 +8,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Button, Checkbox, ChoiceChips, Section, TextField } from '@/components/form';
+import { FightTimeField } from '@/components/fight-time-field';
 import { WeighInDayField } from '@/components/weigh-in-day';
 import { DateField } from '@/components/picker-field';
 import { requestTrainingPlan } from '@/lib/api';
@@ -150,6 +151,7 @@ export default function FightChangedScreen() {
         {!draft.noFightDate ? (
           <>
             <DateField label={t('Neues Kampfdatum')} value={draft.fightDate} onChange={(fightDate) => set({ fightDate })} error={errors.fightDate} />
+            <FightTimeField draft={draft} errors={errors} set={set} />
             <ChoiceChips
               label={t('Wann ist das Wiegen?')}
               options={WEIGH_IN_PRESETS}
@@ -178,7 +180,7 @@ export default function FightChangedScreen() {
           error={errors.targetWeight}
           width={200}
         />
-        {Object.keys(errors).some((k) => !['fightDate', 'weighInHours', 'weighInDay', 'targetWeight'].includes(k)) ? (
+        {Object.keys(errors).some((k) => !['fightDate', 'fightTime', 'weighInHours', 'weighInDay', 'targetWeight'].includes(k)) ? (
           <Text style={styles.errorText}>{t('Einige deiner übrigen Angaben sind unvollständig. Bitte ergänze sie zuerst unter „Meine Daten bearbeiten“.')}</Text>
         ) : null}
       </Section>

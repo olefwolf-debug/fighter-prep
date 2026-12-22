@@ -118,6 +118,11 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
     }
   }
 
+  // Uhrzeit des Kampfes ist freiwillig – leer = die Startseite zeigt nur Tage.
+  const fightTimeText = noFight ? '' : (draft.fightTime ?? '').trim();
+  const fightTime = fightTimeText ? normTime(fightTimeText) : null;
+  if (fightTimeText && !fightTime) errors.fightTime = t('Bitte eine gültige Uhrzeit wählen.');
+
   // Körperdaten
   const currentWeightKg = checkRange(errors, 'currentWeight', draft.currentWeight, 35, 200, t('das Gewicht'), 'kg');
   // Ohne Kampfdatum ist das Zielgewicht freiwillig.
@@ -240,6 +245,7 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
     profile: {
       sport,
       fightDate,
+      fightTime,
       currentWeightKg: currentWeightKg!,
       targetWeightKg,
       heightCm: heightCm!,
@@ -284,6 +290,7 @@ export function applyDraftPatch(draft: ProfileDraft, patch: Partial<ProfileDraft
   if (next.nutritionWanted !== true) next.shoppingList = false;
   if (next.noFightDate) {
     next.fightDate = '';
+    next.fightTime = '';
     next.weighInHours = '';
     next.weighInDay = '';
     next.weightCutWanted = null;
@@ -322,6 +329,7 @@ export function profileToDraft(p: FighterProfile): ProfileDraft {
     sport: isKnownSport(p.sport) ? p.sport : '',
     noFightDate: p.fightDate === null,
     fightDate: p.fightDate ? formatGermanDate(p.fightDate) : '',
+    fightTime: p.fightTime ?? '',
     currentWeight: fmtNum(p.currentWeightKg),
     targetWeight: p.targetWeightKg === null ? '' : fmtNum(p.targetWeightKg),
     height: fmtNum(p.heightCm),

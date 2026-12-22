@@ -16,6 +16,7 @@ export function migrateProfile(raw: unknown): FighterProfile | null {
   return {
     ...p,
     fightDate: typeof p.fightDate === 'string' ? p.fightDate : null,
+    fightTime: typeof p.fightDate === 'string' && typeof p.fightTime === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(p.fightTime) ? p.fightTime : null,
     targetWeightKg: typeof p.targetWeightKg === 'number' ? p.targetWeightKg : null,
     weighInHoursBeforeFight: typeof p.weighInHoursBeforeFight === 'number' ? p.weighInHoursBeforeFight : null,
     bodyFatPercent: p.bodyFatPercent ?? null,

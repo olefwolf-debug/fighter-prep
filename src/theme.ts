@@ -40,6 +40,13 @@ export const lightColors = {
   infoBg: '#e1ecf5',
   infoBorder: '#7ba6c9',
   infoText: '#17405f',
+  /** Dunkle Fläche oben auf der Startseite („Kampfplakat“) – in beiden Fassungen dunkel. */
+  poster: '#0e2524',
+  posterTile: '#1b3a38',
+  posterText: '#e6f1ef',
+  posterMuted: '#adc7c3',
+  posterAccent: '#7fd1c4',
+  posterAccentText: '#0e2524',
 };
 
 export type Colors = typeof lightColors;
@@ -76,6 +83,12 @@ export const darkColors: Colors = {
   infoBg: '#17374f',
   infoBorder: '#5b8db3',
   infoText: '#cfe5f6',
+  poster: '#17312f',
+  posterTile: '#244643',
+  posterText: '#e6f1ef',
+  posterMuted: '#adc7c3',
+  posterAccent: '#7fd1c4',
+  posterAccentText: '#0e2524',
 };
 
 export const useColors = (): Colors => (useScheme() === 'dark' ? darkColors : lightColors);
@@ -97,6 +110,9 @@ export function themed<T>(make: (colors: Colors) => T): () => T {
     return useScheme() === 'dark' ? dark : light;
   };
 }
+
+/** Schmale, kräftige Schrift für Logo und große Zahlen (geladen in app/_layout.tsx). */
+export const DISPLAY_FONT = 'BarlowCondensed_700Bold';
 
 /** Rundung für Felder und Hinweise; Knöpfe sind ganz rund. */
 export const radius = 8;

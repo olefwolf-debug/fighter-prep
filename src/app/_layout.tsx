@@ -1,14 +1,14 @@
+import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 
-import { LanguageButton } from '@/components/language-button';
 import { t } from '@/i18n';
 import { LanguageProvider } from '@/i18n/provider';
 import { useScheme } from '@/lib/use-scheme';
-import { useColors } from '@/theme';
+import { DISPLAY_FONT, useColors } from '@/theme';
 
 export default function RootLayout() {
   return (
@@ -20,6 +20,8 @@ export default function RootLayout() {
 
 function AppStack() {
   const colors = useColors();
+  // Klappt das Laden nicht, geht es mit der normalen Schrift weiter.
+  const [fontReady, fontError] = useFonts({ [DISPLAY_FONT]: require('@expo-google-fonts/barlow-condensed/700Bold/BarlowCondensed_700Bold.ttf') });
   const base = useScheme() === 'dark' ? DarkTheme : DefaultTheme;
   const theme = {
     ...base,
@@ -30,6 +32,8 @@ function AppStack() {
   useEffect(() => {
     if (Platform.OS !== 'web') SystemUI.setBackgroundColorAsync(colors.background).catch(() => {});
   }, [colors.background]);
+
+  if (!fontReady && !fontError) return <View style={{ flex: 1, backgroundColor: colors.background }} />;
 
   return (
     <ThemeProvider value={theme}>
@@ -43,7 +47,7 @@ function AppStack() {
           contentStyle: { backgroundColor: colors.background },
         }}
       >
-        <Stack.Screen name="index" options={{ title: 'Fighter Prep', headerLeft: () => <LanguageButton /> }} />
+        <Stack.Screen name="index" options={{ title: 'Fighter Prep', headerShown: false }} />
         <Stack.Screen name="eingabe" options={{ title: t('Deine Daten') }} />
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: t('Heute') }} />
         {/* Vom Kalender aus dreht sich die Seite selbst herein. */}

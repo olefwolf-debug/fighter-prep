@@ -39,6 +39,7 @@ const timeWindow = z
 export const FighterProfileSchema = z.object({
   sport: z.enum(SPORTS),
   fightDate: isoDate.nullable(),
+  fightTime: time.nullable().optional(),
   currentWeightKg: z.number().min(35).max(200),
   targetWeightKg: z.number().min(35).max(200).nullable(),
   heightCm: z.number().min(120).max(230),

@@ -32,10 +32,11 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 | Wer | Was | Dateien | Seit |
 |-----|-----|---------|------|
-| PC-Chat | Neue Startseite mit Ringuhr, Feld „Uhrzeit des Kampfes“ | `src/app/index.tsx`, `eingabe.tsx`, `kampf-geaendert.tsx`, `src/lib/start-clock.ts`, Profil-Dateien, `messages.ts` | 22.12.2026 |
+| – | nichts | – | – |
 
 ## Verlauf
 
+- 22.12.2026 – PC-Chat: **Neue Startseite „Kampfplakat“ mit Ringuhr** (Wahl von Ole). Oben `components/fight-poster.tsx`, Rechnung in `lib/start-clock.ts`, Takt in `lib/use-now.ts`. Ohne Daten: drei Schritte; ohne Kampfdatum: Uhr bis zum nächsten Training; mit Kampfdatum: Tage, mit freiwilliger Uhrzeit (`fightTime`) auch Stunden und Minuten. `fightTime` ändert keinen Plan und geht nicht in die KI-Anweisung ein. Neue Schrift Barlow Condensed (`DISPLAY_FONT` in `theme.ts`, nur für Logo und große Zahlen), neue Farben `poster…`. Nach dem Holen einmal `npm install` ausführen.
 - 22.12.2026 – PC-Chat: **Sprachen Deutsch, Englisch, Spanisch.** Flagge oben links auf der Startseite (`language-button.tsx`), Texte in `src/i18n/`. Beim ersten Start gilt die Sprache des Handys (sonst Englisch). KI-Texte kommen in der gewählten Sprache (`prompt-language.ts`), Anweisungen und Prüfungen bleiben deutsch. Beschwerden, Allergien, Abneigungen und verbotene Begriffe werden in allen drei Sprachen erkannt (`languages-safety.test.ts`). Gespeicherte KI-Pläne behalten ihre Sprache bis zum Neu-Erstellen (Hinweis). Dazu: Pfeil oben links in den vier Bereichen der Leiste führt zurück zur Startseite.
 - 22.12.2026 – PC-Chat: Monats- und Gesamtansicht im Kalender zeichnen einen Rahmen um die ganze Phase (`phaseFrames` + `components/calendar/phase-outline.tsx`). Gesamtansicht bleibt bei einzelnen Monaten (Wahl von Ole), der Rahmen schließt am Monatsende.
 - 22.12.2026 – PC-Chat: Leiste unten (Heute, Kalender, Essen, Daten) in `src/app/(tabs)/`; Adressen bleiben gleich. „Übersicht“ heißt jetzt „Heute“ (mit Training und Essen von heute), die Angaben stehen in `daten.tsx`. **Für alle Chats:** Von Seiten außerhalb der Leiste mit `router.dismissTo(…)` zu diesen vier Bereichen zurück, innerhalb der Leiste mit `router.navigate(…)`, sonst öffnet sich eine zweite Leiste. Welcher Ernährungsplan gilt, steht nur in `lib/nutrition/shown-plan.ts`.

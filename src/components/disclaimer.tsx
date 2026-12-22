@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { themed } from '@/theme';
 import { t } from '@/i18n';
@@ -14,7 +15,24 @@ export function Disclaimer() {
   );
 }
 
+/** Kurzfassung für die Startseite: eine Zeile, Antippen zeigt den ganzen Hinweis. */
+export function DisclaimerLine() {
+  const styles = useStyles();
+  const [open, setOpen] = useState(false);
+  if (open) return <Disclaimer />;
+  return (
+    <Pressable role="button" aria-expanded={false} hitSlop={8} style={styles.line} onPress={() => setOpen(true)}>
+      <Text style={styles.lineText}>
+        {t('Ersetzt keinen ärztlichen Rat.')} <Text style={styles.more}>{t('Mehr dazu')}</Text>
+      </Text>
+    </Pressable>
+  );
+}
+
 const useStyles = themed((colors) => StyleSheet.create({
+  line: { borderTopWidth: 1, borderTopColor: colors.line, paddingTop: 14, minHeight: 44 },
+  lineText: { fontSize: 14, lineHeight: 20, color: colors.textMuted },
+  more: { textDecorationLine: 'underline', color: colors.primary },
   box: {
     backgroundColor: colors.warnBgStrong,
     borderColor: colors.warnBorderStrong,

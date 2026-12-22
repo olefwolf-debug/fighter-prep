@@ -18,6 +18,7 @@ export function demoDraft(today: Date = new Date()): ProfileDraft {
     ...emptyDraft(),
     sport: 'Boxen',
     fightDate: formatGermanDate(localIsoDate(fight)),
+    fightTime: '20:00',
     currentWeight: '78,5',
     targetWeight: '75',
     height: '178',

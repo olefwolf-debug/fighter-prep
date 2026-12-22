@@ -1,7 +1,7 @@
 // Flagge oben links auf der Startseite: Antippen zeigt die anderen Sprachen.
 
 import { useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Flag } from '@/components/flag';
@@ -53,8 +53,7 @@ export function LanguageButton() {
 }
 
 const useStyles = themed((colors) => StyleSheet.create({
-  // iOS und Android setzen den Kopfbereich schon ein, im Browser beginnt er ganz am Rand.
-  button: { height: 44, justifyContent: 'center', paddingLeft: Platform.OS === 'web' ? 20 : 4, paddingRight: 12 },
+  button: { height: 44, justifyContent: 'center', paddingRight: 12 },
   pressed: { opacity: 0.6 },
   backdrop: { ...StyleSheet.absoluteFill },
   menu: {

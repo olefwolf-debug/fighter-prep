@@ -28,6 +28,8 @@ const pairs: [keyof Colors, keyof Colors][] = [
   ['infoText', 'infoBg'],
   ['error', 'errorBg'],
   ['errorText', 'errorBg'],
+  ...(['posterText', 'posterMuted', 'posterAccent'] as const).flatMap((t) => (['poster', 'posterTile'] as const).map((s): [keyof Colors, keyof Colors] => [t, s])),
+  ['posterAccentText', 'posterAccent'],
 ];
 
 describe.each([

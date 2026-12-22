@@ -11,6 +11,7 @@ import { WeighInDayField } from '@/components/weigh-in-day';
 import { DateField } from '@/components/picker-field';
 import { FightFormatFields } from '@/components/fight-format-fields';
 import { AvailabilityEditor } from '@/components/availability-editor';
+import { FightTimeField } from '@/components/fight-time-field';
 import { SessionEditor } from '@/components/session-editor';
 import { fightChanged, isOutdated } from '@/lib/plan-store';
 import {
@@ -148,6 +149,7 @@ export default function InputScreen() {
             </Text>
             <Text style={styles.lockedHint}>{t('Du hast schon einen Plan. Ein neues Kampfdatum trägst du hier ein – dann wird dein Plan neu erstellt:')}</Text>
             <Button title={t('Kampfdatum hat sich geändert')} variant="secondary" onPress={() => router.push('/kampf-geaendert')} />
+            {savedProfile.fightDate ? <FightTimeField draft={draft} errors={errors} set={set} /> : null}
           </View>
         ) : (
           <>
@@ -164,6 +166,7 @@ export default function InputScreen() {
                   onChange={(fightDate) => set({ fightDate })}
                   error={errors.fightDate}
                 />
+                <FightTimeField draft={draft} errors={errors} set={set} />
                 <ChoiceChips
                   label={t('Wann ist das Wiegen?')}
                   options={WEIGH_IN_PRESETS}

@@ -107,6 +107,8 @@ export interface FighterProfile {
   sport: string;
   /** ISO "JJJJ-MM-TT"; null = noch kein Kampfdatum (allgemeiner Trainingsblock, Ernährung zum Halten). */
   fightDate: string | null;
+  /** Uhrzeit des Kampfes "HH:MM" (freiwillig) – nur für die Uhr auf der Startseite, ändert keinen Plan. */
+  fightTime?: string | null;
   currentWeightKg: number;
   /** Zielgewicht beim Wiegen. Ohne Kampfdatum optional (null). */
   targetWeightKg: number | null;
@@ -190,6 +192,8 @@ export interface ProfileDraft {
   /** Checkbox „Ich habe noch kein Kampfdatum“. Fehlt in älteren Entwürfen. */
   noFightDate?: boolean;
   fightDate: string; // "TT.MM.JJJJ"
+  /** Freiwillig, "HH:MM" oder leer. Fehlt in älteren Entwürfen. */
+  fightTime?: string;
   currentWeight: string;
   targetWeight: string;
   height: string;
@@ -247,6 +251,7 @@ export function emptyDraft(): ProfileDraft {
   return {
     sport: '',
     fightDate: '',
+    fightTime: '',
     currentWeight: '',
     targetWeight: '',
     height: '',
