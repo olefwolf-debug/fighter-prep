@@ -2010,6 +2010,8 @@ export const MESSAGES: Record<string, readonly [string, string]> = {
   'Testphase': ['Test phase', 'Fase de pruebas'],
   'eingetragen': ['entered', 'introducido'],
 
+  'Diese Testversion plant keinen Weightcut, sondern nur das Abnehmen über die Ernährung. Mach keinen Weightcut auf eigene Faust.': ['This test version does not plan a weight cut, only weight loss through your diet. Do not attempt a weight cut on your own.', 'Esta versión de prueba no planifica ningún corte de peso, solo la pérdida de peso a través de la alimentación. No hagas un corte de peso por tu cuenta.'],
+
   // ---------- PDF und Teilen ----------
   'Als PDF teilen': ['Share as PDF', 'Compartir como PDF'],
   'PDF wird erstellt …': ['Creating PDF …', 'Creando el PDF …'],

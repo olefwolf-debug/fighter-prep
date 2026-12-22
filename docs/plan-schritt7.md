@@ -18,7 +18,8 @@ Stand: 22.12.2026. Grundsatz: Veröffentlicht wird nur mit ausdrücklichem OK vo
 **Stand 22.12.2026:** Ole hat den Empfehlungen zugestimmt: Expo Hosting, Einladungscode plus Ausgabenlimit, Testversion ohne Weightcut, zuerst Android. Veröffentlicht ist noch nichts.
 
 - Fertig: Einladungscode je Tester (Server und App). `TESTER_CODES` bei Expo als Einstellung mit Sichtbarkeit „sensitive“ anlegen; „secret“ funktioniert mit Expo Hosting nicht (gilt auch für den API-Schlüssel). Nach jeder Änderung neu veröffentlichen.
-- Offen: Weightcut in der Testversion abschalten, dauerhafter Zähler (Expo Hosting bringt laut den gelesenen Doku-Seiten keine Datenbank mit), Test mit 1–3 Minuten langer Verbindung, Server-Adresse in der App, Fehlertext „Läuft npx expo start …“ für Tester anpassen, Datenschutz und Einwilligung.
+- Fertig: Weightcut ist in jeder veröffentlichten Version aus (`src/config/release.ts`), auch auf dem Server.
+- Offen: dauerhafter Zähler (Expo Hosting bringt laut den gelesenen Doku-Seiten keine Datenbank mit), Test mit 1–3 Minuten langer Verbindung, Server-Adresse in der App, Fehlertext „Läuft npx expo start …“ für Tester anpassen, Datenschutz und Einwilligung.
 
 Heute läuft der Server nur auf Oles PC. Damit Tester Pläne erstellen können, muss er ins Internet.
 
@@ -37,4 +38,4 @@ Heute läuft der Server nur auf Oles PC. Damit Tester Pläne erstellen können, 
 
 ## Sperre vor jeder Veröffentlichung
 
-Eine Fachperson (Sportmedizin) prüft den Weightcut (siehe ROADMAP). Bis dahin könnte eine Test-Version ohne Weightcut starten.
+Eine Fachperson (Sportmedizin) prüft den Weightcut (siehe ROADMAP). Bis dahin startet die Testversion ohne Weightcut; das erzwingt `src/config/release.ts`.

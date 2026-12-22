@@ -5,6 +5,7 @@ import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
 import { Platform, View } from 'react-native';
 
+import { WEIGHTCUT_AVAILABLE } from '@/config/release';
 import { t } from '@/i18n';
 import { LanguageProvider } from '@/i18n/provider';
 import { useScheme } from '@/lib/use-scheme';
@@ -59,8 +60,10 @@ function AppStack() {
         <Stack.Screen name="ernaehrung-anpassen" options={{ title: t('Ernährungsplan anpassen') }} />
         <Stack.Screen name="einkaufszettel" options={{ title: t('Einkaufszettel') }} />
         <Stack.Screen name="gewicht" options={{ title: t('Gewichts-Tagebuch') }} />
-        <Stack.Screen name="weightcut" options={{ title: t('Weightcut-Anleitung') }} />
-        <Stack.Screen name="sauna-bad" options={{ title: t('Sauna oder heißes Bad') }} />
+        <Stack.Protected guard={WEIGHTCUT_AVAILABLE}>
+          <Stack.Screen name="weightcut" options={{ title: t('Weightcut-Anleitung') }} />
+          <Stack.Screen name="sauna-bad" options={{ title: t('Sauna oder heißes Bad') }} />
+        </Stack.Protected>
         <Stack.Screen name="einladung" options={{ title: t('Einladungscode') }} />
         <Stack.Screen name="kampf-geaendert" options={{ title: t('Kampfdatum geändert') }} />
       </Stack>

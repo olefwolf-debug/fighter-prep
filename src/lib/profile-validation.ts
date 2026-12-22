@@ -3,6 +3,7 @@
 
 import { INPUT_LIMITS as L } from '@/config/input-limits';
 import { possibleWeighInDays } from '@/lib/calc/fight-dates';
+import { WEIGHTCUT_AVAILABLE } from '@/config/release';
 import { MEALS, validMeals } from '@/config/safety-config';
 import { WEIGHT_LOSS } from '@/config/weight-loss-config';
 import { MAX_YEARS_AHEAD, fightDateBounds } from '@/lib/calendar';
@@ -196,7 +197,7 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
   if (draft.intolerancesOther.trim()) intolerances.push(draft.intolerancesOther.trim());
 
   // Weightcut (ohne Kampfdatum gibt es keinen)
-  if (!noFight && draft.weightCutWanted === null) errors.weightCutWanted = t('Bitte Ja oder Nein wählen.');
+  if (WEIGHTCUT_AVAILABLE && !noFight && draft.weightCutWanted === null) errors.weightCutWanted = t('Bitte Ja oder Nein wählen.');
 
   // Trainingsstand
   if (!draft.experience) errors.experience = t('Bitte deinen Erfahrungsstand wählen.');
@@ -266,10 +267,10 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
         shoppingList: draft.nutritionWanted ? draft.shoppingList === true : false,
         mealsPerDay: draft.nutritionWanted ? validMeals(Number(draft.mealsPerDay)) : MEALS.default,
       },
-      weightCutWanted: noFight ? false : draft.weightCutWanted!,
+      weightCutWanted: WEIGHTCUT_AVAILABLE && !noFight && draft.weightCutWanted === true,
       experience: draft.experience as NonNullable<FighterProfile['experience']>,
       comeback,
-      cutSupervised: draft.experience === 'anfaenger' && !noFight && draft.weightCutWanted === true ? draft.cutSupervised === true : false,
+      cutSupervised: WEIGHTCUT_AVAILABLE && draft.experience === 'anfaenger' && !noFight && draft.weightCutWanted === true ? draft.cutSupervised === true : false,
       wishes: sanitizeFreeText(wishes, L.wishes),
       fightFormat,
       availability,
@@ -310,10 +311,10 @@ export function applyDraftPatch(draft: ProfileDraft, patch: Partial<ProfileDraft
 export const visibleFields = (draft: ProfileDraft) => ({
   shoppingList: draft.nutritionWanted === true,
   fightFields: !draft.noFightDate,
-  weightCut: !draft.noFightDate,
+  weightCut: WEIGHTCUT_AVAILABLE && !draft.noFightDate,
   comebackFields: draft.comebackWanted === true,
   comebackClearance: draft.comebackWanted === true && (draft.comebackReason === 'verletzung' || draft.comebackReason === 'krankheit'),
-  cutSupervised: draft.experience === 'anfaenger' && !draft.noFightDate && draft.weightCutWanted === true,
+  cutSupervised: WEIGHTCUT_AVAILABLE && draft.experience === 'anfaenger' && !draft.noFightDate && draft.weightCutWanted === true,
 });
 
 const fmtNum = decimal;

@@ -1,3 +1,4 @@
+import { WEIGHTCUT_AVAILABLE } from '@/config/release';
 import { INPUT_LIMITS } from '@/config/input-limits';
 import { MEALS } from '@/config/safety-config';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -456,6 +457,11 @@ export default function InputScreen() {
               />
             </>
           ) : null}
+        </Section>
+      ) : null}
+      {!WEIGHTCUT_AVAILABLE && !draft.noFightDate ? (
+        <Section title={t('Weightcut')}>
+          <Text style={styles.note}>{t('Diese Testversion plant keinen Weightcut, sondern nur das Abnehmen über die Ernährung. Mach keinen Weightcut auf eigene Faust.')}</Text>
         </Section>
       ) : null}
 

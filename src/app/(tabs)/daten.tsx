@@ -6,6 +6,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 
 import { Disclaimer } from '@/components/disclaimer';
 import { Button, Section } from '@/components/form';
+import { WEIGHTCUT_AVAILABLE } from '@/config/release';
 import { loadProfile, loadTesterCode } from '@/lib/storage';
 import { themed } from '@/theme';
 import { COMEBACK_REASONS, EXPERIENCES, PAUSE_LENGTHS, WEEKDAYS, dietLabel, type FighterProfile } from '@/types/profile';
@@ -119,7 +120,7 @@ export default function DataScreen() {
         <Row label={t('Verletzungen')} value={profile.injuries || '–'} />
       </Section>
 
-      <Section title={t('Ernährung & Weightcut')}>
+      <Section title={WEIGHTCUT_AVAILABLE ? t('Ernährung & Weightcut') : t('Ernährung')}>
         <Row label={t('Ernährungsplan')} value={profile.nutrition.wanted ? t('Ja') : t('Nein')} />
         {profile.nutrition.wanted ? (
           <>
@@ -130,18 +131,20 @@ export default function DataScreen() {
             <Row label={t('Einkaufszettel')} value={profile.nutrition.shoppingList ? t('Ja') : t('Nein')} />
           </>
         ) : null}
-        <Row
-          label={t('Weightcut')}
-          value={
-            profile.fightDate === null
-              ? t('kein Kampfdatum')
-              : profile.weightCutWanted
-                ? profile.cutSupervised
-                  ? t('Ja, mit Betreuung')
-                  : t('Ja')
-                : t('Nein')
-          }
-        />
+        {WEIGHTCUT_AVAILABLE ? (
+          <Row
+            label={t('Weightcut')}
+            value={
+              profile.fightDate === null
+                ? t('kein Kampfdatum')
+                : profile.weightCutWanted
+                  ? profile.cutSupervised
+                    ? t('Ja, mit Betreuung')
+                    : t('Ja')
+                  : t('Nein')
+            }
+          />
+        ) : null}
       </Section>
 
       <Section title={t('Deine Wünsche & Hinweise')}>

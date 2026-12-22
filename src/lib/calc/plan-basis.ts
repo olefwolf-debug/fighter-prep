@@ -4,6 +4,7 @@
 
 import { NUTRITION, SAFETY } from '@/config/safety-config';
 import { weighInDaysBefore } from '@/lib/calc/fight-dates';
+import { WEIGHTCUT_AVAILABLE } from '@/config/release';
 import { WEIGHT_LOSS as WL } from '@/config/weight-loss-config';
 import { calcBmr, calcEnergy, type EnergyResult } from '@/lib/calc/energy';
 import { cutStages, type CutStages } from '@/lib/calc/cut-stages';
@@ -182,7 +183,7 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
   const totalLossKg = round1(Math.max(0, current - target));
   const mode: PlanBasis['mode'] = totalLossKg >= 0.3 ? 'loss' : 'maintain';
   // Anfänger: akuter Cut nur mit bestätigter qualifizierter Betreuung.
-  const cutAllowed = profile.weightCutWanted && !limit.minor && (!beginner || profile.cutSupervised === true);
+  const cutAllowed = WEIGHTCUT_AVAILABLE && profile.weightCutWanted && !limit.minor && (!beginner || profile.cutSupervised === true);
   // Anfänger: langsame Diät und kleiner Cut. Wiedereinstieg: langsame Diät, Cut regulär (feste Regeln im Code).
   const rules: LossRules = { cutAllowed, slowDiet: recommendedDietOnly(profile), smallCut: smallCutOnly(profile) };
   const maxKg = maxLoss(limit, rules);
@@ -362,7 +363,7 @@ export function calcPlanBasis(profile: FighterProfile, today: Date = new Date())
     recommendations.push(
       t('Wechsle die Gewichtsklasse: Sicher erreichbar sind bis zum Wiegen etwa {0} kg.', fmt(Math.ceil((current - limitMaxKg) * 10) / 10)),
     );
-    if (!profile.weightCutWanted && !rules.smallCut && totalLossKg <= maxLoss(limit, { ...rules, cutAllowed: true }).totalKg + 1e-9) {
+    if (WEIGHTCUT_AVAILABLE && !profile.weightCutWanted && !rules.smallCut && totalLossKg <= maxLoss(limit, { ...rules, cutAllowed: true }).totalKg + 1e-9) {
       recommendations.push(
         t('Mit einem akuten Cut in der Kampfwoche (max. {0} kg) wäre dein Ziel erreichbar. Wähle dafür bei „Weightcut“ „Ja“ – nur mit Betreuung.', fmt(round1(limit.acute.maxKg))),
       );

@@ -5,6 +5,7 @@ import { z } from 'zod';
 
 import { DIARY } from '@/config/diary-config';
 import { INPUT_LIMITS as L } from '@/config/input-limits';
+import { WEIGHTCUT_AVAILABLE } from '@/config/release';
 import { MEALS } from '@/config/safety-config';
 import { TRAINING } from '@/config/training-config';
 import { WEIGHT_LOSS } from '@/config/weight-loss-config';
@@ -78,7 +79,8 @@ export const FighterProfileSchema = z.object({
     shoppingList: z.boolean().default(false),
     mealsPerDay: z.number().int().min(MEALS.min).max(MEALS.max).default(MEALS.default),
   }),
-  weightCutWanted: z.boolean(),
+  // Ist der Weightcut nicht freigegeben, plant der Server ohne ihn – egal, was die App schickt.
+  weightCutWanted: z.boolean().transform((wanted) => wanted && WEIGHTCUT_AVAILABLE),
   // Neu – ältere Apps schicken sie nicht mit → Standardwerte (wie migrate.ts).
   experience: z.enum(['anfaenger', 'fortgeschritten', 'wettkampf']).default('fortgeschritten'),
   comeback: z

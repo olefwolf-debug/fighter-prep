@@ -3,6 +3,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Section } from '@/components/form';
+import { WEIGHTCUT_AVAILABLE } from '@/config/release';
 import { SAFETY } from '@/config/safety-config';
 import { MAX_RANGE_DISCLAIMER } from '@/config/weight-loss-config';
 import type { PlanBasis } from '@/lib/calc/plan-basis';
@@ -112,7 +113,7 @@ export function PlanBasisView({ basis }: { basis: PlanBasis }) {
                   label={t('Über Ernährung')}
                   value={w.dietLossKg > 0 ? t('{0} kg ({1} Wo., anfangs {2} kg/Wo.)', fmt(w.dietLossKg), w.dietWeeks, fmt2(w.weeklyRateKg)) : '–'}
                 />
-                {!basis.noFight ? (
+                {WEIGHTCUT_AVAILABLE && !basis.noFight ? (
                   <Row label={t('Akuter Cut (Kampfwoche)')} value={w.cutKg > 0 ? t('{0} kg ({1} %)', fmt(w.cutKg), fmt(w.cutPercent)) : '–'} />
                 ) : null}
                 {w.cutStages ? (
