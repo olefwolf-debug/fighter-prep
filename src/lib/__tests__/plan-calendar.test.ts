@@ -11,7 +11,6 @@ import {
   monthsInRange,
   overviewMonths,
   phaseFrames,
-  phaseSegments,
   planRange,
   stepIso,
   weekOf,
@@ -150,25 +149,6 @@ describe('calendarDay', () => {
     expect(d.phaseKey).toBeNull();
     expect(d.regular).toEqual([]);
     expect(d.extra).toEqual([]);
-  });
-});
-
-describe('phaseSegments – Umrandung statt Füllung', () => {
-  it('teilt eine Woche an der Phasengrenze', () => {
-    const segs = phaseSegments(weekOf('2027-01-25'), phases); // Mo 25.01. – So 31.01.
-    expect(segs).toEqual([
-      { phaseKey: 'spezifik', startCol: 0, length: 6, opensLeft: false, closesRight: true },
-      { phaseKey: 'peak', startCol: 6, length: 1, opensLeft: true, closesRight: false },
-    ]);
-  });
-  it('lässt Tage vor dem Start und leere Felder frei', () => {
-    const segs = phaseSegments(['2027-01-04', '2027-01-05', null, '2027-01-07', '2027-01-08', '2027-01-09', '2027-01-10'], phases);
-    expect(segs).toEqual([{ phaseKey: 'aufbau', startCol: 6, length: 1, opensLeft: true, closesRight: false }]);
-  });
-  it('eine Phase über eine ganze Woche bleibt ein Abschnitt', () => {
-    const segs = phaseSegments(weekOf('2027-01-12'), phases);
-    expect(segs).toHaveLength(1);
-    expect(segs[0]).toMatchObject({ phaseKey: 'aufbau', startCol: 0, length: 7, opensLeft: false, closesRight: false });
   });
 });
 

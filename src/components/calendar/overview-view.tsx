@@ -5,13 +5,15 @@
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { WEEKDAY_SHORT } from '@/lib/calendar';
-import { overviewMonths, phaseSegments, type CalendarDay } from '@/lib/plan-calendar';
+import { overviewMonths, phaseFrames, type CalendarDay } from '@/lib/plan-calendar';
 import type { TrainingPhase } from '@/lib/training/phases';
-import { themed, usePhaseColor } from '@/theme';
+import { themed } from '@/theme';
 
+import { PhaseOutline } from './phase-outline';
 import { dayNum, monthTitle } from './shared';
 
-const ROW_HEIGHT = 24;
+/** Wochen liegen ohne Abstand untereinander, sonst hätte der Phasen-Rahmen Lücken. */
+const ROW_HEIGHT = 26;
 const SEG_RADIUS = 6;
 /** Ab dieser Fensterbreite drei Monate nebeneinander, sonst zwei (Handy). */
 const THREE_COLUMNS_FROM = 600;
@@ -38,10 +40,10 @@ function MiniMonth({
   width: `${number}%`;
 }) {
   const styles = useStyles();
-  const phaseColor = usePhaseColor();
   const title = monthTitle(year, month0);
+  const frames = phaseFrames(grid, phases);
   return (
-    <View style={[styles.month, { width }]}>
+    <View style={{ width }}>
       <Pressable
         onPress={() => onPickMonth(year, month0)}
         role="button"
@@ -62,28 +64,10 @@ function MiniMonth({
       </View>
       {grid.map((row, r) => (
         <View key={r} style={styles.row}>
-          {phaseSegments(row, phases).map((seg) => (
-            <View
-              key={`${seg.phaseKey}-${seg.startCol}`}
-              style={[
-                styles.segment,
-                {
-                  left: `${(seg.startCol / 7) * 100}%`,
-                  width: `${(seg.length / 7) * 100}%`,
-                  borderColor: phaseColor(seg.phaseKey),
-                  borderLeftWidth: seg.opensLeft ? 1 : 0,
-                  borderRightWidth: seg.closesRight ? 1 : 0,
-                  borderTopLeftRadius: seg.opensLeft ? SEG_RADIUS : 0,
-                  borderBottomLeftRadius: seg.opensLeft ? SEG_RADIUS : 0,
-                  borderTopRightRadius: seg.closesRight ? SEG_RADIUS : 0,
-                  borderBottomRightRadius: seg.closesRight ? SEG_RADIUS : 0,
-                },
-              ]}
-            />
-          ))}
           {row.map((iso, c) => {
             if (!iso) return <View key={c} style={styles.cell} />;
             const day = dayInfo(iso);
+            const frame = frames[r][c];
             const inPlan = day.phaseKey !== null;
             const label = `${dayNum(iso)}. ${title}${day.isFight ? ', Kampftag' : day.isWeighIn ? ', Wiegen' : ''}${
               inPlan ? (day.extra.length ? `, ${day.extra.length} Zusatzeinheit${day.extra.length > 1 ? 'en' : ''}` : '') : ', außerhalb des Plans'
@@ -97,6 +81,7 @@ function MiniMonth({
                 aria-label={label}
                 style={({ pressed }) => [styles.cell, pressed && styles.pressed]}
               >
+                {frame ? <PhaseOutline frame={frame} line={1} radius={SEG_RADIUS} /> : null}
                 <View style={[styles.num, day.isFight && styles.numFight, day.isWeighIn && styles.numWeigh]}>
                   <Text
                     style={[
@@ -168,14 +153,12 @@ export function OverviewView({
 
 const useStyles = themed((colors) => StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 14 },
-  month: { gap: 2 },
   monthHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingVertical: 4, paddingHorizontal: 2 },
   monthTitle: { fontSize: 13, fontWeight: '700', color: colors.text, flexShrink: 1 },
   monthArrow: { fontSize: 16, color: colors.textFaint, marginLeft: 4 },
-  headRow: { flexDirection: 'row' },
+  headRow: { marginVertical: 2, flexDirection: 'row' },
   headCell: { flex: 1, textAlign: 'center', fontSize: 9, fontWeight: '600', color: colors.textFaint },
   row: { flexDirection: 'row', height: ROW_HEIGHT, position: 'relative' },
-  segment: { position: 'absolute', top: 1, bottom: 1, borderTopWidth: 1, borderBottomWidth: 1, pointerEvents: 'none' },
   cell: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 1 },
   pressed: { opacity: 0.6 },
   num: { width: 17, height: 17, borderRadius: 8.5, alignItems: 'center', justifyContent: 'center' },

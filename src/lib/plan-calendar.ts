@@ -81,39 +81,6 @@ export function calendarDay(
   };
 }
 
-/** Ein zusammenhängender Abschnitt innerhalb einer Kalenderzeile, der zu einer Phase gehört. */
-export interface PhaseSegment {
-  phaseKey: PhaseKey;
-  /** Erste Spalte (0 = Montag). */
-  startCol: number;
-  /** Anzahl Spalten. */
-  length: number;
-  /** Beginnt die Phase hier (sonst läuft sie aus der vorigen Zeile weiter)? */
-  opensLeft: boolean;
-  /** Endet die Phase hier (sonst läuft sie in die nächste Zeile weiter)? */
-  closesRight: boolean;
-}
-
-/**
- * Phasen-Abschnitte einer Zeile (7 Tage, Mo–So; null = leeres Feld).
- * Damit wird der Zeitraum einer Phase nur umrandet, nicht jeder Tag gefüllt.
- */
-export function phaseSegments(rowIsos: (string | null)[], phases: TrainingPhase[]): PhaseSegment[] {
-  const segs: PhaseSegment[] = [];
-  rowIsos.forEach((iso, col) => {
-    const phase = iso ? phaseOn(phases, iso) : null;
-    const last = segs[segs.length - 1];
-    if (!phase) return;
-    if (last && last.phaseKey === phase.key && last.startCol + last.length === col) {
-      last.length += 1;
-    } else {
-      segs.push({ phaseKey: phase.key, startCol: col, length: 1, opensLeft: iso === phase.startIso, closesRight: false });
-    }
-    segs[segs.length - 1].closesRight = iso === phase.endIso;
-  });
-  return segs;
-}
-
 /** Monatsraster mit ISO-Daten statt Tageszahlen (null = Feld ohne Tag). */
 export function monthIsoGrid(year: number, month0: number): (string | null)[][] {
   return monthGrid(year, month0).map((row) => row.map((d) => (d === null ? null : toIso(year, month0, d))));
