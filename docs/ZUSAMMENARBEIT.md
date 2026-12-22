@@ -34,6 +34,7 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 ## Verlauf
 
+- 22.12.2026 – PC-Chat: Entscheidung Ole: Sauna und heißes Bad kommen als letzte Stufe in den Weightcut (ersetzt Entscheidung 3 vom 21.12.). Plan für 6.5: `docs/plan-schritt6-5-anleitung.md`, wartet auf OK. Noch kein Code geändert.
 - 22.12.2026 – PC-Chat: Schritt 6.4 geprüft (Code, Tests, Handygröße im Browser) und mit den vorsichtigeren `cutSteps` zusammengeführt. Ergänzt: Warnkasten, wenn das Wiegegewicht mehr als 10 % unter dem Start liegt. Mit OK von Ole in `main` übernommen. Nächstes: 6.5 Anleitung und Bildschirme.
 - 22.12.2026 – PC-Chat: Entscheidung Ole: Kohlenhydrat-Stufen etwas vorsichtiger (`cutSteps` 0,9 / 1,8 % statt 1 / 2 %), Höchstwert ab 24 h 5,4 statt 5,5 %.
 - 22.12.2026 – Cloud-Chat (Zweig `claude/zealous-euler-ovy9ng`, seit 22.12.2026 in `main`): Schritt 6.4 ergänzt um freiwillige Angaben am Wiegetag: Uhrzeit und echtes Gewicht (Entscheidungen Ole; `loadWeighIn` in `storage.ts`, Rechnung in `refuel.ts`), mit Warnung bei zu viel Wasserverlust.

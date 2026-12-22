@@ -25,8 +25,8 @@ Stand 21.12.2026. **Ole hat den Vorschlägen in Abschnitt 7 am 21.12.2026 zugest
 | **Weniger trinken am letzten Tag** | unter 300 ml in 24 h: 1,5–2 % (`reale2018`) | mittel | Kreislauf, Nieren, Konzentration | **ja, begrenzt**: 15–20 ml/kg, nie null |
 | **Water Loading** (erst viel, dann wenig trinken) | etwa 0,6 % zusätzlich, in 2 kleinen Studien gleich (`reale2018wl`: 100 ml/kg, `naulleau2020`: 80 ml/kg) | mittel: nur Männer, 21 und 18 Personen | Zu viel Wasser auf einmal kann das Blut-Natrium gefährlich senken | **freiwillig**, nur mit Erfahrung und Betreuung |
 | **Leichtes Training zum Schwitzen** | je nach Schweiß, 2–3 % gelten als vertretbar (`burke2021`) | mittel | Überhitzung, Müdigkeit | **ja, begrenzt** und nie mit Schwitzanzug |
-| **Heißes Bad** | etwa 2 % in 2 h (2 × 20 min Bad + 40 min Einwickeln, `connor2020`), Epsom-Salz bringt nichts extra | mittel: 3 kleine Studien, nur Männer, im Labor | Kreislauf, Ohnmacht, Überhitzung, Ertrinken | **Entscheidung Ole** |
-| **Sauna** | etwa 0,5–0,9 % pro Durchgang (`ricci2025`) | mittel | wie Bad; Todesfälle beschrieben (`helvaci2019`) | **Entscheidung Ole** |
+| **Heißes Bad** | etwa 2 % in 2 h (2 × 20 min Bad + 40 min Einwickeln, `connor2020`), Epsom-Salz bringt nichts extra | mittel: 3 kleine Studien, nur Männer, im Labor | Kreislauf, Ohnmacht, Überhitzung, Ertrinken | **ja, seit 22.12.2026**, nur mit Fachperson (`docs/plan-schritt6-5-anleitung.md`) |
+| **Sauna** | etwa 0,5–0,9 % für 2 × 10 min bei 90 °C (`ricci2025`) | mittel | wie Bad; Todesfälle beschrieben (`helvaci2019`) | **ja, seit 22.12.2026**, nur mit Fachperson (`docs/plan-schritt6-5-anleitung.md`) |
 
 ### Nie – auch nicht mit Betreuung in der App
 - Entwässerungsmittel (Diuretika, Doping), Abführmittel, Einläufe, Erbrechen, Spucken, Appetitzügler, Blutabnahme.
@@ -168,7 +168,7 @@ Folge: Bei 80 kg wären höchstens 4,4 statt 6,4 kg Cut möglich. Mehr Ziele wü
 |---|---|---|
 | 1 | Wie wenig Kohlenhydrate? | Zwei Stufen: 2–3 g/kg, und unter 50 g nur höchstens 3 Tage und nur bei mindestens 24 h Erholung |
 | 2 | Strengere Obergrenzen (Abschnitt 4)? | Ja |
-| 3 | Sauna und heißes Bad? | Die App plant beides nicht. Die Anleitung nennt nur die Gefahren und sagt: nur mit Fachperson vor Ort |
+| 3 | Sauna und heißes Bad? | Die App plant beides nicht. Die Anleitung nennt nur die Gefahren und sagt: nur mit Fachperson vor Ort. **Geändert von Ole am 22.12.2026:** beides kommt als letzte Stufe rein, siehe `docs/plan-schritt6-5-anleitung.md` |
 | 4 | Water Loading? | Vorerst weglassen. Nur 0,6 % Nutzen, dafür ein eigenes Risiko |
 | 5 | Cut nur mit Betreuung? | Anfänger wie bisher nur mit Betreuung. Neu für alle: ab Stufe 4 muss eine zweite Person dabei sein |
 | 6 | Zunahme nach dem Wiegen? | Höchstens zurück aufs Startgewicht der Kampfwoche. Die ISSN rät zu mindestens 10 %, Kalifornien warnt ab 10 %. Mit höchstens 5,5 % Cut bleiben wir darunter |
