@@ -14,7 +14,7 @@ Grundsatz: Der Code rechnet, die KI plant. Stand: 21.12.2026.
 | 6b | Design: Stilrichtung wählen, Farben/Schrift/Knöpfe/Karten zentral festlegen, alle Bildschirme umstellen (hell und dunkel) | erledigt (22.12.2026), Stil „Waage“; am echten Handy noch nicht angesehen, App-Symbol noch Platzhalter |
 | 6c | Sprachen Englisch und Spanisch, Rückweg zur Startseite (Entscheidung Ole, 22.12.2026) | erledigt (22.12.2026); am echten Handy noch nicht angesehen |
 | 6d | Neue Startseite mit Ringuhr, freiwillige Uhrzeit des Kampfes (Entscheidung Ole, 22.12.2026) | erledigt (22.12.2026); am echten Handy noch nicht angesehen |
-| 7 | Plan-Ansicht, PDF/Teilen, Veröffentlichen (Hosting, damit Tester-Handys den Server erreichen) | in Arbeit: 7.1 PDF und Teilen fertig (22.12.2026, am echten Handy noch nicht getestet); 7.2 Server im Internet und 7.3 App auf Tester-Handys brauchen Entscheidungen von Ole – siehe `docs/plan-schritt7.md` |
+| 7 | Plan-Ansicht, PDF/Teilen, Veröffentlichen (Hosting, damit Tester-Handys den Server erreichen) | in Arbeit: 7.1 PDF und Teilen fertig (22.12.2026, am echten Handy noch nicht getestet); 7.2 Server im Internet: Einladungscode fertig, Rest offen; 7.3 App auf Tester-Handys offen (zuerst Android) – siehe `docs/plan-schritt7.md` |
 | 8 | Erinnerungen aufs Handy | offen |
 
 ## Schritt 6b: Design (Entscheidung Ole, 21.12.2026)

@@ -14,6 +14,7 @@ import type { TrainingPhase } from '@/lib/training/phases';
 import type { DisplayPlan } from '@/lib/training/plan-schema';
 import { parseDiary, progressOf, validKg, withStart, type WeightDiary } from '@/lib/weight/diary';
 import { isValidTime } from '@/lib/profile-validation';
+import { normalizeCode } from '@/lib/tester-code';
 import type { FighterProfile, ProfileDraft } from '@/types/profile';
 
 const LANGUAGE_KEY = 'fighterprep:language:v1';
@@ -24,6 +25,7 @@ const TRAINING_KEY = 'fighterprep:training:v1';
 const CANDIDATE_KEY = 'fighterprep:training-candidate:v1';
 const USAGE_KEY = 'fighterprep:usage:v1';
 const DEVICE_KEY = 'fighterprep:device:v1';
+const TESTER_CODE_KEY = 'fighterprep:tester-code:v1';
 /** Haken im Einkaufszettel (kommt mit Schritt 5) – wird beim Löschen des Plans mit entfernt. */
 export const SHOPPING_CHECKS_KEY = 'fighterprep:shopping-checks:v1';
 const NUTRITION_KEY = 'fighterprep:nutrition:v1';
@@ -178,6 +180,13 @@ export async function loadUsage(todayIso: string): Promise<Usage> {
   return u && u.date === todayIso && typeof u.count === 'number' ? { date: todayIso, count: u.count } : { date: todayIso, count: 0 };
 }
 export const saveUsage = (usage: Usage) => save(USAGE_KEY, usage);
+
+/** Einladungscode der Testphase (leer = keiner eingetragen). */
+export async function loadTesterCode(): Promise<string> {
+  const raw = await load(TESTER_CODE_KEY);
+  return typeof raw === 'string' ? normalizeCode(raw) : '';
+}
+export const saveTesterCode = (code: string) => save(TESTER_CODE_KEY, normalizeCode(code));
 
 /** Zufällige Gerätekennung (kein Name, keine Daten) – nur für das Tageslimit auf dem Server. */
 export async function deviceId(): Promise<string> {

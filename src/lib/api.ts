@@ -4,7 +4,8 @@ import { APP_LIMITS } from '@/config/app-limits';
 import { localIsoDate } from '@/lib/calendar';
 import { IS_VORSCHAU, demoTrainingPlan } from '@/lib/demo';
 import { LIMIT_REACHED, LIMIT_REACHED_TEXT } from '@/lib/plan-store';
-import { deviceId, loadUsage, saveUsage } from '@/lib/storage';
+import { deviceId, loadTesterCode, loadUsage, saveUsage } from '@/lib/storage';
+import { TESTER_CODE_HEADER, normalizeCode } from '@/lib/tester-code';
 import type { PlanFeedback } from '@/lib/training/feedback';
 import type { TrainingPhase } from '@/lib/training/phases';
 import type { DisplayPlan, TrainingPlan } from '@/lib/training/plan-schema';
@@ -28,6 +29,25 @@ export class LimitReachedError extends Error {
   }
 }
 
+async function jsonHeaders(): Promise<Record<string, string>> {
+  const code = await loadTesterCode();
+  return { 'Content-Type': 'application/json', ...(code ? { [TESTER_CODE_HEADER]: code } : {}) };
+}
+
+/** Fragt den Server, ob der Einladungscode gilt. Wirft einen Fehler mit Erklärung, wenn nicht. */
+export async function checkTesterCode(code: string): Promise<void> {
+  let response: Response;
+  try {
+    response = await fetch('/api/einladung', { method: 'POST', headers: { [TESTER_CODE_HEADER]: normalizeCode(code) } });
+  } catch {
+    throw new Error(t('Keine Verbindung zum Server. Bitte versuche es noch einmal.'));
+  }
+  if (response.ok) return;
+  if (response.status === 401) throw new Error(t('Dieser Einladungscode ist nicht gültig. Bitte prüfe ihn.'));
+  const data = (await response.json().catch(() => ({}))) as { error?: string };
+  throw new Error(data.error ? t(data.error) : t('Der Server hat mit einem Fehler geantwortet ({0}).', response.status));
+}
+
 export async function requestTrainingPlan(
   profile: FighterProfile,
   options: RequestOptions = {},
@@ -49,7 +69,7 @@ export async function requestTrainingPlan(
     // Relativer Pfad: In der Entwicklung landet das beim Expo-Server auf deinem Computer.
     response = await fetch('/api/training-plan', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await jsonHeaders(),
       body: JSON.stringify({
         profile,
         language: lang(),
@@ -107,7 +127,7 @@ export async function requestNutritionPlan(
   try {
     response = await fetch('/api/nutrition-plan', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await jsonHeaders(),
       body: JSON.stringify({
         profile,
         language: lang(),

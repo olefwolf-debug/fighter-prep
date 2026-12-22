@@ -9,6 +9,7 @@ import { Disclaimer } from '@/components/disclaimer';
 import { FightDayCard, FightWeekGate } from '@/components/fight-week';
 import { OtherLanguageNote } from '@/components/other-language-note';
 import { Button, Chip } from '@/components/form';
+import { PlanError } from '@/components/plan-error';
 import { SharePdfButton } from '@/components/share-pdf-button';
 import { VorschauBanner } from '@/components/vorschau-banner';
 import { FOOD_BY_ID } from '@/data/foods';
@@ -134,11 +135,7 @@ export default function NutritionPlanScreen() {
   return (
     <ScrollView ref={scrollRef} contentContainerStyle={styles.container}>
       <VorschauBanner />
-      {error ? (
-        <View style={styles.errorBox}>
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      ) : null}
+      <PlanError error={error} />
 
       {fight.kind !== 'keine' ? (
         <FightWeekGate
@@ -314,8 +311,6 @@ const useStyles = themed((colors) => StyleSheet.create({
   infoText: { fontSize: 15, color: colors.textMuted, lineHeight: 21 },
   warnBox: { backgroundColor: colors.warnBg, borderColor: colors.warnBorder, borderWidth: 1, borderRadius: radius, padding: 14, gap: 6 },
   warnText: { fontSize: 14, color: colors.warnText, lineHeight: 20 },
-  errorBox: { backgroundColor: colors.errorBg, borderColor: colors.error, borderWidth: 1, borderRadius: radius, padding: 14 },
-  errorText: { fontSize: 14, color: colors.error, lineHeight: 20 },
   boxTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
   tip: { fontSize: 14, color: colors.textMuted, lineHeight: 20 },
   small: { fontSize: 12, color: colors.textFaint, textAlign: 'center' },

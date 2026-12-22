@@ -1,5 +1,6 @@
-// NUR AUF DEM SERVER: einfaches Tageslimit pro Gerät (im Speicher des Servers).
-// Hinweis: Ohne Anmeldung ist das kein echter Schutz pro Person – der kommt mit dem Hosting (Schritt 7).
+// NUR AUF DEM SERVER: einfaches Tageslimit pro Tester oder Gerät (im Speicher des Servers).
+// Achtung: Im Internet ist dieser Speicher nicht dauerhaft. Fest ist dort nur das Ausgabenlimit in der Claude Console,
+// bis ein Zähler in einer Datenbank dazukommt (docs/plan-schritt7.md).
 
 import { APP_LIMITS } from '@/config/app-limits';
 

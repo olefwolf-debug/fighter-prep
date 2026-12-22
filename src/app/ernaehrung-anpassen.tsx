@@ -7,6 +7,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button, MultiChips, Section, TextField } from '@/components/form';
+import { PlanError } from '@/components/plan-error';
 import { INPUT_LIMITS } from '@/config/input-limits';
 import { requestNutritionPlan } from '@/lib/api';
 import { localIsoDate } from '@/lib/calendar';
@@ -81,11 +82,7 @@ export default function AdjustNutritionScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      {error ? (
-        <View style={styles.errorBox}>
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      ) : null}
+      <PlanError error={error} />
 
       <Section title={t('Was soll sich ändern?')} hint={t('Nur der Ernährungsplan wird neu erstellt. Deine Tagesziele bleiben gleich.')}>
         <MultiChips label={t('Ernährung')} options={NUTRITION_FEEDBACK.map((f) => f.label)} values={chosen} onChange={setChosen} />
@@ -135,6 +132,4 @@ const useStyles = themed((colors) => StyleSheet.create({
   infoBox: { backgroundColor: colors.cardInset, borderRadius: radius, padding: 16, gap: 10 },
   infoText: { fontSize: 14, color: colors.textMuted, lineHeight: 20 },
   infoTextCenter: { fontSize: 14, color: colors.textMuted, textAlign: 'center', lineHeight: 20 },
-  errorBox: { backgroundColor: colors.errorBg, borderColor: colors.error, borderWidth: 1, borderRadius: radius, padding: 14 },
-  errorText: { color: colors.error, fontSize: 14, lineHeight: 20 },
 }));

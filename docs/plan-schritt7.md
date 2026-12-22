@@ -13,18 +13,23 @@ Stand: 22.12.2026. Grundsatz: Veröffentlicht wird nur mit ausdrücklichem OK vo
 - In jedem PDF stehen der Sicherheitshinweis und „Nur für dich erstellt“.
 - Technik: `expo-print`, `expo-sharing`, `expo-file-system` (alle in Expo Go enthalten); im Browser öffnet sich das Druckfenster.
 
-## 7.2 Server im Internet (Entscheidung Ole nötig)
+## 7.2 Server im Internet
+
+**Stand 22.12.2026:** Ole hat den Empfehlungen zugestimmt: Expo Hosting, Einladungscode plus Ausgabenlimit, Testversion ohne Weightcut, zuerst Android. Veröffentlicht ist noch nichts.
+
+- Fertig: Einladungscode je Tester (Server und App). `TESTER_CODES` bei Expo als Einstellung mit Sichtbarkeit „sensitive“ anlegen; „secret“ funktioniert mit Expo Hosting nicht (gilt auch für den API-Schlüssel). Nach jeder Änderung neu veröffentlichen.
+- Offen: Weightcut in der Testversion abschalten, dauerhafter Zähler (Expo Hosting bringt laut den gelesenen Doku-Seiten keine Datenbank mit), Test mit 1–3 Minuten langer Verbindung, Server-Adresse in der App, Fehlertext „Läuft npx expo start …“ für Tester anpassen, Datenschutz und Einwilligung.
 
 Heute läuft der Server nur auf Oles PC. Damit Tester Pläne erstellen können, muss er ins Internet.
 
-- **Vorschlag: Expo Hosting.** Passt zu den vorhandenen Server-Funktionen. Der API-Schlüssel liegt dort als geheime Einstellung, nie im Handy. Ole legt das Konto an und trägt den Schlüssel selbst ein.
+- **Vorschlag: Expo Hosting.** Passt zu den vorhandenen Server-Funktionen. Der API-Schlüssel liegt dort nur auf dem Server, nie im Handy. Ole legt das Konto an und trägt den Schlüssel selbst ein.
 - **Vorher nötig – Kostenschutz:** Das heutige Tageslimit zählt nur im Speicher des Servers und nach einer Kennung, die das Handy selbst mitschickt. Expo Hosting läuft auf Cloudflare Workers; dort ist dieser Speicher nicht verlässlich. Wer die Adresse kennt, könnte also auf Oles Kosten Pläne erstellen.
   - Vorschlag: Einladungscode je Tester, den der Server prüft, Zähler in einer dauerhaften Datenbank, dazu ein festes Ausgabenlimit in der Claude Console.
 - **Vorher testen:** Ein Plan braucht 1–3 Minuten. Ob die Verbindung so lange offen bleibt, muss mit einem Test-Aufruf auf dem echten Server geprüft werden. Sonst: Auftrag starten und das Ergebnis später abholen.
 - Die App braucht die Server-Adresse (`origin` im Expo-Router-Plugin in `app.json`).
 - **Datenschutz:** Tester schicken Gesundheitsdaten (Gewicht, Beschwerden) an den Server und an die KI. Dafür sind eine Datenschutzerklärung und eine Einwilligung in der App nötig.
 
-## 7.3 App auf Tester-Handys (Entscheidung Ole nötig)
+## 7.3 App auf Tester-Handys (zuerst Android)
 
 - Android: Installationsdatei über Expo Build, ohne Store möglich.
 - iPhone: TestFlight, braucht ein kostenpflichtiges Apple-Entwicklerkonto.

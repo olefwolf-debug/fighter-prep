@@ -6,6 +6,7 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button, MultiChips, Section, TextField } from '@/components/form';
+import { PlanError } from '@/components/plan-error';
 import { INPUT_LIMITS } from '@/config/input-limits';
 import { requestTrainingPlan } from '@/lib/api';
 import { localIsoDate } from '@/lib/calendar';
@@ -82,11 +83,7 @@ export default function AdjustPlanScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      {error ? (
-        <View style={styles.errorBox}>
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      ) : null}
+      <PlanError error={error} />
       {outdated ? (
         <View style={styles.warnBox}>
           <Text style={styles.warnText}>{t('Deine Daten haben sich geändert – erstelle deinen Plan lieber ganz neu (auf der Trainingsplan-Seite).')}</Text>
@@ -135,8 +132,6 @@ const useStyles = themed((colors) => StyleSheet.create({
   small: { fontSize: 14, color: colors.textFaint, textAlign: 'center' },
   infoBox: { backgroundColor: colors.cardInset, borderRadius: radius, padding: 16, gap: 10, alignItems: 'center' },
   infoText: { fontSize: 14, color: colors.textMuted, textAlign: 'center', lineHeight: 20 },
-  errorBox: { backgroundColor: colors.errorBg, borderColor: colors.error, borderWidth: 1, borderRadius: radius, padding: 14 },
-  errorText: { color: colors.error, fontSize: 14, lineHeight: 20 },
   warnBox: { backgroundColor: colors.warnBg, borderColor: colors.warnBorder, borderWidth: 1, borderRadius: radius, padding: 14 },
   warnText: { fontSize: 14, color: colors.warnText, lineHeight: 20 },
 }));

@@ -6,6 +6,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { LIMIT_REACHED_TEXT } from '@/lib/plan-store';
 import { TrainingPlanRequestSchema } from '@/lib/profile-schema';
 import { refundGeneration, takeGeneration } from '@/lib/rate-limit';
+import { checkAccess, usageKey } from '@/lib/tester-access';
 import { PlanGenerationError, createClaudeCaller, generateTrainingPlan } from '@/lib/training/generate';
 import { TrainingPlanSchema } from '@/lib/training/plan-schema';
 import { msg } from '@/i18n';
@@ -15,6 +16,10 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const fail = (message: string, status: number) => Response.json({ error: message }, { status });
 
 export async function POST(request: Request) {
+  // Zuerst der Einladungscode: Ohne ihn wird nichts gelesen und nichts erstellt.
+  const access = checkAccess(request);
+  if (!access.ok) return fail(access.message, access.status);
+
   let body: unknown;
   try {
     body = await request.json();
@@ -37,14 +42,16 @@ export async function POST(request: Request) {
     return fail(msg('Das Datum deines Geräts scheint falsch eingestellt zu sein.'), 400);
   }
 
-  // Kosten-Schutz: Tageslimit pro Gerät.
-  if (!takeGeneration(deviceId, today)) return fail(LIMIT_REACHED_TEXT, 429);
+  // Kosten-Schutz: Tageslimit pro Tester (am PC ohne Codes: pro Gerät). Es zählt das Datum des Servers, nicht das vom Handy.
+  const key = usageKey(access.tester, deviceId);
+  const serverDay = new Date().toISOString().slice(0, 10);
+  if (!takeGeneration(key, serverDay)) return fail(LIMIT_REACHED_TEXT, 429);
 
   try {
     const result = await generateTrainingPlan(profile, today, createClaudeCaller(), { feedback, previous, language });
     return Response.json(result);
   } catch (error) {
-    refundGeneration(deviceId, today);
+    refundGeneration(key, serverDay);
     if (error instanceof PlanGenerationError) return fail(error.message, error.status);
     if (error instanceof Anthropic.AuthenticationError) {
       console.error('[training-plan] API-Schlüssel fehlt oder ist ungültig.');

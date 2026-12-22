@@ -6,7 +6,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 
 import { Disclaimer } from '@/components/disclaimer';
 import { Button, Section } from '@/components/form';
-import { loadProfile } from '@/lib/storage';
+import { loadProfile, loadTesterCode } from '@/lib/storage';
 import { themed } from '@/theme';
 import { COMEBACK_REASONS, EXPERIENCES, PAUSE_LENGTHS, WEEKDAYS, dietLabel, type FighterProfile } from '@/types/profile';
 import { num, showDate, t } from '@/i18n';
@@ -27,8 +27,11 @@ export default function DataScreen() {
   const styles = useStyles();
   const [profile, setProfile] = useState<FighterProfile | null | undefined>(undefined);
 
+  const [hasCode, setHasCode] = useState(false);
+
   useFocusEffect(
     useCallback(() => {
+      loadTesterCode().then((code) => setHasCode(code !== ''));
       loadProfile().then(setProfile);
     }, []),
   );
@@ -144,6 +147,13 @@ export default function DataScreen() {
       <Section title={t('Deine Wünsche & Hinweise')}>
         <Text style={styles.wishes}>{profile.wishes?.trim() ? profile.wishes : '–'}</Text>
       </Section>
+
+      {hasCode ? (
+        <Section title={t('Testphase')}>
+          <Row label={t('Einladungscode')} value={t('eingetragen')} />
+          <Button title={t('Einladungscode ändern')} variant="secondary" onPress={() => router.push('/einladung')} />
+        </Section>
+      ) : null}
 
       <Disclaimer />
     </ScrollView>

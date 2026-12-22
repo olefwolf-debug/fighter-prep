@@ -54,6 +54,7 @@
     "test": "jest",
     "leitfaden": "node scripts/leitfaden.mjs",
     "eval:plans": "node scripts/eval-plans.mjs",
+    "testercode": "node scripts/tester-code.mjs",
     "vorschau:bauen": "node scripts/vorschau.mjs",
     "vorschau": "node scripts/vorschau.mjs --hochladen"
   },

@@ -9,6 +9,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { Button, Checkbox, ChoiceChips, Section, TextField } from '@/components/form';
 import { FightTimeField } from '@/components/fight-time-field';
+import { PlanError } from '@/components/plan-error';
 import { WeighInDayField } from '@/components/weigh-in-day';
 import { DateField } from '@/components/picker-field';
 import { requestTrainingPlan } from '@/lib/api';
@@ -122,11 +123,7 @@ export default function FightChangedScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-      {error ? (
-        <View style={styles.errorBox}>
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      ) : null}
+      <PlanError error={error} />
 
       {step === 'working' ? (
         <View style={styles.infoBox}>
@@ -230,7 +227,6 @@ const useStyles = themed((colors) => StyleSheet.create({
   container: { padding: 20, gap: 16, maxWidth: 720, width: '100%', alignSelf: 'center', paddingBottom: 48 },
   infoBox: { backgroundColor: colors.cardInset, borderRadius: radius, padding: 16, gap: 10, alignItems: 'center' },
   infoText: { fontSize: 14, color: colors.textMuted, textAlign: 'center', lineHeight: 20 },
-  errorBox: { backgroundColor: colors.errorBg, borderColor: colors.error, borderWidth: 1, borderRadius: radius, padding: 14 },
   errorText: { color: colors.error, fontSize: 14, lineHeight: 20 },
   warnBox: { backgroundColor: colors.warnBg, borderColor: colors.warnBorderStrong, borderWidth: 1, borderRadius: radius, padding: 14, gap: 6 },
   warnText: { color: colors.warnTitle, fontSize: 14, lineHeight: 20 },

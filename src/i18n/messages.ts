@@ -1995,6 +1995,21 @@ export const MESSAGES: Record<string, readonly [string, string]> = {
   'Oberkörper ruhig': ['Torso still', 'Torso quieto'],
   'Kontrollierter Schwung': ['Controlled swing', 'Balanceo controlado'],
 
+  // ---------- Einladungscode (Testphase) ----------
+  'Für neue Pläne brauchst du einen gültigen Einladungscode.': ['You need a valid invitation code to create new plans.', 'Para crear planes nuevos necesitas un código de invitación válido.'],
+  'Der Server ist noch nicht eingerichtet (Einladungscodes fehlen).': ['The server is not set up yet (invitation codes are missing).', 'El servidor aún no está configurado (faltan los códigos de invitación).'],
+  'Einladungscode': ['Invitation code', 'Código de invitación'],
+  'Dein Einladungscode': ['Your invitation code', 'Tu código de invitación'],
+  'Einladungscode eingeben': ['Enter invitation code', 'Introducir código de invitación'],
+  'Einladungscode ändern': ['Change invitation code', 'Cambiar código de invitación'],
+  'Fighter Prep ist in der Testphase. Den Code bekommst du von der Person, die dich eingeladen hat. Gib ihn nicht weiter.': ['Fighter Prep is in its test phase. You get the code from the person who invited you. Do not pass it on.', 'Fighter Prep está en fase de pruebas. El código te lo da la persona que te ha invitado. No lo compartas.'],
+  'Code wird geprüft …': ['Checking code …', 'Comprobando el código …'],
+  'Code speichern': ['Save code', 'Guardar código'],
+  'Dieser Einladungscode ist nicht gültig. Bitte prüfe ihn.': ['This invitation code is not valid. Please check it.', 'Este código de invitación no es válido. Revísalo.'],
+  'Keine Verbindung zum Server. Bitte versuche es noch einmal.': ['No connection to the server. Please try again.', 'No hay conexión con el servidor. Inténtalo de nuevo.'],
+  'Testphase': ['Test phase', 'Fase de pruebas'],
+  'eingetragen': ['entered', 'introducido'],
+
   // ---------- PDF und Teilen ----------
   'Als PDF teilen': ['Share as PDF', 'Compartir como PDF'],
   'PDF wird erstellt …': ['Creating PDF …', 'Creando el PDF …'],
