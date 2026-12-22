@@ -32,7 +32,7 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 | Wer | Was | Dateien | Seit |
 |-----|-----|---------|------|
-| – | nichts | – | – |
+| PC-Chat | Neue Startseite mit Ringuhr, Feld „Uhrzeit des Kampfes“ | `src/app/index.tsx`, `eingabe.tsx`, `kampf-geaendert.tsx`, `src/lib/start-clock.ts`, Profil-Dateien, `messages.ts` | 22.12.2026 |
 
 ## Verlauf
 
