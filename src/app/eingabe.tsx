@@ -1,4 +1,4 @@
-import { WEIGHTCUT_AVAILABLE } from '@/config/release';
+import { MINORS_ALLOWED, WEIGHTCUT_AVAILABLE } from '@/config/release';
 import { INPUT_LIMITS } from '@/config/input-limits';
 import { MEALS } from '@/config/safety-config';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -237,6 +237,7 @@ export default function InputScreen() {
             suffix={t('Jahre')}
             inputMode="numeric"
             error={errors.age}
+            hint={MINORS_ALLOWED || errors.age ? undefined : t('Diese Testversion ist erst ab 18 Jahren.')}
             width={200}
           />
         </View>

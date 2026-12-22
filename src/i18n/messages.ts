@@ -2012,6 +2012,8 @@ export const MESSAGES: Record<string, readonly [string, string]> = {
 
   'Diese Testversion plant keinen Weightcut, sondern nur das Abnehmen über die Ernährung. Mach keinen Weightcut auf eigene Faust.': ['This test version does not plan a weight cut, only weight loss through your diet. Do not attempt a weight cut on your own.', 'Esta versión de prueba no planifica ningún corte de peso, solo la pérdida de peso a través de la alimentación. No hagas un corte de peso por tu cuenta.'],
 
+  'Diese Testversion ist erst ab 18 Jahren.': ['This test version is for ages 18 and over only.', 'Esta versión de prueba es solo para mayores de 18 años.'],
+
   // ---------- Datenschutz ----------
   'Datenschutz': ['Privacy', 'Privacidad'],
   'Datenschutz öffnen': ['Open privacy page', 'Abrir privacidad'],

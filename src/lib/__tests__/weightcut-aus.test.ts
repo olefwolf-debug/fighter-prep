@@ -1,5 +1,5 @@
 // Testversion ohne Weightcut: Egal, was gespeichert ist oder geschickt wird, es entsteht nie ein Cut.
-import { weightcutAvailable } from '@/config/release';
+import { released } from '@/config/release';
 import { calcPlanBasis } from '@/lib/calc/plan-basis';
 import { demoProfile } from '@/lib/demo';
 import { migrateProfile } from '@/lib/migrate';
@@ -16,11 +16,11 @@ const wanted: FighterProfile = { ...profile, weightCutWanted: true, cutSupervise
 
 it('Schalter: veröffentlicht aus, außer ausdrücklich freigegeben', () => {
   for (const env of ['production', undefined, '']) {
-    for (const setting of [undefined, '', '0', 'true', 'nein']) expect(weightcutAvailable(setting, env)).toBe(false);
-    expect(weightcutAvailable('1', env)).toBe(true);
+    for (const setting of [undefined, '', '0', 'true', 'nein']) expect(released(setting, env)).toBe(false);
+    expect(released('1', env)).toBe(true);
   }
-  expect(weightcutAvailable(undefined, 'development')).toBe(true);
-  expect(weightcutAvailable('0', 'development')).toBe(false);
+  expect(released(undefined, 'development')).toBe(true);
+  expect(released('0', 'development')).toBe(false);
 });
 
 it('Formular: keine Frage, kein Pflichtfeld, alte Antwort „Ja“ zählt nicht', () => {

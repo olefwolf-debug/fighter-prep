@@ -3,7 +3,7 @@
 
 import { INPUT_LIMITS as L } from '@/config/input-limits';
 import { possibleWeighInDays } from '@/lib/calc/fight-dates';
-import { WEIGHTCUT_AVAILABLE } from '@/config/release';
+import { MIN_AGE, WEIGHTCUT_AVAILABLE } from '@/config/release';
 import { MEALS, validMeals } from '@/config/safety-config';
 import { WEIGHT_LOSS } from '@/config/weight-loss-config';
 import { MAX_YEARS_AHEAD, fightDateBounds } from '@/lib/calendar';
@@ -139,6 +139,7 @@ export function validateDraft(draft: ProfileDraft, today: Date = new Date()): Va
     : null;
   const age = checkRange(errors, 'age', draft.age, 12, 80, t('das Alter'), t('Jahren'));
   if (age !== null && !Number.isInteger(age)) errors.age = t('Bitte das Alter in ganzen Jahren eingeben.');
+  else if (age !== null && age < MIN_AGE) errors.age = t('Diese Testversion ist erst ab 18 Jahren.');
   if (!draft.sex) errors.sex = t('Bitte auswählen.');
 
   // Wiegen

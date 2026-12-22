@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 import { DIARY } from '@/config/diary-config';
 import { INPUT_LIMITS as L } from '@/config/input-limits';
-import { WEIGHTCUT_AVAILABLE } from '@/config/release';
+import { MIN_AGE, WEIGHTCUT_AVAILABLE } from '@/config/release';
 import { MEALS } from '@/config/safety-config';
 import { TRAINING } from '@/config/training-config';
 import { WEIGHT_LOSS } from '@/config/weight-loss-config';
@@ -45,7 +45,7 @@ export const FighterProfileSchema = z.object({
   targetWeightKg: z.number().min(35).max(200).nullable(),
   heightCm: z.number().min(120).max(230),
   bodyFatPercent: z.number().min(WEIGHT_LOSS.bodyFatInputRange.min).max(WEIGHT_LOSS.bodyFatInputRange.max).nullable().optional(),
-  age: z.number().int().min(12).max(80),
+  age: z.number().int().min(MIN_AGE).max(80),
   sex: z.enum(['male', 'female']),
   weighInHoursBeforeFight: z.number().min(0).max(72).nullable(),
   weighInDaysBeforeFight: z.number().int().min(0).max(3).nullable().optional(),
