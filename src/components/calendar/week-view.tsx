@@ -98,7 +98,7 @@ const useStyles = themed((colors) => StyleSheet.create({
   outside: { fontSize: 13, color: colors.textFaint, fontStyle: 'italic' },
   rest: { fontSize: 13, color: colors.textFaint, fontStyle: 'italic' },
   marker: { fontSize: 14, fontWeight: '800', color: colors.text },
-  regular: { borderWidth: 1, borderColor: colors.border, borderRadius: 6, paddingVertical: 4, paddingHorizontal: 8 },
+  regular: { borderWidth: 1, borderColor: colors.text, borderRadius: 6, paddingVertical: 4, paddingHorizontal: 8 },
   regularText: { fontSize: 13, color: colors.text },
   extra: {
     flexDirection: 'row',

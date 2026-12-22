@@ -71,6 +71,8 @@ function MiniMonth({
             const frame = frames[r][c];
             const inPlan = day.phaseKey !== null;
             const label = `${dayNum(iso)}. ${title}${day.isFight ? t(', Kampftag') : day.isWeighIn ? t(', Wiegen') : ''}${
+              inPlan && day.regular.length ? t(', dein Training') : ''
+            }${
               inPlan ? (day.extra.length ? day.extra.length === 1 ? t(', 1 Zusatzeinheit') : t(', {0} Zusatzeinheiten', day.extra.length) : '') : t(', außerhalb des Plans')
             }`;
             return (
@@ -95,7 +97,10 @@ function MiniMonth({
                     {dayNum(iso)}
                   </Text>
                 </View>
-                <View style={[styles.dot, inPlan && day.extra.length > 0 && styles.dotExtra]} />
+                <View style={styles.marks}>
+                  {inPlan && day.regular.length > 0 ? <View style={[styles.mark, styles.markRegular]} /> : null}
+                  {inPlan && day.extra.length > 0 ? <View style={[styles.mark, styles.markExtra]} /> : null}
+                </View>
               </Pressable>
             );
           })}
@@ -144,10 +149,7 @@ export function OverviewView({
           />
         ))}
       </View>
-      <View style={styles.key}>
-        <View style={[styles.dot, styles.dotExtra]} />
-        <Text style={styles.keyText}>{t('= Tag mit Zusatzeinheit · blasse Tage liegen außerhalb des Plans')}</Text>
-      </View>
+      <Text style={styles.key}>{t('Blasse Tage liegen außerhalb des Plans.')}</Text>
     </View>
   );
 }
@@ -160,7 +162,7 @@ const useStyles = themed((colors) => StyleSheet.create({
   headRow: { marginVertical: 2, flexDirection: 'row' },
   headCell: { flex: 1, textAlign: 'center', fontSize: 9, fontWeight: '600', color: colors.textFaint },
   row: { flexDirection: 'row', height: ROW_HEIGHT, position: 'relative' },
-  cell: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 1 },
+  cell: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.6 },
   num: { width: 17, height: 17, borderRadius: 8.5, alignItems: 'center', justifyContent: 'center' },
   numFight: { backgroundColor: colors.text },
@@ -169,8 +171,10 @@ const useStyles = themed((colors) => StyleSheet.create({
   numOutside: { color: colors.textOutside },
   numToday: { fontWeight: '800', textDecorationLine: 'underline' },
   numTextFight: { color: colors.primaryText, fontWeight: '700' },
-  dot: { width: 3, height: 3, borderRadius: 1.5 },
-  dotExtra: { backgroundColor: colors.primary },
-  key: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 12 },
-  keyText: { fontSize: 11, color: colors.textFaint, flexShrink: 1 },
+  // Gleiche Zeichen wie in der Monatsansicht, nur kleiner: umrandet = dein Training, gefüllt = Zusatzeinheit
+  marks: { flexDirection: 'row', gap: 1, height: 5, marginBottom: 2 },
+  mark: { width: 7, height: 5, borderRadius: 1.5 },
+  markRegular: { borderWidth: 1, borderColor: colors.text },
+  markExtra: { backgroundColor: colors.primary },
+  key: { fontSize: 11, color: colors.textFaint, marginTop: 12 },
 }));

@@ -60,7 +60,7 @@ function WeekStrip({
                 {dayNum(d)}
               </Text>
             </View>
-            {inPlan ? <SessionBars day={info} max={2} /> : <View style={{ height: 6 }} />}
+            {inPlan ? <SessionBars day={info} max={2} /> : <View style={{ height: 7 }} />}
           </Pressable>
         );
       })}
@@ -173,7 +173,7 @@ const useStyles = themed((colors) => StyleSheet.create({
     backgroundColor: colors.card, // verdeckt die Stundenlinien
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: colors.markMuted,
+    borderColor: colors.text,
     paddingHorizontal: 8,
     paddingVertical: 4,
     justifyContent: 'center',

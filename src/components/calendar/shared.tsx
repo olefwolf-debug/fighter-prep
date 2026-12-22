@@ -93,9 +93,9 @@ export function Legend({ phases, hasFight }: { phases: TrainingPhase[]; hasFight
 }
 
 const useStyles = themed((colors) => StyleSheet.create({
-  bars: { flexDirection: 'row', gap: 2, alignItems: 'center', justifyContent: 'center', minHeight: 6 },
-  bar: { width: 10, height: 6, borderRadius: 2 },
-  barRegular: { borderWidth: 1, borderColor: colors.markMuted },
+  bars: { flexDirection: 'row', gap: 2, alignItems: 'center', justifyContent: 'center', minHeight: 7 },
+  bar: { width: 11, height: 7, borderRadius: 2 },
+  barRegular: { borderWidth: 1.5, borderColor: colors.text },
   barExtra: { backgroundColor: colors.primary },
   barMore: { fontSize: 9, color: colors.textFaint },
   legend: { gap: 8, paddingTop: 4 },
