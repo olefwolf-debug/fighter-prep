@@ -5,13 +5,13 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CalendarButton } from '@/components/calendar/calendar-icon';
 import { Chip } from '@/components/form';
-import { phaseDurationLabel, type FightDays, type TrainingPhase } from '@/lib/training/phases';
+import { phaseDurationLabel, weekMarkers, type FightDays, type TrainingPhase } from '@/lib/training/phases';
 import { exerciseDisplay } from '@/lib/training/exercise-dose';
 import { isLegacyExercise, type AnyExercise, type DisplayPlan, type DisplaySession } from '@/lib/training/plan-schema';
 import { SESSION_KIND_LABEL } from '@/lib/training/session-kinds';
 import { radius, themed, usePhaseColor } from '@/theme';
 import { WEEKDAYS, type TrainingSession } from '@/types/profile';
-import { showDate, showDayMonth, t } from '@/i18n';
+import { showDate, t } from '@/i18n';
 
 function currentPhaseIndex(phases: TrainingPhase[], todayIso: string): number {
   const i = phases.findIndex((p) => todayIso >= p.startIso && todayIso <= p.endIso);
@@ -139,13 +139,7 @@ export function TrainingPlanView({
         {WEEKDAYS.map((d) => {
           const reg = regular.filter((s) => s.day === d.value);
           const extra = phasePlan.sessions.filter((s) => s.day === d.value);
-          const markers =
-            phase.key === 'taper' && fight
-              ? [
-                  fight.weighInDay === d.value && fight.weighInIso !== fight.fightIso ? t('Wiegen ({0})', showDayMonth(fight.weighInIso)) : null,
-                  fight.fightDay === d.value ? t('Kampftag ({0})', showDayMonth(fight.fightIso)) : null,
-                ].filter((m): m is string => m !== null)
-              : [];
+          const markers = weekMarkers(phase.key, d.value, fight);
           return (
             <View key={d.value} style={styles.day}>
               <Text style={styles.dayLabel}>{t(d.label)}</Text>

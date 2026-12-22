@@ -12,7 +12,7 @@ import {
 } from '@/config/training-config';
 import type { FighterProfile, Weekday } from '@/types/profile';
 import { weighInDaysBefore } from '@/lib/calc/fight-dates';
-import { daysText, t, weeksText } from '@/i18n';
+import { daysText, showDayMonth, t, weeksText } from '@/i18n';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -79,6 +79,15 @@ export function fightDays(profile: FighterProfile): FightDays | null {
     weighInIso,
     weighInDay: weekdayOf(weighInIso),
   };
+}
+
+/** Hinweise im Wochenplan der letzten Phase: Wiegen und Kampftag. */
+export function weekMarkers(phaseKey: string, day: Weekday, fight: FightDays | null | undefined): string[] {
+  if (phaseKey !== 'taper' || !fight) return [];
+  const markers: string[] = [];
+  if (fight.weighInDay === day && fight.weighInIso !== fight.fightIso) markers.push(t('Wiegen ({0})', showDayMonth(fight.weighInIso)));
+  if (fight.fightDay === day) markers.push(t('Kampftag ({0})', showDayMonth(fight.fightIso)));
+  return markers;
 }
 
 export function weekLoad(profile: FighterProfile): WeekLoad {

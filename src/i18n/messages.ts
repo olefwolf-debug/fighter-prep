@@ -1994,4 +1994,15 @@ export const MESSAGES: Record<string, readonly [string, string]> = {
   'Seitlich an einer Wand festhalten. Ein Bein locker vor und zurück schwingen, dann seitlich. Den Schwung langsam vergrößern.': ['Stand next to a wall and hold on to it. Swing one leg loosely forwards and back, then side to side. Slowly increase the swing.', 'De lado a una pared, apóyate en ella. Balancea una pierna con soltura hacia delante y hacia atrás, y después hacia los lados. Aumenta el balanceo poco a poco.'],
   'Oberkörper ruhig': ['Torso still', 'Torso quieto'],
   'Kontrollierter Schwung': ['Controlled swing', 'Balanceo controlado'],
+
+  // ---------- PDF und Teilen ----------
+  'Als PDF teilen': ['Share as PDF', 'Compartir como PDF'],
+  'PDF wird erstellt …': ['Creating PDF …', 'Creando el PDF …'],
+  'Das PDF konnte nicht erstellt werden. Bitte versuche es noch einmal.': ['The PDF could not be created. Please try again.', 'No se ha podido crear el PDF. Inténtalo de nuevo.'],
+  'Nur für dich erstellt: Für andere Personen passt dieser Plan nicht.': ['Made only for you: this plan is not suitable for other people.', 'Creado solo para ti: este plan no es adecuado para otras personas.'],
+  'Erstellt am {0}': ['Created on {0}', 'Creado el {0}'],
+  'Kampf am {0}': ['Fight on {0}', 'Combate el {0}'],
+  'Bei Schmerzen Training abbrechen.': ['Stop training if you feel pain.', 'Si sientes dolor, deja de entrenar.'],
+  'So gehen die Übungen': ['How to do the exercises', 'Cómo se hacen los ejercicios'],
+  'Bei Erkrankungen oder Essstörungen bitte ärztlich oder ernährungsfachlich beraten lassen.': ['If you have a medical condition or an eating disorder, please get advice from a doctor or a nutrition professional.', 'Si tienes alguna enfermedad o un trastorno alimentario, consulta con un médico o un profesional de la nutrición.'],
 };

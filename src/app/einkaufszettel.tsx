@@ -5,10 +5,12 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/form';
+import { SharePdfButton } from '@/components/share-pdf-button';
 import { localIsoDate } from '@/lib/calendar';
 import { currentWeekPlan } from '@/lib/nutrition/current-week';
 import { CONFLICT_NOTE, buildShoppingList, toggleCheck, type ShoppingItem } from '@/lib/nutrition/shopping-list';
 import { weekTargets } from '@/lib/nutrition/week-targets';
+import { shoppingListHtml } from '@/lib/share/plan-html';
 import { loadNutritionPlan, loadProfile, loadShoppingChecks, loadTrainingPlan, loadWeightProgress, saveShoppingChecks, type StoredNutritionPlan } from '@/lib/storage';
 import { radius, themed } from '@/theme';
 import type { FighterProfile } from '@/types/profile';
@@ -115,6 +117,7 @@ export default function ShoppingListScreen() {
             {n}
           </Text>
         ))}
+      <SharePdfButton name={t('Einkaufszettel')} html={() => shoppingListHtml(plan, profile, stored.createdAt, checked)} />
       {done > 0 ? <Button title={t('Alle Haken entfernen')} variant="secondary" onPress={() => { setChecked([]); saveShoppingChecks(stored.createdAt, []); }} /> : null}
     </ScrollView>
   );

@@ -5,12 +5,14 @@ import { ActivityIndicator, Animated, Platform, ScrollView, StyleSheet, Text, Vi
 import { Disclaimer } from '@/components/disclaimer';
 import { OtherLanguageNote } from '@/components/other-language-note';
 import { Button } from '@/components/form';
+import { SharePdfButton } from '@/components/share-pdf-button';
 import { TrainingPlanView } from '@/components/training-plan-view';
 import { VorschauBanner } from '@/components/vorschau-banner';
 import { requestTrainingPlan } from '@/lib/api';
 import { localIsoDate } from '@/lib/calendar';
 import { startFlipToCalendar } from '@/lib/flip';
 import { isOutdated } from '@/lib/plan-store';
+import { trainingPlanHtml } from '@/lib/share/plan-html';
 import { fightDays } from '@/lib/training/phases';
 import { isLegacyPlan } from '@/lib/training/plan-schema';
 import { trainingNotices } from '@/lib/training/rules';
@@ -292,6 +294,8 @@ export default function TrainingPlanScreen() {
               ))}
             </View>
           ) : null}
+
+          {!outdated && !legacy && !fightPassed && !loading ? <SharePdfButton name={t('Trainingsplan')} html={() => trainingPlanHtml(stored)} /> : null}
 
           <Text style={styles.small}>{t('Erstellt am {0} · Pläne werden von einer KI erstellt und vom Code auf feste Grenzen geprüft. Bei Schmerzen Training abbrechen.', showDate(localIsoDate(new Date(stored.createdAt))))}</Text>
         </>

@@ -9,17 +9,19 @@ import { Disclaimer } from '@/components/disclaimer';
 import { FightDayCard, FightWeekGate } from '@/components/fight-week';
 import { OtherLanguageNote } from '@/components/other-language-note';
 import { Button, Chip } from '@/components/form';
+import { SharePdfButton } from '@/components/share-pdf-button';
 import { VorschauBanner } from '@/components/vorschau-banner';
 import { FOOD_BY_ID } from '@/data/foods';
 import { requestNutritionPlan } from '@/lib/api';
 import { localIsoDate } from '@/lib/calendar';
 import { fightWeek } from '@/lib/nutrition/fight-week';
 import { DAY_TYPE_LABEL } from '@/lib/nutrition/day-targets';
-import { dietHints } from '@/lib/nutrition/diet-hints';
+import { QUICK_CARBS_NOTE, dietHints } from '@/lib/nutrition/diet-hints';
 import type { WeighInInput } from '@/lib/nutrition/refuel';
 import type { NutritionMeal } from '@/lib/nutrition/plan-schema';
 import { isQuickCarbs, microShortfalls, dayTotals as sumDay, mealTotals } from '@/lib/nutrition/validate-plan';
 import { shownNutrition } from '@/lib/nutrition/shown-plan';
+import { nutritionPlanHtml } from '@/lib/share/plan-html';
 import { loadNutritionPlan, loadProfile, loadTrainingPlan, loadWeighIn, loadWeightProgress, saveCutHealth, saveNutritionPlan, saveWeighIn, type StoredNutritionPlan, type StoredTrainingPlan } from '@/lib/storage';
 import type { WeightProgress } from '@/lib/weight/progress';
 import { radius, themed, useColors } from '@/theme';
@@ -46,7 +48,7 @@ function Meal({ meal }: { meal: NutritionMeal }) {
       ))}
       <Text style={styles.prep}>{meal.zubereitung}</Text>
       {isQuickCarbs(meal) ? (
-        <Text style={styles.prep}>{t('Schneller Zucker, kein Muss. Probier es im Training aus, nicht erst am Kampftag. Wirst du davon zittrig oder flau, iss ihn erst 5–10 Minuten vorher, nimm weniger oder lass ihn weg. Bei Diabetes frag vorher deine Ärztin oder deinen Arzt.')}</Text>
+        <Text style={styles.prep}>{t(QUICK_CARBS_NOTE)}</Text>
       ) : null}
       <Text style={styles.macros}>{t('{0} kcal · Eiweiß {1} g · KH {2} g · Fett {3} g', r(sum.kcal), r(sum.protein), r(sum.kh), r(sum.fett))}</Text>
     </View>
@@ -284,6 +286,11 @@ export default function NutritionPlanScreen() {
                 </Text>
               ))}
             </View>
+          ) : null}
+
+          {/* Kampfwoche: Mengen gelten nur für diese Person und ändern sich nach dem Wiegen → nicht zum Weitergeben. */}
+          {stored && !needsNew && !loading && !week.fightWeek ? (
+            <SharePdfButton name={t('Ernährungsplan')} html={() => nutritionPlanHtml(shown, week, profile, stored.createdAt)} />
           ) : null}
 
           {stored ? (

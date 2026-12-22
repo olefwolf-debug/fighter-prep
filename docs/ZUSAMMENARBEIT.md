@@ -32,10 +32,11 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 | Wer | Was | Dateien | Seit |
 |-----|-----|---------|------|
-| PC-Chat | Schritt 7.1: PDF und Teilen | `src/lib/share/`, `trainingsplan.tsx`, `ernaehrungsplan.tsx`, `einkaufszettel.tsx`, `package.json` | 22.12.2026 |
+| – | nichts | – | – |
 
 ## Verlauf
 
+- 22.12.2026 – PC-Chat: **Schritt 7.1 PDF und Teilen.** Knopf „Als PDF teilen“ bei Trainingsplan, Ernährungsplan (nicht in der Kampfwoche) und Einkaufszettel. Dokument in `lib/share/plan-html.ts` (alle Texte immer durch `esc()`), Teilen in `share-pdf.ts` (Handy) und `share-pdf.web.ts` (Browser). Körpergewicht, Beschwerden und Wünsche kommen nicht ins PDF. Neue Pakete: `expo-print`, `expo-sharing`, `expo-file-system` – nach dem Holen `npm install`. Hosting und Tester-App: offene Entscheidungen in `docs/plan-schritt7.md`.
 - 22.12.2026 – PC-Chat: **Kalender: eigenes Training und Zusatzeinheiten wieder klar getrennt** (Wunsch von Ole). Eigenes Training ist nur umrandet, Zusatzeinheiten sind in Monat und Woche petrol gefüllt; in der Tagesansicht behalten sie den grünen Streifen. Der Umriss nutzt die kräftige Textfarbe; die Gesamtansicht zeigt jetzt auch das eigene Training.
 - 22.12.2026 – PC-Chat: **Neue Startseite „Kampfplakat“ mit Ringuhr** (Wahl von Ole). Oben `components/fight-poster.tsx`, Rechnung in `lib/start-clock.ts`, Takt in `lib/use-now.ts`. Ohne Daten: drei Schritte; ohne Kampfdatum: Uhr bis zum nächsten Training; mit Kampfdatum: Tage, mit freiwilliger Uhrzeit (`fightTime`) auch Stunden und Minuten. `fightTime` ändert keinen Plan und geht nicht in die KI-Anweisung ein. Neue Schrift Barlow Condensed (`DISPLAY_FONT` in `theme.ts`, nur für Logo und große Zahlen), neue Farben `poster…`. Nach dem Holen einmal `npm install` ausführen.
 - 22.12.2026 – PC-Chat: **Sprachen Deutsch, Englisch, Spanisch.** Flagge oben links auf der Startseite (`language-button.tsx`), Texte in `src/i18n/`. Beim ersten Start gilt die Sprache des Handys (sonst Englisch). KI-Texte kommen in der gewählten Sprache (`prompt-language.ts`), Anweisungen und Prüfungen bleiben deutsch. Beschwerden, Allergien, Abneigungen und verbotene Begriffe werden in allen drei Sprachen erkannt (`languages-safety.test.ts`). Gespeicherte KI-Pläne behalten ihre Sprache bis zum Neu-Erstellen (Hinweis). Dazu: Pfeil oben links in den vier Bereichen der Leiste führt zurück zur Startseite.
