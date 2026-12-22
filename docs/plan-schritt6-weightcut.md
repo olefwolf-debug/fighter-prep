@@ -158,7 +158,7 @@ Folge: Bei 80 kg wären höchstens 4,4 statt 6,4 kg Cut möglich. Mehr Ziele wü
 - Die Gesundheitsfragen kommen schon jetzt vor dem Plan (nicht erst mit 6.5).
 - Nach der Prüfung (`docs/pruefbericht-kampfwoche-6-3.md`): Wiegetag wird abgefragt, Abbruch-Meldung bei zu hohem Gewicht, Spanne statt festem Versprechen.
 
-**Stand 21.12.2026: 6.4 gebaut, wartet auf Prüfung** (`src/lib/nutrition/refuel.ts`, Bericht: `docs/bericht-schritt-6-4.md`).
+**Stand 22.12.2026: 6.4 fertig und in `main`, nächstes 6.5** (`src/lib/nutrition/refuel.ts`, Bericht: `docs/bericht-schritt-6-4.md`).
 
 **Reihenfolge:** 6.1 Tagebuch → 6.2 neue Grenzen und Rechnung → 6.3 Ernährung in der Kampfwoche → 6.4 Auffüllen → 6.5 Anleitung und Bildschirme → 6.6 Prüfen mit Testpersonen und Prüfer.
 

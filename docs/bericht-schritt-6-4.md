@@ -1,6 +1,6 @@
 # Bericht Schritt 6.4: Auffüllen nach dem Wiegen
 
-21.12.2026, Cloud-Chat, Zweig `claude/zealous-euler-ovy9ng`. Noch nicht in `main`. Keine Fachperson hat das geprüft.
+21.12.2026, Cloud-Chat, Zweig `claude/zealous-euler-ovy9ng`. Vom PC-Chat geprüft, seit 22.12.2026 in `main`. Keine Fachperson hat das geprüft.
 
 ## Was gebaut wurde
 
