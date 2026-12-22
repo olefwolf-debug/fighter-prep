@@ -83,13 +83,19 @@ export default function SummaryScreen() {
       {fight.kind === 'ok' && fight.week.fightWeek?.cut && profile.nutrition.wanted ? (
         <Text style={styles.next}>Kampfwoche: Was du an welchem Tag isst und trinkst, steht im Ernährungsplan. Die Tageswerte hier gelten nur für normale Tage.</Text>
       ) : null}
-      <PlanBasisView basis={basis} />
+      {fight.kind === 'wiegen' ? (
+        <Text style={styles.next}>
+          {profile.nutrition.wanted ? 'Ab dem Wiegetag rechnet die App hier nicht mehr. Was du bis zum Kampf isst und trinkst, steht im Ernährungsplan.' : 'Ab dem Wiegetag rechnet die App hier nicht mehr. Iss und trink normal und so, wie du es kennst.'}
+        </Text>
+      ) : (
+        <PlanBasisView basis={basis} />
+      )}
 
       <Section title="Deine Pläne">
         <Button title="Trainingsplan" onPress={() => router.push('/trainingsplan')} />
         {profile.nutrition.wanted ? <Button title="Ernährungsplan" onPress={() => router.push('/ernaehrungsplan')} /> : null}
         {profile.age >= 18 ? <Button title="Gewichts-Tagebuch" onPress={() => router.push('/gewicht')} /> : null}
-        <Text style={styles.next}>In der Kampfwoche zeigt der Ernährungsplan auch Trinken und Salz. Auffüllen nach dem Wiegen und die Weightcut-Anleitung folgen.</Text>
+        <Text style={styles.next}>In der Kampfwoche zeigt der Ernährungsplan auch Trinken und Salz, ab dem Wiegetag den Plan bis zum Kampf.</Text>
       </Section>
 
       <Text style={styles.heading}>Deine Angaben</Text>

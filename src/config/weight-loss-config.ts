@@ -149,6 +149,61 @@ export const WEIGHT_LOSS = {
     /** Ballaststoffwert fehlt in der Nährwerttabelle (steht dort als 0) – an ballaststoffarmen Tagen nicht erlaubt. */
     unknownFiberFoods: ['tempeh'] as readonly string[],
   },
+  /**
+   * Auffüllen nach dem Wiegen (Schritt 6.4, docs/plan-schritt6-weightcut.md, Abschnitt 3).
+   * Quellen-Kürzel: docs/sources.md, Abschnitt 14 und 15. Der Plan deckt höchstens planHours ab, danach gilt normales Essen und Trinken.
+   */
+  refuel: {
+    /** Erste Portion Elektrolytlösung: 10 ml/kg, 500–750 ml. Vorgabe aus dem Plan (6.4), APP_STANDARD. */
+    firstDrinkMlPerKg: 10,
+    firstDrinkMl: [500, 750],
+    /** Danach alle 30 Minuten 250–350 ml; geplant wird die Mitte. APP_STANDARD. */
+    portionMl: [250, 350],
+    portionTargetMl: 300,
+    portionEveryMin: 30,
+    /** Nie mehr in 60 Minuten. ricci2025 nennt 1–1,5 l/h, wir nehmen den unteren Wert. */
+    maxDrinkMlPerHour: 1000,
+    /** So viel vom verlorenen Wasser ersetzen (ricci2025: 125–150 %). */
+    replaceShare: [1.25, 1.5],
+    /** Natrium im Getränk, mmol pro LITER (ricci2025 druckt „mmol/dL“, WHO-Lösung: 75 mmol/l). 1 mmol = 23 mg. */
+    sodiumMmolPerL: [50, 90],
+    sodiumMgPerMmol: 23,
+    /** Kohlenhydrate höchstens pro Stunde (ricci2025). Neben der Elektrolytlösung weniger, weil sie selbst Zucker enthält (APP_STANDARD). */
+    carbsPerHourG: 60,
+    carbsPerHourWithDrinkG: 45,
+    /** Kohlenhydrate insgesamt in g/kg nach der Stufe (ricci2025: 4–7 und 8–12, wir höchstens 10). Ohne Senkung: 3–5 wie an leichten Tagen (ricci2025). */
+    carbsPerKg: { normal: [3, 5], moderat: [4, 7], streng: [8, 10] },
+    /** Höchstens so viele Kohlenhydrate in einer Mahlzeit (g), Abstand der Mahlzeiten (Std.), Eiweiß pro Mahlzeit (g). APP_STANDARD. */
+    mealMaxCarbsG: 150,
+    mealEveryHours: 2.5,
+    mealProteinG: 20,
+    /** Die ersten Snacks nach so vielen Stunden, danach Mahlzeiten. APP_STANDARD. */
+    snackHours: [0.5, 1.5],
+    firstMealHour: 2.5,
+    /** Letzte Mahlzeit spätestens so viele Stunden vor dem Kampf, danach nur ein Snack; in der letzten Stunde nur Schlucke. APP_STANDARD. */
+    lastMealHoursBefore: 3,
+    stopHoursBefore: 1,
+    /** Unter so vielen Stunden bis zum Kampf keine große erste Portion. APP_STANDARD. */
+    bigFirstDrinkMinHours: 1.5,
+    /** Liegt eine Nacht dazwischen: Schlaf, davor höchstens so viele wache Stunden annehmen. APP_STANDARD. */
+    sleepHours: 8,
+    sleepMinHours: 10,
+    minAwakeHours: 4,
+    eveningHours: 4,
+    /** Ist die Uhrzeit des Wiegens bekannt: Schlafen ab 23 Uhr, bei wenig Zeit früher. Aufstehen spätestens so viele Stunden vor dem Kampf. APP_STANDARD. */
+    bedtimeHour: 23,
+    wakeHoursBeforeFight: 2,
+    sleepMinEvening: 2,
+    /** Wiegegewicht mehr als so viel % unter dem Startgewicht: Tippfehler oder gefährlich, die App rechnet nicht damit. APP_STANDARD. */
+    implausibleLossPercent: 10,
+    awakeHoursPerDay: 16,
+    planHours: 24,
+    /** 1 g Kohlenhydratspeicher bindet fast 3 g Wasser: Anteil der trockenen Masse. */
+    glycogenDryShare: 1 / 3.7,
+    /** Nur ballaststoffarme, fettarme Lebensmittel im Beispiel (g pro 100 g). APP_STANDARD. */
+    foodMaxFiberG: 5,
+    foodMaxFatG: 9,
+  },
 } as const;
 
 /** Hinweis zu allen Werten im Bereich "maximal". */

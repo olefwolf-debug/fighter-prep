@@ -43,7 +43,10 @@ function lowFiberMeals(d: NutritionDay, allowed: Food[], names: string[], i: num
   const lean = allowed.filter((f) => f.gruppe === 'protein' && f.pro100g.protein >= 15 && f.pro100g.kh <= 5 && (f.pro100g.natrium_mg ?? 0) <= 100 && f.herkunft !== 'pflanzlich');
   // Ohne Fleisch und Fisch: mehrere Eiweißquellen mischen, sonst werden es zu viele Ballaststoffe (Tofu) oder zu viel Natrium (Ei).
   const eggs = allowed.some((f) => f.id === 'ei');
-  const mix = [...(eggs ? ['ei', 'eiklar'] : ['mozzarella_light']), 'griech_joghurt_mager', 'tofu'].filter((id) => allowed.some((f) => f.id === id)).map((id) => FOOD_BY_ID.get(id)!);
+  // Tag mit normal vielen Kohlenhydraten: Der Reis bringt schon Ballaststoffe mit, darum ohne Tofu (wenn möglich) und ein Drittel aus Süßem.
+  const manyCarbs = d.fight?.carbs === 'normal';
+  const sources = [...(eggs ? ['ei', 'eiklar'] : ['mozzarella_light']), 'griech_joghurt_mager', 'tofu'].filter((id) => allowed.some((f) => f.id === id));
+  const mix = (manyCarbs && sources.length > 2 ? sources.filter((id) => id !== 'tofu') : sources).map((id) => FOOD_BY_ID.get(id)!);
   const rest = allowed.filter((f) => f.gruppe === 'protein');
   const proteins = lean.length ? [lean[i % lean.length]] : mix.length ? mix : [rest[i % rest.length]];
   // Jede Quelle liefert gleich viel Eiweiß: Gramm je 1 g Eiweiß insgesamt.
@@ -57,14 +60,18 @@ function lowFiberMeals(d: NutritionDay, allowed: Food[], names: string[], i: num
   const v = of(veg, V * n);
   const want = [d.targets.proteinG - v[0], d.targets.carbsG - v[1], d.targets.fatG - v[2]];
   const mixed = proteins.map((f, j) => of(f, per[j])).reduce((s, x) => s.map((y, r) => y + x[r]), [0, 0, 0]);
-  const cols = [mixed, of(rice, 1), of(oil, 1)];
+  const sweet = manyCarbs ? ['honig', 'ahornsirup', 'marmelade'].map((id) => allowed.find((f) => f.id === id)).find((f) => f) : undefined;
+  // Gramm Süßes je 1 g Reis, sodass ein Drittel der Kohlenhydrate daraus kommt.
+  const sweetPer = sweet ? rice.pro100g.kh / 2 / sweet.pro100g.kh : 0;
+  const starch = sweet ? of(rice, 1).map((x, r) => x + of(sweet, sweetPer)[r]) : of(rice, 1);
+  const cols = [mixed, starch, of(oil, 1)];
   const [a, b, c] = solve3([0, 1, 2].map((r) => cols.map((x) => x[r])), want).map((g) => Math.max(0, g));
   return names.map((name) => ({
     name,
     zeitpunkt: '–',
     gericht: b > 0 ? `${p.name} mit ${rice.name}` : `${p.name} mit ${veg.name}`,
     zubereitung: 'Beispielplan der Vorschau: Alles weich garen, Öl dazugeben, mit Kräutern würzen.',
-    zutaten: [...proteins.map((f, j) => [f, (a * per[j]) / n]), [rice, b / n], [oil, c / n], [veg, V]].map(([f, g]) => ({ food_id: (f as Food).id, gramm: Math.round(g as number) })).filter((z) => z.gramm > 0),
+    zutaten: [...proteins.map((f, j) => [f, (a * per[j]) / n]), [rice, b / n], ...(sweet ? [[sweet, (b * sweetPer) / n]] : []), [oil, c / n], [veg, V]].map(([f, g]) => ({ food_id: (f as Food).id, gramm: Math.round(g as number) })).filter((z) => z.gramm > 0),
   }));
 }
 

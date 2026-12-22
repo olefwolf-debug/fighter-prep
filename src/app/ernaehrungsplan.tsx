@@ -16,11 +16,12 @@ import { currentWeekPlan } from '@/lib/nutrition/current-week';
 import { fightWeek } from '@/lib/nutrition/fight-week';
 import { DAY_TYPE_LABEL } from '@/lib/nutrition/day-targets';
 import { dietHints } from '@/lib/nutrition/diet-hints';
+import type { WeighInInput } from '@/lib/nutrition/refuel';
 import type { NutritionMeal } from '@/lib/nutrition/plan-schema';
 import { isQuickCarbs, microShortfalls, dayTotals as sumDay, mealTotals } from '@/lib/nutrition/validate-plan';
 import { weekTargets } from '@/lib/nutrition/week-targets';
 import { isNutritionOutdated } from '@/lib/plan-store';
-import { loadNutritionPlan, loadProfile, loadTrainingPlan, loadWeightProgress, saveCutHealth, saveNutritionPlan, type StoredNutritionPlan, type StoredTrainingPlan } from '@/lib/storage';
+import { loadNutritionPlan, loadProfile, loadTrainingPlan, loadWeighIn, loadWeightProgress, saveCutHealth, saveNutritionPlan, saveWeighIn, type StoredNutritionPlan, type StoredTrainingPlan } from '@/lib/storage';
 import type { WeightProgress } from '@/lib/weight/progress';
 import { colors, radius } from '@/theme';
 import { WEEKDAYS, type FighterProfile, type Weekday } from '@/types/profile';
@@ -61,6 +62,7 @@ export default function NutritionPlanScreen() {
   const [stored, setStored] = useState<StoredNutritionPlan | null>(null);
   const [training, setTraining] = useState<StoredTrainingPlan | null>(null);
   const [progress, setProgress] = useState<WeightProgress | null>(null);
+  const [weighIn, setWeighIn] = useState<WeighInInput>({ time: null, kg: null });
   const [day, setDay] = useState<Weekday>(todayWeekday());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,6 +72,7 @@ export default function NutritionPlanScreen() {
     useCallback(() => {
       Promise.all([loadProfile(), loadNutritionPlan(), loadTrainingPlan()]).then(async ([p, n, t]) => {
         setProgress(await loadWeightProgress(p, localIsoDate(new Date())));
+        if (p) setWeighIn(await loadWeighIn(p));
         setProfile(p);
         setStored(n);
         setTraining(t);
@@ -126,7 +129,7 @@ export default function NutritionPlanScreen() {
   const wrongWeek = targets !== null && stored !== null && stored.week.fightWeek?.weighIn !== targets.week.fightWeek?.weighIn;
   const shown = targets && !wrongWeek && !current?.wrongWeek ? (current?.plan ?? stored?.plan ?? null) : null;
   const week = targets?.week ?? null;
-  const fight = fightWeek(profile, todayIso, training?.plan ?? null, progress);
+  const fight = fightWeek(profile, todayIso, training?.plan ?? null, progress, weighIn);
   // In der Kampfwoche nur die Tage bis zum Wiegen, der Reihe nach.
   const shownDay = week && !week.days.some((d) => d.day === day) ? week.days[0].day : day;
   const dayPlan = shown?.tage.find((t) => t.tag === shownDay);
@@ -147,6 +150,11 @@ export default function NutritionPlanScreen() {
       {fight.kind !== 'keine' ? (
         <FightWeekGate
           state={fight}
+          weighIn={weighIn}
+          onWeighIn={(next) => {
+            setWeighIn(next);
+            saveWeighIn(profile, next);
+          }}
           onHealth={async (ok) => {
             await saveCutHealth(profile, ok);
             setProgress((p) => (p ? { ...p, cutHealthOk: ok } : p));

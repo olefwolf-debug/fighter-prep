@@ -5,8 +5,10 @@ import { router } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/form';
+import { RefuelView } from '@/components/refuel-plan';
 import type { FightDay } from '@/lib/nutrition/day-targets';
 import type { FightWeekState } from '@/lib/nutrition/fight-week';
+import type { WeighInInput } from '@/lib/nutrition/refuel';
 import type { NutritionMeal } from '@/lib/nutrition/plan-schema';
 import { dayTotals, saltToAdd } from '@/lib/nutrition/validate-plan';
 import { formatGermanDate } from '@/lib/profile-validation';
@@ -39,17 +41,17 @@ function Box({ title, children }: { title: string; children: React.ReactNode }) 
   );
 }
 
-export function FightWeekGate({ state, onHealth }: { state: Exclude<FightWeekState, { kind: 'keine' }>; onHealth: (ok: boolean | null) => void }) {
+type GateProps = {
+  state: Exclude<FightWeekState, { kind: 'keine' }>;
+  onHealth: (ok: boolean | null) => void;
+  weighIn: WeighInInput;
+  onWeighIn: (next: WeighInInput) => void;
+};
+
+export function FightWeekGate({ state, onHealth, weighIn, onWeighIn }: GateProps) {
   switch (state.kind) {
     case 'wiegen':
-      return (
-        <Box title="Wiegen und Kampf">
-          <Text style={styles.text}>Bis zum Wiegen nur kleine Schlucke, aber nicht ganz aufhören zu trinken. Danach gleich langsam trinken, am besten eine Elektrolytlösung aus der Apotheke,
-            und leicht verdauliche Kohlenhydrate essen, die du kennst, zum Beispiel weißen Reis oder Bananen. Keine Infusionen.
-          </Text>
-          <Text style={styles.text}>Der genaue Plan zum Auffüllen folgt noch. Geht es dir schlecht, hol dir ärztliche Hilfe, im Notfall über 112.</Text>
-        </Box>
-      );
+      return <RefuelView refuel={state.refuel} weighIn={weighIn} onWeighIn={onWeighIn} />;
     case 'gewicht-fehlt':
       return (
         <Box title="Kampfwoche: Wie schwer bist du jetzt?">

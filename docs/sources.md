@@ -290,3 +290,23 @@ Gefunden über PubMed, Consensus und Websuche. In Klammern steht, was gelesen wu
 | `sun2026` | Sun J et al. (2026) Rehydration and recovery after rapid weight loss: meta-analysis. Front Nutr | [10.3389/fnut.2026.1943678](https://doi.org/10.3389/fnut.2026.1943678) | Keine Auffüll-Methode nachweislich überlegen (Zusammenfassung). |
 
 Weitere Belege: WADA-Verbotsliste 2026 (Infusionen über 100 ml in 12 h, [Liste](https://www.usada.org/durl/premier-sports-prohibited-list/)); WHO-Trinklösung 75 mmol/l Natrium ([MSD Manual](https://www.msdmanuals.com/professional/pediatrics/dehydration-and-fluid-therapy-in-children/oral-rehydration)); Hitzschlag erst kühlen, dann transportieren ([Konsens 2018](https://pubmed.ncbi.nlm.nih.gov/29336710/)). Die Ausschluss-Liste der Anleitung ist zum Teil `APP_STANDARD` und muss von einer Ärztin oder einem Arzt geprüft werden.
+
+## 15. Auffüllen nach dem Wiegen (Schritt 6.4, `WEIGHT_LOSS.refuel`)
+
+Am 21.12.2026 in der ISSN-Leitlinie `ricci2025` nachgelesen (Volltext über PubMed Central, PMC11894756; gelesen wurden die Stellen zum Auffüllen, nicht der ganze Artikel).
+
+| Wert | Quelle | Was dort steht | Was die App nimmt |
+|---|---|---|---|
+| Verlorenes Wasser ersetzen | `ricci2025` | 125–150 %; bei 24–36 Std. machbar, am selben Tag oft nicht | 125–150 %, bei wenig Zeit weniger mit ehrlichem Hinweis |
+| Trinken pro Stunde | `ricci2025` | 1–1,5 Liter; über 1 Liter auf einmal leert sich der Magen langsamer | höchstens 1 Liter |
+| Natrium im Getränk | `ricci2025`, WHO-Trinklösung (Abschnitt 14) | 50–90 „mmol/dL“ (sehr wahrscheinlich Druckfehler) | 50–90 mmol pro **Liter** |
+| Kohlenhydrate pro Stunde | `ricci2025` | höchstens 60 g | höchstens 60 g, neben der Elektrolytlösung 45 g (`APP_STANDARD`) |
+| Kohlenhydrate insgesamt | `ricci2025` | 8–12 g/kg nach starker, 4–7 g/kg nach mäßiger Senkung | 8–10 und 4–7 g/kg |
+| Ohne gesenkte Kohlenhydrate | `ricci2025` | 3–5 g/kg an leichten Tagen (allgemeiner Wert, nicht fürs Auffüllen) | 3–5 g/kg |
+| Wenig Fett und Ballaststoffe, kleine Portionen Eiweiß | `ricci2025` | sonst leert sich der Magen langsamer, Bauchweh | Lebensmittel bis 5 g Ballaststoffe und 9 g Fett je 100 g, etwa 20 g Eiweiß pro Mahlzeit (`APP_STANDARD`) |
+
+`APP_STANDARD` (Vorgabe aus dem Plan oder vorsichtige Festlegung, keine Zahl nachgelesen): erste Portion 10 ml/kg (500–750 ml), 250–350 ml alle 30 Minuten, Abstand und Größe der Mahlzeiten, letzte Mahlzeit 3 Std. vor dem Kampf, letzte Stunde nur Schlucke, angenommene Schlafzeit von 8 Std., Plan nur für die ersten 24 Std., Rechnung zur Gewichtszunahme.
+
+**Widerspruch:** `ricci2025` rät zu mindestens 10 % Zunahme. Die App füllt höchstens bis zum Gewicht vom Beginn der Kampfwoche auf (Entscheidung Ole).
+
+**Nicht nachgelesen:** `reale2018` (Seite aus der Cloud nicht erreichbar) und der Volltext von `burke2021`.
