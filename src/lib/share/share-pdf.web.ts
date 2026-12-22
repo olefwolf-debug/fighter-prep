@@ -18,3 +18,6 @@ export async function sharePdf(html: string, _fileName: string): Promise<void> {
   frame.contentWindow.focus();
   frame.contentWindow.print();
 }
+
+/** Im Browser legt die App keine PDF-Dateien ab. */
+export async function deleteSharedPdfs(): Promise<void> {}

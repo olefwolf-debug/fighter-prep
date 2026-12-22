@@ -106,6 +106,6 @@ export async function generateNutritionPlan(
     });
   }
 
-  console.warn('[nutrition-plan] Plan nach Korrektur weiter ungültig:', lastErrors);
+  console.warn('[nutrition-plan] Plan nach Korrektur weiter ungültig:', process.env.NODE_ENV === 'production' ? `${lastErrors.length} Regeln` : lastErrors);
   throw new PlanGenerationError(msg('Die KI hat keinen Ernährungsplan geliefert, der alle Ziele und Regeln einhält. Bitte versuche es noch einmal.'), 502);
 }

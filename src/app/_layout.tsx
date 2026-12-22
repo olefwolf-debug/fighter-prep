@@ -64,6 +64,7 @@ function AppStack() {
           <Stack.Screen name="weightcut" options={{ title: t('Weightcut-Anleitung') }} />
           <Stack.Screen name="sauna-bad" options={{ title: t('Sauna oder heißes Bad') }} />
         </Stack.Protected>
+        <Stack.Screen name="datenschutz" options={{ title: t('Datenschutz') }} />
         <Stack.Screen name="einladung" options={{ title: t('Einladungscode') }} />
         <Stack.Screen name="kampf-geaendert" options={{ title: t('Kampfdatum geändert') }} />
       </Stack>

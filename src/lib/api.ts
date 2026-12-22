@@ -1,10 +1,11 @@
 // Aufrufe vom Handy/Browser an unsere eigene Server-Funktion (nie direkt an Anthropic).
 
 import { APP_LIMITS } from '@/config/app-limits';
+import { CONSENT_NEEDED_TEXT } from '@/config/privacy';
 import { localIsoDate } from '@/lib/calendar';
 import { IS_VORSCHAU, demoTrainingPlan } from '@/lib/demo';
 import { LIMIT_REACHED, LIMIT_REACHED_TEXT } from '@/lib/plan-store';
-import { deviceId, loadTesterCode, loadUsage, saveUsage } from '@/lib/storage';
+import { deviceId, hasConsent, loadTesterCode, loadUsage, saveUsage } from '@/lib/storage';
 import { TESTER_CODE_HEADER, normalizeCode } from '@/lib/tester-code';
 import type { PlanFeedback } from '@/lib/training/feedback';
 import type { TrainingPhase } from '@/lib/training/phases';
@@ -27,6 +28,11 @@ export class LimitReachedError extends Error {
   constructor() {
     super(t(LIMIT_REACHED, APP_LIMITS.generationsPerDay));
   }
+}
+
+/** Ohne Zustimmung verlässt nichts das Gerät. */
+async function requireConsent(profile: FighterProfile): Promise<void> {
+  if (!(await hasConsent(profile.age))) throw new Error(t(CONSENT_NEEDED_TEXT));
 }
 
 async function jsonHeaders(): Promise<Record<string, string>> {
@@ -61,6 +67,7 @@ export async function requestTrainingPlan(
   }
 
   // Tageslimit auf dem Gerät (der Server zählt zusätzlich).
+  await requireConsent(profile);
   const usage = await loadUsage(today);
   if (usage.count >= APP_LIMITS.generationsPerDay) throw new LimitReachedError();
 
@@ -120,6 +127,7 @@ export async function requestNutritionPlan(
     return { plan: examplePlan(profile, target.week), week: target.week, lang: lang() };
   }
 
+  await requireConsent(profile);
   const usage = await loadUsage(today);
   if (usage.count >= APP_LIMITS.generationsPerDay) throw new LimitReachedError();
 

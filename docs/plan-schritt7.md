@@ -19,7 +19,9 @@ Stand: 22.12.2026. Grundsatz: Veröffentlicht wird nur mit ausdrücklichem OK vo
 
 - Fertig: Einladungscode je Tester (Server und App). `TESTER_CODES` bei Expo als Einstellung mit Sichtbarkeit „sensitive“ anlegen; „secret“ funktioniert mit Expo Hosting nicht (gilt auch für den API-Schlüssel). Nach jeder Änderung neu veröffentlichen.
 - Fertig: Weightcut ist in jeder veröffentlichten Version aus (`src/config/release.ts`), auch auf dem Server.
-- Offen: dauerhafter Zähler (Expo Hosting bringt laut den gelesenen Doku-Seiten keine Datenbank mit), Test mit 1–3 Minuten langer Verbindung, Server-Adresse in der App, Fehlertext „Läuft npx expo start …“ für Tester anpassen, Datenschutz und Einwilligung.
+- Fertig: Datenschutz-Seite mit Zustimmung und Löschen (Entwurf). Vor dem Start: Name und Kontakt als `EXPO_PUBLIC_CONTACT` setzen und den Text rechtlich prüfen lassen.
+- Zu klären: Tester unter 18? Anthropic verlangt für Apps mit Minderjährigen unter anderem eine Altersprüfung (support.claude.com, Artikel 9307344).
+- Offen: dauerhafter Zähler (Expo Hosting bringt laut den gelesenen Doku-Seiten keine Datenbank mit), Test mit 1–3 Minuten langer Verbindung, Server-Adresse in der App, Fehlertext „Läuft npx expo start …“ für Tester anpassen.
 
 Heute läuft der Server nur auf Oles PC. Damit Tester Pläne erstellen können, muss er ins Internet.
 

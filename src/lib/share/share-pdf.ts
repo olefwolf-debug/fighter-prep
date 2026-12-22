@@ -8,6 +8,11 @@ import { isAvailableAsync, shareAsync } from 'expo-sharing';
 const A4 = { width: 595, height: 842 };
 const MARGIN = 40;
 
+/** Entfernt die zuletzt erzeugten PDFs aus dem Zwischenspeicher der App. */
+export async function deleteSharedPdfs(): Promise<void> {
+  for (const item of Paths.cache.list()) if (item instanceof File && item.name.endsWith('.pdf')) item.delete();
+}
+
 export async function sharePdf(html: string, fileName: string): Promise<void> {
   if (!(await isAvailableAsync())) throw new Error('Teilen nicht verfügbar');
   const { uri } = await printToFileAsync({ html, ...A4, margins: { top: MARGIN, bottom: MARGIN, left: MARGIN, right: MARGIN } });

@@ -135,7 +135,7 @@ export async function generateTrainingPlan(
     });
   }
 
-  console.warn('[training-plan] Plan nach Korrektur weiter ungültig:', lastErrors);
+  console.warn('[training-plan] Plan nach Korrektur weiter ungültig:', process.env.NODE_ENV === 'production' ? `${lastErrors.length} Regeln` : lastErrors);
   throw new PlanGenerationError(
     msg('Die KI hat keinen Plan geliefert, der alle Sicherheitsregeln einhält. Bitte versuche es noch einmal.'),
     502,

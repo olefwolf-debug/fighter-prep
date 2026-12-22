@@ -158,6 +158,11 @@ export default function DataScreen() {
         </Section>
       ) : null}
 
+      <Section title={t('Datenschutz')}>
+        <Text style={styles.wishes}>{t('Welche Daten wohin gehen, deine Zustimmung und alles löschen.')}</Text>
+        <Button title={t('Datenschutz öffnen')} variant="secondary" onPress={() => router.push('/datenschutz')} />
+      </Section>
+
       <Disclaimer />
     </ScrollView>
   );

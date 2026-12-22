@@ -3,6 +3,7 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { OWN_CONSENT_AGE, PRIVACY_VERSION } from '@/config/privacy';
 import { isLang, type Lang } from '@/i18n';
 import { migrateDraft, migrateProfile, migrateStoredPlan } from '@/lib/migrate';
 import type { NutritionWeek } from '@/lib/nutrition/day-targets';
@@ -25,6 +26,7 @@ const TRAINING_KEY = 'fighterprep:training:v1';
 const CANDIDATE_KEY = 'fighterprep:training-candidate:v1';
 const USAGE_KEY = 'fighterprep:usage:v1';
 const DEVICE_KEY = 'fighterprep:device:v1';
+const CONSENT_KEY = 'fighterprep:consent:v1';
 const TESTER_CODE_KEY = 'fighterprep:tester-code:v1';
 /** Haken im Einkaufszettel (kommt mit Schritt 5) – wird beim Löschen des Plans mit entfernt. */
 export const SHOPPING_CHECKS_KEY = 'fighterprep:shopping-checks:v1';
@@ -187,6 +189,21 @@ export async function loadTesterCode(): Promise<string> {
   return typeof raw === 'string' ? normalizeCode(raw) : '';
 }
 export const saveTesterCode = (code: string) => save(TESTER_CODE_KEY, normalizeCode(code));
+
+/** Zustimmung zum Datenschutz. Gilt nur für die aktuelle Fassung der Hinweise; unter 16 nur mit den Eltern. */
+export async function hasConsent(age: number | null): Promise<boolean> {
+  const raw = (await load(CONSENT_KEY)) as { version?: unknown; parents?: unknown } | null;
+  if (!raw || raw.version !== PRIVACY_VERSION) return false;
+  return age === null || age >= OWN_CONSENT_AGE || raw.parents === true;
+}
+export const saveConsent = (parents: boolean) => save(CONSENT_KEY, { version: PRIVACY_VERSION, parents, at: new Date().toISOString() });
+export const revokeConsent = () => remove(CONSENT_KEY);
+
+/** Löscht alles, was die App auf diesem Gerät gespeichert hat. Wirft einen Fehler, wenn es nicht klappt. */
+export async function deleteAllData(): Promise<void> {
+  const own = (await AsyncStorage.getAllKeys()).filter((key) => key.startsWith('fighterprep:'));
+  await AsyncStorage.multiRemove(own);
+}
 
 /** Zufällige Gerätekennung (kein Name, keine Daten) – nur für das Tageslimit auf dem Server. */
 export async function deviceId(): Promise<string> {
