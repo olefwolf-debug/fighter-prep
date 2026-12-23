@@ -36,6 +36,7 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 ## Verlauf
 
+- 24.12.2026 – PC-Chat: **Feste Adresse für die Testversion.** Beim Hochladen immer `--alias test` anhängen, sonst landet die neue Version nur unter einer Zufalls-Adresse und die Tester sehen sie nicht. Fehlermeldung ohne Verbindung für Tester verständlich gemacht. Hochladen weiter nur mit OK von Ole.
 - 24.12.2026 – PC-Chat: **Test-Server bestätigt:** Laut Ole klappen Trainings- und Ernährungsplan über den Server bei Expo. Offen vor den ersten Testern: feste Adresse, Fehlertext ohne „npx expo start“, Datenschutz-Text prüfen lassen, Code je Tester.
 - 23.12.2026 – PC-Chat: **Test-Server zum ersten Mal bei Expo hochgeladen** (Vorschau, nicht „Production“; mit OK von Ole). Seiten laden, ohne gültigen Code wird alles abgelehnt, keine Schlüssel im Browser. Bauen: `npx eas-cli@latest env:exec preview "npx expo export --platform web"`, hochladen nur mit OK von Ole: `npx eas-cli@latest deploy --environment preview --non-interactive --no-source-maps`. Die Adresse nicht ins Repository schreiben (dort steht der Kontakt). Offen: echter Plan über den Server (hält die Verbindung 1–3 Minuten?).
 - 23.12.2026 – PC-Chat: **Projekt bei Expo angelegt und verbunden** (Projektnummer und Besitzer in `app.json`). Noch nichts hochgeladen. Als Nächstes trägt Ole die Einstellungen für den Test-Server selbst bei Expo ein (Umgebung `preview`).

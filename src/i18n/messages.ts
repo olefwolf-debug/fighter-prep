@@ -634,7 +634,7 @@ export const MESSAGES: Record<string, readonly [string, string]> = {
   '{0} Wochen': ['{0} weeks', '{0} semanas'],
   '1 Tag': ['1 day', '1 día'],
   '{0} Tage': ['{0} days', '{0} días'],
-  'Keine Verbindung zum Server. Läuft „npx expo start“ auf deinem Computer?': ['No connection to the server. Is “npx expo start” running on your computer?', 'Sin conexión con el servidor. ¿Está en marcha «npx expo start» en tu ordenador?'],
+  'Keine Verbindung zum Server. Prüfe dein Internet und versuche es noch einmal.': ['No connection to the server. Check your internet connection and try again.', 'Sin conexión con el servidor. Comprueba tu conexión a internet e inténtalo de nuevo.'],
   'Der Server hat mit einem Fehler geantwortet ({0}).': ['The server responded with an error ({0}).', 'El servidor ha respondido con un error ({0}).'],
   'Mit deinen Angaben kann die App keinen sicheren Ernährungsplan erstellen. Die Gründe stehen unter „Heute“.': ['With your details, the app can\'t create a safe nutrition plan. The reasons are under “Today”.', 'Con tus datos, la app no puede crear un plan de alimentación seguro. Los motivos están en «Hoy».'],
   'Das Wiegen ist heute oder schon vorbei – dafür kann kein Plan erstellt werden.': ['The weigh-in is today or already over – no plan can be created for it.', 'El pesaje es hoy o ya ha pasado: no se puede crear ningún plan para él.'],

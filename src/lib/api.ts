@@ -87,7 +87,7 @@ export async function requestTrainingPlan(
       }),
     });
   } catch {
-    throw new Error(t('Keine Verbindung zum Server. Läuft „npx expo start“ auf deinem Computer?'));
+    throw new Error(t('Keine Verbindung zum Server. Prüfe dein Internet und versuche es noch einmal.'));
   }
 
   let data: { error?: string; plan?: TrainingPlan; phases?: TrainingPhase[] } = {};
@@ -148,7 +148,7 @@ export async function requestNutritionPlan(
       }),
     });
   } catch {
-    throw new Error(t('Keine Verbindung zum Server. Läuft „npx expo start“ auf deinem Computer?'));
+    throw new Error(t('Keine Verbindung zum Server. Prüfe dein Internet und versuche es noch einmal.'));
   }
 
   let data: { error?: string; plan?: NutritionPlan; week?: NutritionWeek } = {};
