@@ -36,6 +36,7 @@ An diesem Projekt arbeiten mehrere Chats: einer **am PC** (lokal, mit Testserver
 
 ## Verlauf
 
+- 23.12.2026 – PC-Chat: **Projekt bei Expo angelegt und verbunden** (Projektnummer und Besitzer in `app.json`). Noch nichts hochgeladen. Als Nächstes trägt Ole die Einstellungen für den Test-Server selbst bei Expo ein (Umgebung `preview`).
 - 23.12.2026 – PC-Chat: **App-Symbol und Startbild** (Wahl von Ole: FP mit Boxhandschuh und Schwarzgurt im Druck-Stil, Entwurf „9e“). Bilder in `assets/images/`, Vorlage in `docs/design/app-symbol.svg`. Das iPhone nutzt jetzt dasselbe `icon.png` (Expo-Platzhalter `assets/expo.icon` entfernt). Auf einem echten Handy noch nicht angesehen.
 - 22.12.2026 – PC-Chat: **Veröffentlichte Versionen erst ab 18** (Entscheidung von Ole). `MIN_AGE` in `config/release.ts`, gilt in Formular und Server. Am PC bleiben Jugendliche möglich; Testversion ausprobieren mit `EXPO_PUBLIC_MINORS=0`.
 - 22.12.2026 – PC-Chat: **Datenschutz-Seite, Zustimmung und „Alle meine Daten löschen“.** Texte in `config/privacy.ts`; ändert sich, welche Daten wohin gehen, Text anpassen **und** `PRIVACY_VERSION` erhöhen. Ohne Zustimmung schickt `lib/api.ts` nichts ab; unter 16 müssen auch die Eltern zustimmen. Name und Kontakt kommen beim Bauen aus `EXPO_PUBLIC_CONTACT` (nie ins Repository); fehlen sie, kann in der veröffentlichten App niemand zustimmen. Neue Speicher-Schlüssel immer mit `fighterprep:` beginnen, sonst löscht der Knopf sie nicht.
