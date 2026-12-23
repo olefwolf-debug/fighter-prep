@@ -36,7 +36,7 @@ Heute läuft der Server nur auf Oles PC. Damit Tester Pläne erstellen können, 
 
 - Android: Installationsdatei über Expo Build, ohne Store möglich.
 - iPhone: TestFlight, braucht ein kostenpflichtiges Apple-Entwicklerkonto.
-- Vorher: eigenes App-Symbol.
+- App-Symbol und Startbild: fertig (23.12.2026), auf einem echten Handy noch ansehen.
 
 ## Sperre vor jeder Veröffentlichung
 
